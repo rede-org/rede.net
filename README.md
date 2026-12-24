@@ -10,4 +10,4 @@ Work goes through pull requests to `dev`.
 
 ## License
 
-[Apache License 2.0](LICENSE)
+[Apache License 2.0 with LLVM Exceptions](LICENSE) (`Apache-2.0 WITH LLVM-exception`)
