@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The binding for the stand-in rede.console capability. The build output is a complete binding folder, so
+    `rede-net run` can be given it directly. The runtime provides the contract assembly, so it isn't copied.
+  -->
+  <PropertyGroup>
+    <RootNamespace>Rede.Net.Bindings.Console</RootNamespace>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Rede.Net.Bindings/Rede.Net.Bindings.csproj" Private="false" />
+    <None Update="rede.binding.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

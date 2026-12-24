@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "rede.net.console",
+  "version": "0.1.0",
+  "contractVersion": 0,
+  "runtime": { "id": "rede.net", "versions": "0.1.*" },
+  "capability": { "id": "rede.console", "versions": "0.1.*" },
+  "operations": ["rede.console:Write Console Message"],
+  "hosting": "in-process",
+  "entry": "Rede.Net.Bindings.Console.dll"
+}
