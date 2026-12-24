@@ -1,0 +1,115 @@
+using System.Diagnostics;
+using System.Text;
+using System.Text.Json;
+using Rede.Net.Cli;
+using Rede.Net.Tests.Support;
+
+namespace Rede.Net.Tests;
+
+/// <summary><c>rede-net</c> as its own process, the way Reder and people start it.</summary>
+public sealed class RunnerTests : IDisposable
+{
+    private readonly TemporaryFolder _folder = new();
+
+    public void Dispose() => _folder.Dispose();
+
+    [Fact]
+    public void Hello_world_prints_its_message()
+    {
+        var run = Run("run", Modules.HelloWorldPath, _folder.AddConsoleBinding());
+
+        Assert.Equal((CliApp.Success, "Hello World!\n", ""), run);
+    }
+
+    [Fact]
+    public void Output_is_utf_8()
+    {
+        var program = _folder.Write("grüße 世界.redebc", Modules.HelloWorld(module => module.Body()[0]!["value"]!["value"] = "Grüße, 世界 🌍"));
+
+        var run = Run("run", program, _folder.AddConsoleBinding());
+
+        Assert.Equal((CliApp.Success, "Grüße, 世界 🌍\n", ""), run);
+    }
+
+    [Fact]
+    public void A_trace_goes_to_stderr()
+    {
+        var run = Run("run", "--trace", Modules.HelloWorldPath, _folder.AddConsoleBinding());
+
+        Assert.Equal((CliApp.Success, "Hello World!\n", Modules.HelloWorldTrace()), run);
+    }
+
+    [Fact]
+    public void Without_the_binding_the_run_fails_naming_the_operation_and_the_source()
+    {
+        var (exitCode, stdout, stderr) = Run("run", Modules.HelloWorldPath);
+
+        Assert.Equal(CliApp.RuntimeFailure, exitCode);
+        Assert.Empty(stdout);
+        Assert.StartsWith("warning: No binding performs 'rede.console:Write Console Message'", stderr, StringComparison.Ordinal);
+        Assert.Contains("\ntests/conformance/hello-world/main.rede(5,9): error: No binding performs the external operation 'rede.console:Write Console Message'", stderr, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Refused_bytecode_has_its_own_exit_code()
+    {
+        var newer = _folder.Write("newer.redebc", Modules.HelloWorld(module => module["bytecodeVersion"] = 1));
+
+        Assert.Equal((CliApp.BytecodeRefused, "", "error: The bytecode was refused. Its bytecode version is 1, but this runtime runs version 0.\n"), Run("run", newer));
+        Assert.Equal(CliApp.BytecodeRefused, Run("run", Path.Combine(_folder.Path, "missing.redebc")).ExitCode);
+    }
+
+    [Fact]
+    public void A_binding_that_cannot_be_loaded_has_its_own_exit_code()
+    {
+        var otherVersion = _folder.AddConsoleBinding(editManifest: manifest =>
+            manifest.Replace("\"rede.console\", \"versions\": \"0.1.*\"", "\"rede.console\", \"versions\": \"0.2.*\"", StringComparison.Ordinal));
+
+        Assert.Equal(CliApp.BindingLoadFailure, Run("run", Modules.HelloWorldPath, otherVersion).ExitCode);
+        Assert.Equal(CliApp.BindingLoadFailure, Run("run", Modules.HelloWorldPath, Path.Combine(_folder.Path, "missing")).ExitCode);
+    }
+
+    [Theory]
+    [InlineData]
+    [InlineData("walk")]
+    [InlineData("run")]
+    [InlineData("run", "--fast")]
+    [InlineData("run", "program.redebc", "--max-depth")]
+    [InlineData("run", "program.redebc", "--max-depth", "0")]
+    [InlineData("version", "--xml")]
+    public void Incorrect_usage_has_its_own_exit_code(params string[] args)
+    {
+        var (exitCode, stdout, stderr) = Run(args);
+
+        Assert.Equal(CliApp.UsageError, exitCode);
+        Assert.Empty(stdout);
+        Assert.Contains("Usage:", stderr, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Version_json_has_the_manifests_facts()
+    {
+        var (exitCode, stdout, _) = Run("version", "--json");
+
+        Assert.Equal(CliApp.Success, exitCode);
+        using var version = JsonDocument.Parse(stdout);
+        Assert.Equal("""{"id":"rede.net","version":"0.1.0","bytecodeVersions":[0],"bindingContractVersions":[0]}""", version.RootElement.GetRawText());
+    }
+
+    private static (int ExitCode, string Stdout, string Stderr) Run(params string[] args)
+    {
+        // The test host's folder has the runner too, since this project references it.
+        var start = new ProcessStartInfo("dotnet", [Path.Combine(AppContext.BaseDirectory, "rede-net.dll"), .. args])
+        {
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            StandardOutputEncoding = Encoding.UTF8,
+            StandardErrorEncoding = Encoding.UTF8,
+        };
+        using var process = Process.Start(start)!;
+        var stdout = process.StandardOutput.ReadToEndAsync();
+        var stderr = process.StandardError.ReadToEndAsync();
+        Assert.True(process.WaitForExit(TimeSpan.FromSeconds(60)));
+        return (process.ExitCode, stdout.Result, stderr.Result);
+    }
+}
