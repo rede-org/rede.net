@@ -2,7 +2,26 @@
 
 Rede.Net is the .NET runtime for Rede. It runs the bytecode (`.redebc`) that [Rede.Compiler](https://github.com/rede-org/rede-compiler) produces, and hosts the C# bindings that implement capabilities' external operations.
 
-It runs hello world today: it loads and validates bytecode version 0, interprets it by Rede.Language's Execution Semantics, and calls bindings through [contract version 0](docs/binding-contract.md). Where the semantics leave a question open, it does what [Provisional semantics](docs/provisional-semantics.md) says.
+**Status:** the first milestone is done. Rede.Net runs hello world, from bytecode to a line on the console. It's an early version of a language that is still being defined, so expect everything to change.
+
+```text
+.rede source ─► Rede.Language ─► analyzed program ─► Rede.Compiler ─► .redebc ─► Rede.Net ─► what the program does
+                                                                                    ▲
+                                                                             capability bindings
+```
+
+| Project | Its part |
+|---|---|
+| [Rede.Language](https://github.com/rede-org/rede-language) | Defines Rede, and checks and analyzes programs |
+| [Rede.Compiler](https://github.com/rede-org/rede-compiler) | Compiles analyzed programs to bytecode |
+| Rede.Net | Runs bytecode on .NET |
+| [Reder](https://github.com/lstertz/Reder) | The development environment that brings them together |
+
+## Features
+
+The [feature map](.dev/Features/FeatureMap.html) is the source of truth for what the runtime does. It lists every feature, which of Rede's rules are supported, and what the runtime does where the language leaves a question open. Each feature has a page on what it does, how it works and why. The [contract for writing a binding](.dev/Features/N004_CapabilityBindings.html) is there too.
+
+The pages are HTML. GitHub shows only their source, so clone the repository and open them in a browser.
 
 ## Using it
 
@@ -60,17 +79,18 @@ src/Rede.Net.Runtime/
 src/Rede.Net.Bindings.Console/  The binding for rede.console
 src/Rede.Net.Cli/               rede-net, the runner
 capabilities/console/           The stand-in rede.console 0.1.0, copied from Rede.Language's conformance tests
+.dev/Features/                  The feature map and a page for each feature
 eng/                            Local install
 tests/Rede.Net.Tests/           Loading, execution, binding and runner tests
 ```
 
-The runtime implements the documented bytecode format itself instead of referencing Rede.Compiler, so this repository builds on its own. The format is specified in Rede.Compiler's `docs/bytecode.md`.
+The runtime implements the documented [bytecode format](https://github.com/rede-org/rede-compiler/blob/main/docs/bytecode.md) itself instead of referencing Rede.Compiler, so this repository builds on its own.
 
 Warnings are errors, and `BannedSymbols.txt` bans clocks, random numbers and `Environment.NewLine` in shipping code, so that two runs of a program give identical traces.
 
 ## Contributing
 
-Work goes through pull requests to `dev`. Building needs the .NET 11 SDK.
+Work goes through pull requests to `dev`. Building needs the .NET 11 SDK. A change to what the runtime does also updates its page in `.dev/Features/`, and the feature map if needed.
 
 ## License
 

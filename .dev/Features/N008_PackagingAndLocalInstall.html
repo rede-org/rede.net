@@ -61,7 +61,7 @@
 
 <section id="rules">
   <h2>Language rules</h2>
-  <p>None apply. The folders and manifests follow Reder's <a href="../Handoffs/Reder.md">hand-off</a>.</p>
+  <p>None apply. The folders and manifests are agreed with Reder, as described below.</p>
 </section>
 
 <section id="how">
@@ -73,6 +73,15 @@
   "arguments": ["run", "{program}", "{bindings...}"]
 }</code></pre>
   <p>Reder fills in the path of the bytecode and the folders of the chosen bindings. It needs no knowledge of its own about <code>rede-net</code>, so another runtime can describe itself in the same way.</p>
+
+  <h3>What Reder accepts</h3>
+  <p>Reder lists what is installed by reading manifests only. It never runs anything to find out. It shows a package as damaged if:</p>
+  <ul>
+    <li>the manifest is missing, isn't valid JSON, lacks a fact, or has a <code>schemaVersion</code> other than 1;</li>
+    <li>the ID and version aren't exactly the names of the package's folders, including upper and lower case;</li>
+    <li>the command of a runtime, or a source file of a capability, is missing or outside the package's folder.</li>
+  </ul>
+  <p>Comments, trailing commas and unknown properties are allowed. Platforms are .NET runtime identifiers, such as <code>win-x64</code>. An installed version isn't supposed to change, so a build that differs gets a new version, except during development.</p>
 
   <h3>Replacing a package</h3>
   <p>Reder may look at the folders at any moment, and should never see half a package. The script copies the new package beside its final place, under the version's name with <code>.incoming</code> added. It then renames the old folder out of the way, renames the new one into place, and deletes the old one. Renaming a folder happens at once, or not at all.</p>

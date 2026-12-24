@@ -22,7 +22,8 @@ public sealed record InterpreterOptions
 
 /// <summary>
 /// Runs a program as Rede.Language's Execution Semantics say. Where they leave a question open, it does what
-/// docs/provisional-semantics.md describes. Everything happens one step at a time, on the calling thread.
+/// "Provisional behaviour" in .dev/Features/FeatureMap.html describes. Everything happens one step at a time, on the
+/// calling thread.
 /// </summary>
 public sealed class Interpreter
 {

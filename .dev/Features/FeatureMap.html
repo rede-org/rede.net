@@ -31,7 +31,7 @@
 
 <section id="language">
   <h2>Language support</h2>
-  <p>Every rule in Rede.Language's <a href="../Handoffs/reference/semantics.md">Execution Semantics</a> as of 2026-12-24, and what the runtime does about it. <b>Partly</b> means that something the rule describes can't happen yet, in most cases because the language leaves it open.</p>
+  <p>Every rule in Rede.Language's <a href="https://github.com/rede-org/rede-language/blob/main/docs/language/semantics.md">Execution Semantics</a> as of 2026-12-24, and what the runtime does about it. <b>Partly</b> means that something the rule describes can't happen yet, in most cases because the language leaves it open.</p>
   <div class="scroll"><table>
     <tr><th>Rule</th><th>About</th><th>Support</th><th>What is missing or provisional</th><th>Feature</th></tr>
     <tr><td class="id">S-MODEL-1</td><td>Contexts and records</td><td><span class="chip part">partly</span></td><td>Nothing can change a context after it is created, so there is no reactive evaluation.</td><td><a href="N002_ContextsRecordsAndValues.html">N002</a></td></tr>
@@ -42,7 +42,35 @@
     <tr><td class="id">S-CAP-1</td><td>External operations</td><td><span class="chip good">supported</span></td><td>A binding can't affect Rede state, since the language leaves open what it may do.</td><td><a href="N004_CapabilityBindings.html">N004</a></td></tr>
     <tr><td class="id">S-ORD-1</td><td>Order of selected operations</td><td><span class="chip none">not yet</span></td><td>The rule is still a template. Operations occur in the module's order, and <code>before</code> and <code>after</code> are ignored with a warning.</td><td><a href="N003_StartupAndEvaluation.html">N003</a></td></tr>
   </table></div>
-  <p>Termination, failure and concurrency have no rules yet. What the runtime does about them, and about every other open question, is listed in <a href="../../docs/provisional-semantics.md">Provisional semantics</a>.</p>
+  <p>Termination, failure and concurrency have no rules yet. What the runtime does about them is in the next section.</p>
+</section>
+
+<section id="provisional">
+  <h2>Provisional behaviour</h2>
+  <p>What Rede.Net does where the Execution Semantics leave a question open. <b>None of this is a language rule, and programs must not rely on it.</b> Each row is a question for Rede.Language, and goes away or changes when it is answered there.</p>
+  <div class="scroll"><table>
+    <tr><th>Open question</th><th>What Rede.Net does</th><th>Feature</th></tr>
+    <tr><td>In what order several <code>when initialized</code> operations occur, and the operations that one evaluation selects (S-ORD-1 is a template)</td><td>Performs them in the module's order.</td><td><a href="N003_StartupAndEvaluation.html">N003</a></td></tr>
+    <tr><td>What ordering references (<code>before</code>, <code>after</code>) do, which the bytecode can carry</td><td>Ignores them, with a warning at load.</td><td><a href="N001_ProgramLoading.html">N001</a></td></tr>
+    <tr><td>Whether a <code>when initialized</code> operation can have parameters (S-INIT-1)</td><td>Refuses the module. <code>rede-lang</code> 0.1.0 and <code>redec</code> 0.1.0 accept such a program, so this shows only when it is run.</td><td><a href="N001_ProgramLoading.html">N001</a></td></tr>
+    <tr><td>Which operations an evaluation selects when they have several parameters (S-EVAL-1)</td><td>Selects only operations with exactly one parameter, of the evaluated context's type, and no qualifications.</td><td><a href="N003_StartupAndEvaluation.html">N003</a></td></tr>
+    <tr><td>What happens to evaluations that keep causing each other</td><td>Fails when they nest more than 1000 deep, or as deep as <code>--max-depth</code> says, and names the innermost evaluations.</td><td><a href="N003_StartupAndEvaluation.html">N003</a></td></tr>
+    <tr><td>What happens when a binding fails or is missing</td><td>Stops the run. Nothing else occurs, and the error names the operation and the <code>evaluate</code> that led to it.</td><td><a href="N003_StartupAndEvaluation.html">N003</a></td></tr>
+    <tr><td>What a binding may do to Rede state (S-CAP-1)</td><td>Nothing.</td><td><a href="N004_CapabilityBindings.html">N004</a></td></tr>
+    <tr><td>Whether anything happens at the same time</td><td>Never. One operation occurs at a time, and asynchronous bindings are waited for.</td><td><a href="N003_StartupAndEvaluation.html">N003</a></td></tr>
+  </table></div>
+</section>
+
+<section id="later">
+  <h2>Later</h2>
+  <p>Work that is expected but not in design yet. Each item gets an ID and a page when its design starts.</p>
+  <ul>
+    <li><b>The real console capability.</b> It replaces the stand-in, and may include input, which today's binding contract has no way to provide.</li>
+    <li><b>More of the binding contract.</b> Return values, bindings that evaluate contexts, and bindings that run in another process or on another stack.</li>
+    <li><b>New forms of bytecode.</b> Rede.Compiler plans a compact binary encoding, and units that are compiled separately and linked at load.</li>
+    <li><b>Translating bytecode to C#</b> as an alternative to interpreting it.</li>
+    <li><b>Published releases</b> of the runtime and its bindings, for Reder to download and install.</li>
+  </ul>
 </section>
 
 <section id="conventions">
@@ -58,17 +86,18 @@
   <h3>Pages</h3>
   <ul>
     <li>A feature gets the next <code>N###</code> ID when its design starts, and keeps it. The number doesn't say what the feature depends on. Its page is <code>N###_Name.html</code>.</li>
-    <li>A page covers, in this order: purpose, behaviour, language rules, how it works, verification, decisions, and limitations.</li>
+    <li>A page covers, in this order: purpose, behaviour, language rules, how it works, verification, decisions, and limitations. It can add a section where it defines something that others follow, such as a contract.</li>
     <li>A page begins as the plan. When the feature is built, the page is rewritten to describe what was built, and it is rewritten again whenever that changes. Git keeps the earlier versions.</li>
     <li>A change to what the runtime supports also updates the tables above.</li>
     <li>Diagrams are inline SVG styled by <a href="features.css">features.css</a>, so they work offline and in both themes.</li>
   </ul>
-  <h3>Related documents</h3>
+  <h3>What is decided elsewhere</h3>
   <ul>
-    <li><a href="../../docs/binding-contract.md">The binding contract</a> is the reference for people who write bindings.</li>
-    <li><a href="../../docs/provisional-semantics.md">Provisional semantics</a> lists the questions for Rede.Language, with what the runtime does until they are answered.</li>
-    <li><a href="../Handoffs/README.md">Hand-offs</a> hold what the other Rede projects have asked of this one.</li>
+    <li>What Rede programs mean and do is decided by Rede.Language, in its <a href="https://github.com/rede-org/rede-language/blob/main/docs/language/semantics.md">Execution Semantics</a>.</li>
+    <li>The <code>.redebc</code> format is decided by Rede.Compiler, in its <a href="https://github.com/rede-org/rede-compiler/blob/main/docs/bytecode.md">bytecode reference</a>.</li>
+    <li>Everything else about the runtime and its bindings is decided here, and these pages are its source of truth. <a href="N004_CapabilityBindings.html#contract">The binding contract</a> is part of N004.</li>
   </ul>
+  <p>Hand-offs between the Rede projects are working notes. They go in <code>.dev/Handoffs/</code>, which Git ignores, and whatever lasts is written into these pages.</p>
 </section>
 </main>
 </body>

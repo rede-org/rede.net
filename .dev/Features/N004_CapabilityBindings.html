@@ -17,7 +17,7 @@
 <section id="purpose">
   <h2>Purpose</h2>
   <p>A Rede program can't touch the outside world by itself. It declares that it uses a capability, such as the console, and the capability declares <i>external</i> operations: when they occur and what they receive, but not what they do. A binding is the C# code that does it on .NET.</p>
-  <p>This feature finds the code for each external operation, makes sure that it fits, and calls it. The rules a binding has to follow are in <a href="../../docs/binding-contract.md">the binding contract</a>, which is the document for people who write one. This page describes the runtime's side.</p>
+  <p>This feature finds the code for each external operation, makes sure that it fits, and calls it. If you want to write a binding, <a href="#contract">the binding contract</a> below has everything it has to follow. The rest of the page describes the runtime's side.</p>
 </section>
 
 <section id="behaviour">
@@ -67,6 +67,43 @@
   </table></div>
 </section>
 
+<section id="contract">
+  <h2>The binding contract, version 0</h2>
+  <p>The contract has the same shape in any language, so that a binding can later run in another process or on another stack. Only C# bindings inside the runtime's process are hosted so far.</p>
+
+  <h3>The call</h3>
+  <p>A binding is given the symbol ID of the operation and each parameter's context as plain data, as in the example above. A <code>String</code> is a string. An <code>Int</code> is an integer of any size. A record is a nested object. A context's primary value is named <code>itself</code>.</p>
+  <p>The binding answers by completing, or by failing with a message. There are no return values.</p>
+
+  <h3>The manifest</h3>
+  <p>A binding is a folder with a <code>rede.binding.json</code>. This is the console binding's:</p>
+  <pre><code>{
+  "schemaVersion": 1,
+  "id": "rede.net.console",
+  "version": "0.1.0",
+  "contractVersion": 0,
+  "runtime": { "id": "rede.net", "versions": "0.1.*" },
+  "capability": { "id": "rede.console", "versions": "0.1.*" },
+  "operations": ["rede.console:Write Console Message"],
+  "hosting": "in-process",
+  "entry": "Rede.Net.Bindings.Console.dll"
+}</code></pre>
+  <p>All of these are required. <code>//</code> comments, trailing commas and unknown properties are allowed. <code>versions</code> is an exact version, <code>0.1.*</code>, <code>0.*</code> or <code>*</code>, and build metadata after a <code>+</code> is ignored. Every operation has to belong to the capability that the manifest names.</p>
+
+  <h3>The code</h3>
+  <p><code>entry</code> is an assembly in the binding's folder, with exactly one public class that implements <code>ICapabilityBinding</code> and has a public constructor without parameters.</p>
+  <pre><code>public sealed class MyBinding : ICapabilityBinding
+{
+    public Task PerformAsync(BindingCall request)
+    {
+        var text = request.Arguments.GetObject("message").GetText("itself");
+        // Do it. Throw to fail: the message is shown with the place in the Rede source.
+        return Task.CompletedTask;
+    }
+}</code></pre>
+  <p>The assembly references <code>Rede.Net.Bindings</code> and doesn't ship it, because the runtime provides it. Any other assembly in the folder is the binding's own, and is kept apart from those of other bindings and of the runtime.</p>
+</section>
+
 <section id="how">
   <h2>How it works</h2>
   <h3>From folder to binding</h3>
@@ -96,7 +133,7 @@
   <p>The contract assembly is the exception. Every binding gets the runtime's copy, even if it ships one, because two copies of <code>ICapabilityBinding</code> would be two different interfaces to .NET. That assembly's version follows the contract and not the release, so a binding doesn't have to be rebuilt for each release of the runtime.</p>
 
   <h3>Matching versions</h3>
-  <p>A manifest states ranges: an exact version, <code>0.1.*</code>, <code>0.*</code> or <code>*</code>. <code>VersionRange</code> compares them as text, and ignores build metadata after a <code>+</code>. Reder and Rede.Language follow the same rules, so all of them agree on whether a binding fits.</p>
+  <p><code>VersionRange</code> compares a version with a manifest's range as text. Reder and Rede.Language follow the same rules, so all of them agree on whether a binding fits.</p>
 
   <h3>Where the code is</h3>
   <div class="scroll"><table>
