@@ -62,9 +62,9 @@
 <section id="rules">
   <h2>Language rules</h2>
   <div class="scroll"><table>
-    <tr><th>Rule</th><th>What the runtime does</th><th>What is provisional or missing</th></tr>
-    <tr><td class="id">S-STATE-1</td><td>Gives every value of a new instance its default, going into records as deep as they go.</td><td>None.</td></tr>
-    <tr><td class="id">S-AS-1</td><td>Creates a new instance each time, with the given primary value.</td><td>The language leaves open how long an instance lasts. Here it isn't kept after its evaluation.</td></tr>
+    <tr><th>Rule</th><th>What the runtime does</th><th>Notes</th></tr>
+    <tr><td class="id">S-STATE-1</td><td>Gives every value of a new instance its default, going into records as deep as they go.</td><td></td></tr>
+    <tr><td class="id">S-AS-1</td><td>Creates a new instance each time, with the given primary value.</td><td>Provisional: an instance isn't kept after its evaluation. The language leaves open how long it lives.</td></tr>
     <tr><td class="id">S-MODEL-1</td><td>Keeps contexts and records apart: only contexts are evaluated, and only records are nested.</td><td>Contexts can't change, so no evaluation happens in response to a change.</td></tr>
   </table></div>
 </section>

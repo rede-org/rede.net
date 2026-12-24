@@ -10,7 +10,7 @@
 <main>
 <header>
   <h1>N004 · Capability Bindings</h1>
-  <p><span class="chip good">implemented</span> &nbsp;Carries out S-CAP-1 and hosts version 0 of the binding contract</p>
+  <p><span class="chip good">implemented</span> &nbsp;Carries out S-CAP-1 and part of S-ERR-1, and hosts version 0 of the binding contract</p>
   <p class="small"><a href="FeatureMap.html">Back to the feature map</a></p>
 </header>
 
@@ -62,8 +62,9 @@
 <section id="rules">
   <h2>Language rules</h2>
   <div class="scroll"><table>
-    <tr><th>Rule</th><th>What the runtime does</th><th>What is provisional</th></tr>
-    <tr><td class="id">S-CAP-1</td><td>Selects external operations like any other, and has a binding perform them with the evaluated context's values.</td><td>A binding can't do anything to Rede state. A binding that fails stops the run.</td></tr>
+    <tr><th>Rule</th><th>What the runtime does</th><th>Notes</th></tr>
+    <tr><td class="id">S-CAP-1</td><td>Selects external operations like any other, and has a binding perform them with the evaluated context's values.</td><td>A binding can't affect the program's state, as the rule says until console input is designed.</td></tr>
+    <tr><td class="id">S-ERR-1</td><td>Warns at load about external operations that have no binding. A run stops when one occurs, or when a binding fails.</td><td>Described in <a href="N003_StartupAndEvaluation.html">Startup and Evaluation</a>.</td></tr>
   </table></div>
 </section>
 
@@ -163,7 +164,7 @@
     <tr><td>A real binding is loaded from a folder and called</td><td><code>Hello_world_prints_its_message</code>, in <code>RunnerTests</code></td></tr>
     <tr><td>Missing, failing and asynchronous bindings during a run</td><td>See <a href="N003_StartupAndEvaluation.html">Startup and Evaluation</a></td></tr>
   </table></div>
-  <p>Two behaviours have no test yet: keeping the libraries of different bindings apart, and refusing an entry assembly that has no binding class or several.</p>
+  <p>Two behaviours have no test yet: keeping the libraries of different bindings apart, and refusing an entry assembly that has no binding class or several. They are in the <a href="../Issues/KnownIssues.html">known issues</a>.</p>
 </section>
 
 <section id="decisions">

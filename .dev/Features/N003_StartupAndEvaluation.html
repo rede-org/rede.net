@@ -10,7 +10,7 @@
 <main>
 <header>
   <h1>N003 · Startup and Evaluation</h1>
-  <p><span class="chip good">implemented</span> &nbsp;Carries out S-INIT-1 and S-EVAL-1</p>
+  <p><span class="chip good">implemented</span> &nbsp;Carries out S-INIT-1, S-EVAL-1, S-ORD-1, S-CONC-1, S-TERM-1 and S-ERR-1</p>
   <p class="small"><a href="FeatureMap.html">Back to the feature map</a></p>
 </header>
 
@@ -54,6 +54,9 @@
   </ul>
   <p>Operations that a capability declares are selected in the same way as the program's own. If nothing qualifies, nothing happens, and that isn't an error.</p>
 
+  <h3>In what order</h3>
+  <p>When several operations occur for the same reason, they occur in the order the bytecode lists them. The compiler therefore chooses the order, and it is the same on every run. Rede.Compiler plans to sort operations by a hash of their IDs. A program must not rely on the order, since renaming an operation or using another version of the compiler can change it.</p>
+
   <h3>An evaluation is waited for</h3>
   <p>The operation that contains the <code>evaluate</code> continues only when every operation it caused has finished. Those operations can evaluate further contexts, which are waited for in the same way. Only one thing ever happens at a time.</p>
   <p>In the example below, <code>Output</code> evaluates a <code>Request</code>, and then a <code>Console Message</code> that says “three”. <code>Answer</code> responds to the <code>Request</code> by evaluating two messages of its own. The console shows one, two, three.</p>
@@ -79,20 +82,22 @@
   <div class="scroll"><table>
     <tr><th>Cause</th><th>What the error names</th></tr>
     <tr><td>An external operation occurs and no binding performs it</td><td>The operation, and its capability with its version</td></tr>
-    <tr><td>A binding fails</td><td>The binding, the operation, and the binding's own message</td></tr>
-    <tr><td>Evaluations are nested too deep, 1000 unless <code>--max-depth</code> says otherwise</td><td>The six innermost evaluations, which usually shows the cycle</td></tr>
+    <tr><td>A binding fails</td><td>The binding, the operation, its capability with its version, and the binding's own message</td></tr>
+    <tr><td>Evaluations are nested too deep, 1000 unless <code>--max-depth</code> says otherwise</td><td>The limit, and the six innermost evaluations with the operations that caused them, which usually shows the cycle</td></tr>
   </table></div>
 </section>
 
 <section id="rules">
   <h2>Language rules</h2>
   <div class="scroll"><table>
-    <tr><th>Rule</th><th>What the runtime does</th><th>What is provisional</th></tr>
-    <tr><td class="id">S-INIT-1</td><td>Performs every <code>when initialized</code> operation at startup.</td><td>Refuses a program in which such an operation has parameters.</td></tr>
-    <tr><td class="id">S-EVAL-1</td><td>Performs every qualifying operation once, and waits for all of them.</td><td>Never selects an operation with several parameters.</td></tr>
-    <tr><td class="id">S-ORD-1</td><td>Performs selected operations one at a time.</td><td>Uses the order of the operations in the module. Ignores <code>before</code> and <code>after</code>, with a warning at load. Programs must not rely on the order.</td></tr>
+    <tr><th>Rule</th><th>What the runtime does</th></tr>
+    <tr><td class="id">S-INIT-1</td><td>Performs every <code>when initialized</code> operation once, at startup. Refuses a program in which such an operation has parameters.</td></tr>
+    <tr><td class="id">S-EVAL-1</td><td>Performs every qualifying operation once, and waits for all of them.</td></tr>
+    <tr><td class="id">S-ORD-1</td><td>Performs operations in the module's order. Provisional: ignores <code>before</code> and <code>after</code>, with a warning at load.</td></tr>
+    <tr><td class="id">S-CONC-1</td><td>Performs one operation at a time, and waits for asynchronous bindings.</td></tr>
+    <tr><td class="id">S-TERM-1</td><td>Limits how deep evaluations nest. The limit is Rede.Net's own, and programs must not rely on it.</td></tr>
+    <tr><td class="id">S-ERR-1</td><td>Stops at a missing or failing binding, and names the operation, its capability and the place in the source.</td></tr>
   </table></div>
-  <p>The nesting limit and stopping at the first failure are provisional too, since the language has no rules for termination or failure yet. The feature map has <a href="FeatureMap.html#provisional">the full list</a>.</p>
 </section>
 
 <section id="how">
@@ -141,10 +146,11 @@
   <div class="scroll"><table>
     <tr><th>Behaviour</th><th>Test</th></tr>
     <tr><td>Hello world gives the exact trace that Rede.Language specifies</td><td><code>Hello_world_gives_the_expected_trace</code></td></tr>
-    <tr><td>Each <code>when initialized</code> operation occurs once</td><td><code>Every_operation_when_initialized_occurs_once</code></td></tr>
+    <tr><td>Each <code>when initialized</code> operation occurs once, even if the qualification is repeated</td><td><code>Every_operation_when_initialized_occurs_once</code></td></tr>
     <tr><td>Nothing at startup means nothing happens</td><td><code>A_program_with_nothing_at_startup_does_nothing</code></td></tr>
     <tr><td><code>when initialized</code> with parameters is refused</td><td><code>Operations_at_startup_with_parameters_are_refused</code>, in <code>LoadingTests</code></td></tr>
     <tr><td>Every qualifying operation occurs once</td><td><code>One_evaluation_performs_every_qualifying_operation_once</code></td></tr>
+    <tr><td>Operations occur in the module's order, at startup and for an evaluation</td><td><code>Operations_with_the_same_cause_occur_in_the_modules_order</code></td></tr>
     <tr><td>Nothing qualifying isn't an error</td><td><code>An_evaluation_that_nothing_qualifies_for_does_nothing</code></td></tr>
     <tr><td>Operations with no parameters or several aren't selected</td><td><code>Operations_needing_more_than_the_evaluated_context_do_not_occur</code></td></tr>
     <tr><td>Evaluations are waited for, as in the example above</td><td><code>Evaluations_cascade_and_are_waited_for</code></td></tr>
@@ -161,11 +167,11 @@
   <h2>Decisions</h2>
   <div class="scroll"><table>
     <tr><th>Decision</th><th>Reason</th></tr>
-    <tr><td>Use the module's order where the language doesn't give one</td><td>It makes runs repeatable without inventing a rule. It is documented as provisional, so that programs don't come to depend on it.</td></tr>
-    <tr><td>Refuse <code>when initialized</code> operations with parameters</td><td>Nothing says what would fill the parameters. Refusing the program shows the problem before anything has happened.</td></tr>
-    <tr><td>Limit how deep evaluations nest</td><td>The language doesn't say what evaluations that keep causing each other should do. Without a limit they would overflow the stack, which ends the process with no useful error.</td></tr>
+    <tr><td>Keep to the module's order</td><td>The order is then decided once, by the compiler, and every runtime that does the same agrees. Reder can show it without running the program.</td></tr>
+    <tr><td>Refuse <code>when initialized</code> operations with parameters</td><td>Nothing can supply contexts at startup yet. Refusing the program shows the problem before anything has happened.</td></tr>
+    <tr><td>Limit how deep evaluations nest</td><td>S-TERM-1 allows a limit. Without one, evaluations that keep causing each other would overflow the stack, which ends the process with no useful error.</td></tr>
     <tr><td>Warn about a missing binding at load, and fail only if the operation occurs</td><td>A program may never reach that operation in a given run.</td></tr>
-    <tr><td>Block while an asynchronous binding works</td><td>S-EVAL-1 says that the evaluating operation waits, and there are no rules for concurrency yet.</td></tr>
+    <tr><td>Block while an asynchronous binding works</td><td>S-EVAL-1 says that the evaluating operation waits, and S-CONC-1 that only one operation runs at a time.</td></tr>
   </table></div>
 </section>
 
@@ -173,7 +179,7 @@
   <h2>Limitations</h2>
   <ul>
     <li>A program can't respond to anything after startup, such as input or a timer. It ends when its startup operations have finished.</li>
-    <li>One evaluation supplies one context, so an operation with several parameters never occurs.</li>
+    <li>One evaluation supplies one context, so an operation with several parameters never occurs. <a href="N009_EvaluatingSeveralContexts.html">Evaluating several contexts together</a> will change that.</li>
     <li>A run can't be cancelled from within the runtime. Stopping it means ending the process.</li>
     <li>The nesting limit catches evaluations that go too deep. It doesn't limit how long a run takes, or how long a binding may work.</li>
   </ul>

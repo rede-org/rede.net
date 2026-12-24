@@ -24,12 +24,12 @@
   <h2>Behaviour</h2>
   <p>This is the trace of hello world:</p>
   <pre><code>start
-  perform app:Output Hello World                        (when initialized)
+  perform $app:Output Hello World                       (when initialized)
     evaluate rede.console:Console Message { itself: "Hello World!" }
       perform rede.console:Write Console Message        (external → binding)
         binding received message = { itself: "Hello World!" }
     evaluate finished
-  app:Output Hello World finished
+  $app:Output Hello World finished
 end</code></pre>
   <p>Indentation shows cause. Whatever is indented under a line happened because of it, and before the line that says it finished. Here the evaluation caused <code>Write Console Message</code>, and <code>Output Hello World</code> waited for it.</p>
 
@@ -43,6 +43,8 @@ end</code></pre>
     <tr><td><code>… finished</code></td><td>The operation or evaluation is done, and so is everything it caused. External operations have no such line.</td></tr>
     <tr><td><code>failed: …</code></td><td>The run stopped here, for this reason. Nothing that was in progress has a “finished” line.</td></tr>
   </table></div>
+
+  <p>An ID says where a declaration came from. <code>$app</code> is the application, and anything else before the last <code>:</code> is a capability.</p>
 
   <h3>The same program gives the same trace</h3>
   <p>Two runs of a program, with bindings that behave the same, give identical traces down to the last character, on every operating system. A trace has no times, durations or generated IDs in it. Traces can therefore be compared as plain text, and any difference means that something behaved differently.</p>

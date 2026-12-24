@@ -17,7 +17,7 @@
 <section id="purpose">
   <h2>Purpose</h2>
   <p>Before a program can run, its <code>.redebc</code> file has to be read and checked. This feature turns the file into a program that is known to be sound, or refuses it and says why. Everything after it can then rely on the program making sense: a mistake in the bytecode never shows up halfway through a run.</p>
-  <p>The format belongs to Rede.Compiler, and is specified in its <a href="https://github.com/rede-org/rede-compiler/blob/main/docs/bytecode.md">bytecode reference</a>. Rede.Net implements that specification itself, and shares no code with the compiler.</p>
+  <p>The format belongs to Rede.Compiler, and is specified in its <a href="https://github.com/rede-org/rede-compiler/blob/main/.dev/Reference/Bytecode.md">bytecode reference</a>. Rede.Net implements that specification itself, and shares no code with the compiler.</p>
 </section>
 
 <section id="behaviour">
@@ -54,17 +54,17 @@
   <p>Validation doesn't stop at the first problem, so one refusal can list several. The exception is within a body: once the contents of the stack are unknown, the rest of that body isn't checked.</p>
 
   <h3>Only what the language defines</h3>
-  <p>A valid module can still use something that the language hasn't settled. The runtime refuses an operation that is <code>when initialized</code> and also has parameters, because nothing says what would fill them. Ordering references are milder. The program runs without them, and a warning names each operation whose ordering is ignored.</p>
+  <p>A valid module can still use something that the language doesn't define yet. The runtime refuses an operation that is <code>when initialized</code> and also has parameters, because nothing can supply contexts at startup yet. <code>rede-lang</code> rejects such a program too, with <code>RL2013</code>. Ordering references are milder. The program runs without them, and a warning names each operation whose ordering is ignored.</p>
 </section>
 
 <section id="rules">
   <h2>Language rules</h2>
   <p>Loading mostly answers to the bytecode format. Three language rules shape it as well.</p>
   <div class="scroll"><table>
-    <tr><th>Rule</th><th>What loading does</th><th>What is provisional</th></tr>
-    <tr><td class="id">S-MODEL-1</td><td>Refuses a module that evaluates a record, or that has a context inside another type.</td><td>None.</td></tr>
-    <tr><td class="id">S-INIT-1</td><td>Accepts <code>when initialized</code> on operations without parameters.</td><td>Refuses it on operations with parameters.</td></tr>
-    <tr><td class="id">S-ORD-1</td><td>Checks that ordering references name operations.</td><td>Warns that the ordering is ignored.</td></tr>
+    <tr><th>Rule</th><th>What loading does</th><th>Notes</th></tr>
+    <tr><td class="id">S-MODEL-1</td><td>Refuses a module that evaluates a record, or that has a context inside another type.</td><td></td></tr>
+    <tr><td class="id">S-INIT-1</td><td>Accepts <code>when initialized</code> on operations without parameters.</td><td>Refuses it on operations with parameters, since nothing can supply contexts at startup yet.</td></tr>
+    <tr><td class="id">S-ORD-1</td><td>Checks that ordering references name operations.</td><td>Provisional: warns that the ordering is ignored.</td></tr>
   </table></div>
 </section>
 
@@ -110,6 +110,7 @@
     <tr><td>Records that contain themselves are refused, and harmless ones aren't blamed</td><td><code>Records_that_contain_themselves_are_refused</code></td></tr>
     <tr><td>Two types can't share an ID</td><td><code>Two_types_with_one_id_are_refused</code></td></tr>
     <tr><td>Startup operations with parameters are refused</td><td><code>Operations_at_startup_with_parameters_are_refused</code></td></tr>
+    <tr><td>A capability's ID may contain colons, and the last one separates it from the name</td><td><code>A_capabilitys_id_may_contain_colons</code></td></tr>
     <tr><td>Ordering gives a warning</td><td><code>Ordering_is_accepted_with_a_warning</code></td></tr>
   </table></div>
 </section>

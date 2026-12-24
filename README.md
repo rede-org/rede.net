@@ -19,7 +19,7 @@ Rede.Net is the .NET runtime for Rede. It runs the bytecode (`.redebc`) that [Re
 
 ## Features
 
-The [feature map](.dev/Features/FeatureMap.html) is the source of truth for what the runtime does. It lists every feature, which of Rede's rules are supported, and what the runtime does where the language leaves a question open. Each feature has a page on what it does, how it works and why. The [contract for writing a binding](.dev/Features/N004_CapabilityBindings.html) is there too.
+The [feature map](.dev/Features/FeatureMap.html) is the source of truth for what the runtime does. It lists every feature, which of Rede's rules are supported, and what the runtime does where the language leaves a question open. Each feature has a page on what it does, how it works and why. What is wrong now is in the [known issues](.dev/Issues/KnownIssues.html). The [contract for writing a binding](.dev/Features/N004_CapabilityBindings.html) is there too.
 
 The pages are HTML. GitHub shows only their source, so clone the repository and open them in a browser.
 
@@ -80,11 +80,12 @@ src/Rede.Net.Bindings.Console/  The binding for rede.console
 src/Rede.Net.Cli/               rede-net, the runner
 capabilities/console/           The stand-in rede.console 0.1.0, copied from Rede.Language's conformance tests
 .dev/Features/                  The feature map and a page for each feature
+.dev/Issues/                    What is wrong now and needs work
 eng/                            Local install
 tests/Rede.Net.Tests/           Loading, execution, binding and runner tests
 ```
 
-The runtime implements the documented [bytecode format](https://github.com/rede-org/rede-compiler/blob/main/docs/bytecode.md) itself instead of referencing Rede.Compiler, so this repository builds on its own.
+The runtime implements the documented [bytecode format](https://github.com/rede-org/rede-compiler/blob/main/.dev/Reference/Bytecode.md) itself instead of referencing Rede.Compiler, so this repository builds on its own.
 
 Warnings are errors, and `BannedSymbols.txt` bans clocks, random numbers and `Environment.NewLine` in shipping code, so that two runs of a program give identical traces.
 

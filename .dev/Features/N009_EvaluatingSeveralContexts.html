@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>N009: Evaluating Several Contexts Together</title>
+<link rel="stylesheet" href="features.css" />
+</head>
+<body>
+<main>
+<header>
+  <h1>N009 · Evaluating Several Contexts Together</h1>
+  <p><span class="chip part">in design</span> &nbsp;Will carry out S-EVAL-2</p>
+  <p class="small"><a href="FeatureMap.html">Back to the feature map</a></p>
+</header>
+
+<section id="purpose">
+  <h2>Purpose</h2>
+  <p>An operation can require more than one context. Today it can never occur, because an evaluation supplies only one. With <code>evaluate &lt;a, b&gt;</code>, a program evaluates several contexts at once, and the operations that require exactly those contexts occur.</p>
+  <p>Rede.Language already analyzes this, as its feature <a href="https://github.com/rede-org/rede-language/blob/main/.dev/Features/L007_SeveralContexts.html">L007</a>. The bytecode has no form for it, so <code>redec</code> refuses such a program with <code>RC0006</code>, and the runtime never sees one. <b>None of this page is built yet.</b></p>
+</section>
+
+<section id="behaviour">
+  <h2>Behaviour</h2>
+  <pre><code>Greet Visitor :: greets a Visitor with a Console Message : operation &lt;visitor, greeting&gt;?
+    evaluate "Greeted a visitor." as Console Message.
+
+Start :: operation when initialized?
+    evaluate &lt;"Welcome!" as Console Message, "Ada" as Visitor&gt;.</code></pre>
+  <p>An operation qualifies when it requires the same types of context as were evaluated, and as many of each. It must also have no qualifications, as for a single context.</p>
+  <figure>
+    <svg viewBox="0 0 820 190" role="img" aria-label="A Console Message and a Visitor are evaluated together. Greet Visitor requires both and occurs. Write Console Message requires only one of them and does not occur.">
+      <defs><marker id="head" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path class="headfill" d="M0 0 L8 4 L0 8 z" /></marker></defs>
+      <text class="sub" x="10" y="18">Evaluated together</text><text class="sub" x="470" y="18">Operations</text>
+      <rect class="eval" x="10" y="30" width="270" height="56" rx="8" /><text class="mid" x="145" y="54">“Welcome!”</text><text class="sub mid" x="145" y="73">a Console Message</text>
+      <rect class="eval" x="10" y="112" width="270" height="56" rx="8" /><text class="mid" x="145" y="136">“Ada”</text><text class="sub mid" x="145" y="155">a Visitor</text>
+      <rect class="op" x="470" y="30" width="340" height="56" rx="8" /><text class="mid" x="640" y="54" font-weight="600">Greet Visitor</text><text class="sub mid" x="640" y="73">requires both, so it occurs</text>
+      <rect class="box dashed" x="470" y="112" width="340" height="56" rx="8" /><text class="mid" x="640" y="136">Write Console Message</text><text class="sub mid" x="640" y="155">requires only one of them, so it doesn't</text>
+      <path class="arrow" d="M280 52 H468" /><path class="arrow" d="M280 140 H374 V68 H468" />
+    </svg>
+    <figcaption>The match is exact. An operation that would leave one of the contexts unused doesn't occur.</figcaption>
+  </figure>
+  <ul>
+    <li><b>The order in the brackets doesn't affect what qualifies.</b> Each context goes to the parameter of its type. Contexts of the same type go to that type's parameters in the order written.</li>
+    <li><b>All of the contexts are created first,</b> in the order written, before any operation occurs.</li>
+    <li><b>Everything else is as for one context:</b> waiting, order, the nesting limit, and stopping at a failure. The whole group counts as one evaluation.</li>
+    <li><b>A binding</b> receives one argument for each parameter, by name. Version 0 of the <a href="N004_CapabilityBindings.html#contract">binding contract</a> already allows several, so it doesn't change.</li>
+  </ul>
+</section>
+
+<section id="rules">
+  <h2>Language rules</h2>
+  <div class="scroll"><table>
+    <tr><th>Rule</th><th>What the runtime will do</th></tr>
+    <tr><td class="id">S-EVAL-2</td><td>Perform every operation that requires exactly the evaluated contexts, and give each context to the right parameter.</td></tr>
+    <tr><td class="id">S-EVAL-1</td><td>Treat one context as a group of one, so that both rules share one way of selecting operations.</td></tr>
+  </table></div>
+</section>
+
+<section id="how">
+  <h2>How it will work</h2>
+  <h3>In the bytecode</h3>
+  <p>The format is Rede.Compiler's to decide. The proposal is a new instruction that takes several instances off the stack, in the order they were put there:</p>
+  <pre><code>push String "Welcome!"
+as rede.console:Console Message
+push String "Ada"
+as $app:Visitor
+evaluateTogether 2</code></pre>
+  <p>Instances are then created in the order written, as the rule asks. A runtime without the feature refuses the module and names the instruction it doesn't know, so the bytecode version can stay at 0. <code>evaluate</code> stays as it is for one context.</p>
+
+  <h3>In the runtime</h3>
+  <div class="scroll"><table>
+    <tr><th>Part</th><th>Change</th></tr>
+    <tr><td>Reading and validating</td><td>Reads the new instruction. Checks that its count is at least two, and that the stack has that many contexts on top.</td></tr>
+    <tr><td>Selecting</td><td>Finds operations by all of the types they require, sorted, instead of by one type. This is still worked out once, when the interpreter is created.</td></tr>
+    <tr><td>Performing</td><td>Goes through an operation's parameters in order, and gives each one the next unused context of its type.</td></tr>
+    <tr><td>Tracing</td><td>Shows the group on one line, with the contexts in the order written: <code>evaluate &lt;rede.console:Console Message { … }, $app:Visitor { … }&gt;</code>.</td></tr>
+    <tr><td>Errors</td><td>Name every context of an evaluation in the chain.</td></tr>
+  </table></div>
+</section>
+
+<section id="verification">
+  <h2>Verification</h2>
+  <p>Rede.Language's conformance case <code>several-contexts</code>, compiled by <code>redec</code>, will be a second program to run from start to finish. Tests will also cover:</p>
+  <ul>
+    <li>contexts written in a different order from the parameters</li>
+    <li>two contexts of one type, and which parameter each goes to</li>
+    <li>operations that require fewer contexts, more, or a different number of one type</li>
+    <li>an external operation that receives several arguments</li>
+    <li>invalid modules, with too few contexts on the stack or a count below two</li>
+  </ul>
+</section>
+
+<section id="open">
+  <h2>Open questions</h2>
+  <ul>
+    <li><b>The instruction's name and shape,</b> which Rede.Compiler decides. The runtime's part can be built as soon as that is settled.</li>
+    <li><b>The trace's form for a group.</b> Rede.Language shows an expected trace only for hello world.</li>
+  </ul>
+</section>
+</main>
+</body>
+</html>
