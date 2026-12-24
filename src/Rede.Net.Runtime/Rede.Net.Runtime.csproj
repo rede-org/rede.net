@@ -2,7 +2,7 @@
 
   <!--
     The runtime: loads and validates .redebc, hosts bindings, interprets, and traces. It implements the documented
-    format (Rede.Compiler's docs/bytecode.md) itself, so this repository builds without the others.
+    format (Rede.Compiler's .dev/Reference/Bytecode.md) itself, so this repository builds without the others.
   -->
   <PropertyGroup>
     <RootNamespace>Rede.Net.Runtime</RootNamespace>

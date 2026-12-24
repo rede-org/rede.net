@@ -23,7 +23,7 @@ public sealed class RedeProgram
     public IEnumerable<string> Warnings =>
         from operation in Module.Operations
         where operation.Ordering.Count > 0
-        select $"The ordering of operation '{operation.Id}' is ignored: the language doesn't define ordering yet (S-ORD-1).";
+        select $"The ordering of operation '{operation.Id}' is ignored: the language doesn't define stated orders yet (S-ORD-1).";
 
     /// <summary>Reads and validates the contents of a <c>.redebc</c> file.</summary>
     /// <exception cref="BytecodeRefusedException">The module can't be run.</exception>
@@ -36,10 +36,10 @@ public sealed class RedeProgram
             throw new BytecodeRefusedException(problems);
         }
 
-        // Valid, but S-INIT-1 leaves open whether such an operation can exist and what would fill its parameters.
+        // Valid, but nothing can supply contexts at startup yet (S-INIT-1). rede-lang rejects these too (RL2013).
         var undefined = module.Operations
             .Where(operation => operation.IsWhenInitialized && operation.Parameters.Count > 0)
-            .Select(operation => $"Operation '{operation.Id}' occurs when initialized but has parameters, which the language doesn't define yet (S-INIT-1).")
+            .Select(operation => $"Operation '{operation.Id}' occurs when initialized but has parameters, and nothing can supply contexts at startup yet (S-INIT-1).")
             .ToList();
         return undefined.Count == 0 ? new RedeProgram(module) : throw new BytecodeRefusedException(undefined);
     }

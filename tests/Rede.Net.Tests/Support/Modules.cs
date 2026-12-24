@@ -9,7 +9,7 @@ internal static class Modules
 {
     public const string ConsoleMessage = "rede.console:Console Message";
     public const string WriteConsoleMessage = "rede.console:Write Console Message";
-    public const string OutputHelloWorld = "app:Output Hello World";
+    public const string OutputHelloWorld = "$app:Output Hello World";
 
     public static string HelloWorldPath { get; } = Path.Combine(AppContext.BaseDirectory, "Fixtures", "hello-world", "hello.redebc");
 

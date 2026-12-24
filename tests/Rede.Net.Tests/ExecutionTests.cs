@@ -28,8 +28,8 @@ public sealed class ExecutionTests
     {
         var program = Modules.Load(module =>
         {
-            module.AddReaction("app:First", Modules.ConsoleMessage);
-            module.AddReaction("app:Second", Modules.ConsoleMessage);
+            module.AddReaction("$app:First", Modules.ConsoleMessage);
+            module.AddReaction("$app:Second", Modules.ConsoleMessage);
         });
 
         Assert.Equal(_binding.Run(program).Trace, _binding.Run(program).Trace);
@@ -39,12 +39,31 @@ public sealed class ExecutionTests
     [Fact]
     public void One_evaluation_performs_every_qualifying_operation_once()
     {
-        var (trace, _) = _binding.Run(Modules.Load(module => module.AddReaction("app:Also React", Modules.ConsoleMessage)));
+        var (trace, _) = _binding.Run(Modules.Load(module => module.AddReaction("$app:Also React", Modules.ConsoleMessage)));
 
         Assert.Single(_binding.Calls);
-        Assert.Equal(1, Count(trace, "perform app:Also React"));
+        Assert.Equal(1, Count(trace, "perform $app:Also React"));
         Assert.Equal(1, Count(trace, "evaluate rede.console:Console Message"));
-        Assert.True(trace.IndexOf("app:Also React finished", StringComparison.Ordinal) < trace.IndexOf("evaluate finished", StringComparison.Ordinal));
+        Assert.True(trace.IndexOf("$app:Also React finished", StringComparison.Ordinal) < trace.IndexOf("evaluate finished", StringComparison.Ordinal));
+    }
+
+    /// <summary>S-ORD-1: the compiler chooses the order, and the runtime keeps to it.</summary>
+    [Fact]
+    public void Operations_with_the_same_cause_occur_in_the_modules_order()
+    {
+        var (trace, _) = _binding.Run(Modules.Load(module =>
+        {
+            foreach (var name in (ReadOnlySpan<string>)["C", "A", "B"])
+            {
+                module.AddReaction($"$app:{name}", Modules.ConsoleMessage);
+                module.AddOperation($$"""{ "id": "$app:Start {{name}}", "qualifications": [{ "kind": "whenInitialized" }] }""");
+            }
+        }));
+
+        string[] expected = ["$app:C", "$app:A", "$app:B", "$app:Start C", "$app:Start A", "$app:Start B"];
+        var positions = expected.Select(id => trace.IndexOf($"perform {id}", StringComparison.Ordinal)).ToList();
+        Assert.DoesNotContain(-1, positions);
+        Assert.Equal(positions.Order(), positions);
     }
 
     [Fact]
@@ -52,39 +71,39 @@ public sealed class ExecutionTests
     {
         var (trace, failure) = _binding.Run(Modules.Load(module =>
         {
-            module.AddType(Purpose("app:Unheard"));
-            module.ReplaceBody(Modules.Evaluate("?", "app:Unheard"));
+            module.AddType(Purpose("$app:Unheard"));
+            module.ReplaceBody(Modules.Evaluate("?", "$app:Unheard"));
         }));
 
         Assert.Null(failure);
         Assert.Empty(_binding.Calls);
-        Assert.Contains("    evaluate app:Unheard { itself: \"?\" }\n    evaluate finished\n", trace, StringComparison.Ordinal);
+        Assert.Contains("    evaluate $app:Unheard { itself: \"?\" }\n    evaluate finished\n", trace, StringComparison.Ordinal);
     }
 
-    /// <summary>Provisional: an operation that needs more than the evaluated context, or a circumstance, isn't selected.</summary>
+    /// <summary>S-EVAL-1: an operation that requires more or fewer contexts than the evaluated one doesn't qualify.</summary>
     [Fact]
     public void Operations_needing_more_than_the_evaluated_context_do_not_occur()
     {
         var (trace, _) = _binding.Run(Modules.Load(module =>
         {
             module.AddOperation($$"""
-                { "id": "app:Needs Two", "parameters": [{ "name": "a", "type": "{{Modules.ConsoleMessage}}" }, { "name": "b", "type": "{{Modules.ConsoleMessage}}" }] }
+                { "id": "$app:Needs Two", "parameters": [{ "name": "a", "type": "{{Modules.ConsoleMessage}}" }, { "name": "b", "type": "{{Modules.ConsoleMessage}}" }] }
                 """);
-            module.AddOperation("""{ "id": "app:Needs None" }""");
+            module.AddOperation("""{ "id": "$app:Needs None" }""");
         }));
 
-        Assert.DoesNotContain("app:Needs", trace, StringComparison.Ordinal);
+        Assert.DoesNotContain("$app:Needs", trace, StringComparison.Ordinal);
     }
 
-    /// <summary>S-INIT-1.</summary>
+    /// <summary>S-INIT-1: once, even when the qualification is repeated.</summary>
     [Fact]
     public void Every_operation_when_initialized_occurs_once()
     {
         var (trace, _) = _binding.Run(Modules.Load(module =>
-            module.AddOperation("""{ "id": "app:Also Start", "qualifications": [{ "kind": "whenInitialized" }] }""")));
+            module.AddOperation("""{ "id": "$app:Also Start", "qualifications": [{ "kind": "whenInitialized" }, { "kind": "whenInitialized" }] }""")));
 
-        Assert.Equal(1, Count(trace, "perform app:Output Hello World"));
-        Assert.Equal(1, Count(trace, "perform app:Also Start"));
+        Assert.Equal(1, Count(trace, "perform $app:Output Hello World"));
+        Assert.Equal(1, Count(trace, "perform $app:Also Start"));
     }
 
     [Fact]
@@ -101,9 +120,9 @@ public sealed class ExecutionTests
     {
         _binding.Run(Modules.Load(module =>
         {
-            module.AddType(Purpose("app:Request"));
-            module.AddReaction("app:Answer", "app:Request", ("one", Modules.ConsoleMessage), ("two", Modules.ConsoleMessage));
-            module.ReplaceBody(Modules.Evaluate("", "app:Request"), Modules.Evaluate("three", Modules.ConsoleMessage));
+            module.AddType(Purpose("$app:Request"));
+            module.AddReaction("$app:Answer", "$app:Request", ("one", Modules.ConsoleMessage), ("two", Modules.ConsoleMessage));
+            module.ReplaceBody(Modules.Evaluate("", "$app:Request"), Modules.Evaluate("three", Modules.ConsoleMessage));
         }));
 
         Assert.Equal(["one", "two", "three"], _binding.Calls.Select(call => call.Arguments.GetObject("message").GetText("itself")));
@@ -116,14 +135,14 @@ public sealed class ExecutionTests
         _binding.Run(Modules.Load(module =>
         {
             module.AddType("""
-                { "id": "app:Inner", "kind": "record", "fields": [
+                { "id": "$app:Inner", "kind": "record", "fields": [
                   { "name": "n", "type": "Int", "default": { "type": "Int", "value": "-123456789012345678901234567890" } }] }
                 """);
-            module.AddType("""{ "id": "app:Outer", "kind": "record", "fields": [{ "name": "inner", "type": "app:Inner" }] }""");
+            module.AddType("""{ "id": "$app:Outer", "kind": "record", "fields": [{ "name": "inner", "type": "$app:Inner" }] }""");
             var fields = module["types"]![0]!["fields"]!.AsArray();
             fields.Add(JsonNode.Parse("""{ "name": "label", "type": "String", "default": { "type": "String", "value": "stand-in" } }"""));
-            fields.Add(JsonNode.Parse("""{ "name": "first", "type": "app:Outer" }"""));
-            fields.Add(JsonNode.Parse("""{ "name": "second", "type": "app:Outer" }"""));
+            fields.Add(JsonNode.Parse("""{ "name": "first", "type": "$app:Outer" }"""));
+            fields.Add(JsonNode.Parse("""{ "name": "second", "type": "$app:Outer" }"""));
             module.ReplaceBody(Modules.Evaluate("a", Modules.ConsoleMessage), Modules.Evaluate("b", Modules.ConsoleMessage));
         }));
 
@@ -142,18 +161,18 @@ public sealed class ExecutionTests
     {
         var (trace, _) = _binding.Run(Modules.Load(module =>
         {
-            module.AddType("""{ "id": "app:Point", "kind": "record", "fields": [{ "name": "x", "type": "Int", "default": { "type": "Int", "value": "-1" } }] }""");
-            module.AddType("""{ "id": "app:Empty", "kind": "record", "fields": [] }""");
+            module.AddType("""{ "id": "$app:Point", "kind": "record", "fields": [{ "name": "x", "type": "Int", "default": { "type": "Int", "value": "-1" } }] }""");
+            module.AddType("""{ "id": "$app:Empty", "kind": "record", "fields": [] }""");
             var fields = module["types"]![0]!["fields"]!.AsArray();
-            fields.Add(JsonNode.Parse("""{ "name": "at", "type": "app:Point" }"""));
-            fields.Add(JsonNode.Parse("""{ "name": "extra", "type": "app:Empty" }"""));
+            fields.Add(JsonNode.Parse("""{ "name": "at", "type": "$app:Point" }"""));
+            fields.Add(JsonNode.Parse("""{ "name": "extra", "type": "$app:Empty" }"""));
             module.Body()[0]!["value"]!["value"] = "\"é\"\n";
         }));
 
         Assert.Contains("binding received message = { itself: \"\\\"é\\\"\\n\", at: { x: -1 }, extra: { } }\n", trace, StringComparison.Ordinal);
     }
 
-    /// <summary>S-CAP-1.</summary>
+    /// <summary>S-CAP-1 and S-ERR-1.</summary>
     [Fact]
     public void An_external_operation_without_a_binding_fails_when_it_occurs()
     {
@@ -190,12 +209,12 @@ public sealed class ExecutionTests
             throw new InvalidOperationException("The console is on fire.");
         });
 
-        var (trace, failure) = binding.Run(Modules.Load(module => module.AddReaction("app:Never", Modules.ConsoleMessage)));
+        var (trace, failure) = binding.Run(Modules.Load(module => module.AddReaction("$app:Never", Modules.ConsoleMessage)));
 
-        Assert.Equal("Binding 'test.console' failed to perform 'rede.console:Write Console Message': The console is on fire.", failure!.Message);
+        Assert.Equal("Binding 'test.console' failed to perform 'rede.console:Write Console Message' of capability 'rede.console' 0.1.0: The console is on fire.", failure!.Message);
         Assert.Equal("tests/conformance/hello-world/main.rede(5,9)", failure.Location!.ToString());
         Assert.IsType<InvalidOperationException>(failure.InnerException);
-        Assert.DoesNotContain("app:Never", trace, StringComparison.Ordinal);
+        Assert.DoesNotContain("$app:Never", trace, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -223,7 +242,7 @@ public sealed class ExecutionTests
         Assert.Equal(["called", "done", "called", "done"], steps);
     }
 
-    /// <summary>Provisional: the language doesn't say what evaluations that cause each other without end do.</summary>
+    /// <summary>S-TERM-1.</summary>
     [Theory]
     [InlineData(10)]
     [InlineData(InterpreterOptions.DefaultMaxEvaluationDepth)]
@@ -232,19 +251,19 @@ public sealed class ExecutionTests
     {
         var program = Modules.Load(module =>
         {
-            module.AddType(Purpose("app:Ping"));
-            module.AddType(Purpose("app:Pong"));
-            module.AddReaction("app:On Ping", "app:Ping", ("", "app:Pong"));
-            module.AddReaction("app:On Pong", "app:Pong", ("", "app:Ping"));
-            module.ReplaceBody(Modules.Evaluate("", "app:Ping"));
+            module.AddType(Purpose("$app:Ping"));
+            module.AddType(Purpose("$app:Pong"));
+            module.AddReaction("$app:On Ping", "$app:Ping", ("", "$app:Pong"));
+            module.AddReaction("$app:On Pong", "$app:Pong", ("", "$app:Ping"));
+            module.ReplaceBody(Modules.Evaluate("", "$app:Ping"));
         });
 
         var (_, failure) = _binding.Run(program, maxDepth);
 
-        Assert.Contains("'app:On Ping' evaluates 'app:Pong' → 'app:On Pong' evaluates 'app:Ping'", failure!.Message, StringComparison.Ordinal);
+        Assert.Contains("'$app:On Ping' evaluates '$app:Pong' → '$app:On Pong' evaluates '$app:Ping'", failure!.Message, StringComparison.Ordinal);
         if (maxDepth < int.MaxValue)
         {
-            Assert.Contains($"nested {maxDepth + 1} deep", failure.Message, StringComparison.Ordinal);
+            Assert.Contains($"The limit of {maxDepth} nested evaluations was reached.", failure.Message, StringComparison.Ordinal);
         }
     }
 

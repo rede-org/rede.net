@@ -51,31 +51,31 @@ public sealed class LoadingTests
         { "capabilities", "[]", "Operation 'rede.console:Write Console Message' is external, but comes from no capability of the module." },
         { "capabilities", "[null]", "\"capabilities\" has a null entry." },
         { "capabilities", "null", "It isn't valid Rede bytecode: " },
-        { "types/0/id", "\"rede.console:Other\"", "Operation 'app:Output Hello World', instruction 1: 'as' names 'rede.console:Console Message', which is not a context." },
-        { "types/0/id", "\"app:Output Hello World\"", "Symbol 'app:Output Hello World' is declared more than once." },
+        { "types/0/id", "\"rede.console:Other\"", "Operation '$app:Output Hello World', instruction 1: 'as' names 'rede.console:Console Message', which is not a context." },
+        { "types/0/id", "\"$app:Output Hello World\"", "Symbol '$app:Output Hello World' is declared more than once." },
         { "types/0/kind", "\"record\"", "parameter 'message' has type 'rede.console:Console Message', which is not a context." },
         { "types/0/kind", "\"behavior\"", "It isn't valid Rede bytecode: " },
         { "types/0/fields/0/isPrimary", "false", "'as' names 'rede.console:Console Message', which has no primary value." },
         { "types/0/fields/0/default", "null", "Field 'itself' of 'rede.console:Console Message' has type String but no default." },
         { "types/0/fields/0/default/type", "\"Int\"", "the value has type 'Int', not String." },
-        { "types/0/fields/0/type", "\"app:Missing\"", "has type 'app:Missing', which is neither a built-in type nor a record." },
+        { "types/0/fields/0/type", "\"$app:Missing\"", "has type '$app:Missing', which is neither a built-in type nor a record." },
         { "types/0/fields/0", """{ "name": "itself", "type": "Int", "isPrimary": true, "default": { "type": "Int", "value": "1.5" } }""", "'1.5' is not an Int." },
         { "types/0/fields/0", """{ "name": "itself", "type": "Int", "isPrimary": true, "default": { "type": "Int", "value": "0" } }""", "'as' received 'String', but the primary value of 'rede.console:Console Message' is 'Int'." },
         { "operations/0/id", "\"rede.console:Console Message\"", "Symbol 'rede.console:Console Message' is declared more than once." },
         { "operations/0/body", """[{ "op": "evaluate" }]""", "is external, so it can't have a body." },
         { "operations/0/parameters/0/type", "\"String\"", "parameter 'message' has type 'String', which is not a context." },
-        { "operations/1/ordering", """[{ "relation": "during", "operation": "app:Missing" }]""", "ordering relation 'during' is neither 'before' nor 'after'." },
-        { "operations/1/ordering", """[{ "relation": "before", "operation": "app:Missing" }]""", "is ordered against 'app:Missing', which is not an operation." },
+        { "operations/1/ordering", """[{ "relation": "during", "operation": "$app:Missing" }]""", "ordering relation 'during' is neither 'before' nor 'after'." },
+        { "operations/1/ordering", """[{ "relation": "before", "operation": "$app:Missing" }]""", "is ordered against '$app:Missing', which is not an operation." },
         { "operations/1/qualifications", """[{ "kind": "whenever" }]""", "It isn't valid Rede bytecode: " },
         { "operations/1/body/0/op", "\"pull\"", "It isn't valid Rede bytecode: " },
         { "operations/1/body/0/value/type", "\"Float\"", "'push' has type 'Float', which is not a built-in type." },
-        { "operations/1/body/1/context", "\"app:Missing\"", "'as' names 'app:Missing', which is not a context." },
+        { "operations/1/body/1/context", "\"$app:Missing\"", "'as' names '$app:Missing', which is not a context." },
         { "operations/1/body", """[{ "op": "as", "context": "rede.console:Console Message" }]""", "'as' needs a value on the stack." },
         { "operations/1/body", """[{ "op": "evaluate" }]""", "'evaluate' needs a context instance on the stack." },
         { "operations/1/body", """[{ "op": "push", "value": { "type": "String", "value": "" } }, { "op": "evaluate" }]""", "'evaluate' received 'String', which is not a context." },
         { "operations/1/body", """[{ "op": "push", "value": { "type": "String", "value": "" } }]""", "the body leaves 1 value(s) on the stack." },
-        { "debug/symbols/0/id", "\"app:Missing\"", "The debug information of 'app:Missing' is for a symbol that isn't declared." },
-        { "debug/symbols/0/id", "\"app:Output Hello World\"", "The debug information of 'app:Output Hello World' is given more than once." },
+        { "debug/symbols/0/id", "\"$app:Missing\"", "The debug information of '$app:Missing' is for a symbol that isn't declared." },
+        { "debug/symbols/0/id", "\"$app:Output Hello World\"", "The debug information of '$app:Output Hello World' is given more than once." },
         { "debug/symbols/2/instructions", "[null]", "maps 1 instruction(s), but the body has 3." },
         { "debug/symbols/2/location/document", "2", "refers to document 2, which doesn't exist." },
     };
@@ -107,14 +107,14 @@ public sealed class LoadingTests
     {
         var refused = Refuse(Modules.HelloWorld(module =>
         {
-            module.AddType("""{ "id": "app:A", "kind": "record", "fields": [{ "name": "b", "type": "app:B" }] }""");
-            module.AddType("""{ "id": "app:B", "kind": "record", "fields": [{ "name": "a", "type": "app:A" }] }""");
-            module.AddType("""{ "id": "app:C", "kind": "record", "fields": [] }""");
+            module.AddType("""{ "id": "$app:A", "kind": "record", "fields": [{ "name": "b", "type": "$app:B" }] }""");
+            module.AddType("""{ "id": "$app:B", "kind": "record", "fields": [{ "name": "a", "type": "$app:A" }] }""");
+            module.AddType("""{ "id": "$app:C", "kind": "record", "fields": [] }""");
         }));
 
-        Assert.Contains("Type 'app:A' has no finite default instance", refused, StringComparison.Ordinal);
-        Assert.Contains("Type 'app:B' has no finite default instance", refused, StringComparison.Ordinal);
-        Assert.DoesNotContain("app:C", refused, StringComparison.Ordinal);
+        Assert.Contains("Type '$app:A' has no finite default instance", refused, StringComparison.Ordinal);
+        Assert.Contains("Type '$app:B' has no finite default instance", refused, StringComparison.Ordinal);
+        Assert.DoesNotContain("$app:C", refused, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -123,13 +123,26 @@ public sealed class LoadingTests
             $"Symbol '{Modules.ConsoleMessage}' is declared more than once.",
             Refuse(Modules.HelloWorld(module => module["types"]!.AsArray().Add(module["types"]![0]!.DeepClone()))));
 
-    /// <summary>S-INIT-1 leaves open whether these can exist, so nothing is assumed about them.</summary>
+    /// <summary>S-INIT-1: nothing can supply contexts at startup yet. rede-lang rejects these programs too.</summary>
     [Fact]
     public void Operations_at_startup_with_parameters_are_refused() =>
         Assert.Contains(
-            "'app:Output Hello World' occurs when initialized but has parameters",
+            "'$app:Output Hello World' occurs when initialized but has parameters",
             Refuse(Modules.HelloWorld(module => module["operations"]![1]!["parameters"] = module["operations"]![0]!["parameters"]!.DeepClone())),
             StringComparison.Ordinal);
+
+    /// <summary>The last colon separates a symbol id's origin from its name, since package ids may have colons of their own.</summary>
+    [Fact]
+    public void A_capabilitys_id_may_contain_colons()
+    {
+        var program = Modules.Load(module =>
+        {
+            module["capabilities"]!.AsArray().Add(JsonNode.Parse("""{ "id": "npm:files", "version": "1.0.0" }"""));
+            module.AddOperation("""{ "id": "npm:files:Delete", "isExternal": true }""");
+        });
+
+        Assert.Equal("npm:files", SymbolIds.OriginOf(program.Module.Operations[^1].Id));
+    }
 
     [Fact]
     public void Ordering_is_accepted_with_a_warning()
@@ -137,7 +150,7 @@ public sealed class LoadingTests
         var program = Modules.Load(module => module["operations"]![1]!["ordering"] =
             JsonNode.Parse($$"""[{ "relation": "before", "operation": "{{Modules.WriteConsoleMessage}}" }]"""));
 
-        Assert.Contains("ordering of operation 'app:Output Hello World' is ignored", Assert.Single(program.Warnings), StringComparison.Ordinal);
+        Assert.Contains("ordering of operation '$app:Output Hello World' is ignored", Assert.Single(program.Warnings), StringComparison.Ordinal);
     }
 
     private static string Refuse(byte[] bytecode) =>

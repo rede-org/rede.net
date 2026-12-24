@@ -66,7 +66,7 @@ public sealed class BindingTests : IDisposable
         { "targets runtime 'rede.net' 9.*", TestBinding.Manifest with { Runtime = new() { Id = "rede.net", Versions = "9.*" } } },
         { "is for versions 0.2.* of capability 'rede.console', but the program uses 0.1.0", TestBinding.Manifest with { Capability = new() { Id = "rede.console", Versions = "0.2.*" } } },
         { "needs hosting 'process'", TestBinding.Manifest with { Hosting = "process" } },
-        { "declares an operation that isn't one of its capability 'rede.console'", TestBinding.Manifest with { Operations = ["app:Output Hello World"] } },
+        { "declares an operation that isn't one of its capability 'rede.console'", TestBinding.Manifest with { Operations = ["$app:Output Hello World"] } },
         { "declares an operation that isn't one of its capability 'rede.console'", TestBinding.Manifest with { Operations = [null!] } },
     };
 

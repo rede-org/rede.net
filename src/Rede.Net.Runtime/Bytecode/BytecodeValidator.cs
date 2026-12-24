@@ -1,7 +1,7 @@
 namespace Rede.Net.Runtime.Bytecode;
 
 /// <summary>
-/// Checks that a module satisfies the "Validation" section of Rede.Compiler's docs/bytecode.md. The interpreter relies
+/// Checks that a module satisfies the "Validation" section of Rede.Compiler's .dev/Reference/Bytecode.md. The interpreter relies
 /// on every one of these checks.
 /// </summary>
 internal sealed class BytecodeValidator
@@ -250,7 +250,10 @@ internal sealed class BytecodeValidator
 
 internal static class SymbolIds
 {
-    /// <summary>The origin in <c>"&lt;origin&gt;:&lt;name&gt;"</c>: <c>app</c> or a capability's id.</summary>
+    /// <summary>
+    /// The origin in <c>"&lt;origin&gt;:&lt;name&gt;"</c>: <c>$app</c> or a capability's id. An id may contain colons and a
+    /// name never does, so the last one separates them.
+    /// </summary>
     public static string OriginOf(string symbolId) =>
-        symbolId.IndexOf(':', StringComparison.Ordinal) is >= 0 and var separator ? symbolId[..separator] : "";
+        symbolId.LastIndexOf(':', StringComparison.Ordinal) is >= 0 and var separator ? symbolId[..separator] : "";
 }

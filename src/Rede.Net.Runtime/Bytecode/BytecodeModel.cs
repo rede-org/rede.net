@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 
 namespace Rede.Net.Runtime.Bytecode;
 
-// The .redebc model, as Rede.Compiler's docs/bytecode.md specifies it. Everything is referred to by symbol id,
+// The .redebc model, as Rede.Compiler's .dev/Reference/Bytecode.md specifies it. Everything is referred to by symbol id,
 // "<origin>:<name>", such as "rede.console:Console Message".
 //
 // Optional properties with a default use { get; set; } = default: the JSON source generator assigns the type's default

@@ -11,8 +11,7 @@ public sealed record InterpreterOptions
     public const int DefaultMaxEvaluationDepth = 1000;
 
     /// <summary>
-    /// How deep evaluations may nest before the run fails. The language doesn't say what happens to evaluations that
-    /// keep causing each other, so this is a guard and not a rule.
+    /// How deep evaluations may nest before the run fails. The language lets each runtime choose its limit (S-TERM-1).
     /// </summary>
     public int MaxEvaluationDepth { get; init; } = DefaultMaxEvaluationDepth;
 
@@ -44,7 +43,7 @@ public sealed class Interpreter
         _bindings = bindings;
         _options = options ?? new();
         _instances = new(program.Types);
-        // An operation qualifies when the one evaluated context fills all of its parameters and it has no
+        // An operation qualifies when it requires exactly the one evaluated context and it has no
         // qualifications (S-EVAL-1). The only qualification so far, 'when initialized', holds only at startup.
         _qualifying = program.Module.Operations
             .Where(operation => operation is { Parameters.Count: 1, Qualifications.Count: 0 })
@@ -111,14 +110,18 @@ public sealed class Interpreter
         }
     }
 
-    /// <summary>Performs every operation the instance qualifies, each once, and returns when all have finished (S-EVAL-1).</summary>
+    /// <summary>
+    /// Performs every operation the instance qualifies, each once, and returns when all have finished (S-EVAL-1). They
+    /// occur in the module's order, which is the same on every run (S-ORD-1).
+    /// </summary>
     private void Evaluate(ContextInstance instance, BytecodeOperation evaluating, int instruction)
     {
         _evaluations.Add(new(instance.Context, evaluating.Id, _program.LocationOf(evaluating.Id, instruction)));
         if (_evaluations.Count > _options.MaxEvaluationDepth || !RuntimeHelpers.TryEnsureSufficientExecutionStack())
         {
+            // A very high limit isn't reached: the thread's stack runs out first.
             throw new RedeRuntimeException(
-                $"Evaluations are nested {_evaluations.Count} deep, so they may be causing each other without end: {DescribeEvaluations()}.",
+                $"The limit of {_evaluations.Count - 1} nested evaluations was reached. They may be causing each other without end: {DescribeEvaluations()}.",
                 _evaluations[^1].Location);
         }
 
@@ -150,7 +153,10 @@ public sealed class Interpreter
         }
         catch (Exception exception)
         {
-            throw new RedeRuntimeException($"Binding '{bindingId}' failed to perform '{operation.Id}': {exception.Message}", location, exception);
+            throw new RedeRuntimeException(
+                $"Binding '{bindingId}' failed to perform '{operation.Id}' of capability {BindingSet.Describe(operation, _program)}: {exception.Message}",
+                location,
+                exception);
         }
     }
 
