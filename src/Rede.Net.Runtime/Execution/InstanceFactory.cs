@@ -6,7 +6,7 @@ using Rede.Net.Runtime.Bytecode;
 namespace Rede.Net.Runtime.Execution;
 
 /// <summary>A context instance: the unit of state that can be evaluated (S-MODEL-1).</summary>
-internal sealed record ContextInstance(string Context, DataObject Value);
+public sealed record ContextInstance(string Context, DataObject Value);
 
 /// <summary>Creates values and instances. Every instance gets values of its own, never ones shared with another.</summary>
 internal sealed class InstanceFactory(IReadOnlyDictionary<string, BytecodeType> types)

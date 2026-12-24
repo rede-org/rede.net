@@ -30,7 +30,8 @@ public sealed class TraceWriter(TextWriter output)
                 _depth++;
                 break;
             case EvaluationStarted started:
-                Line($"evaluate {started.Context} {Format(started.Value)}");
+                var evaluated = string.Join(", ", started.Instances.Select(instance => $"{instance.Context} {Format(instance.Value)}"));
+                Line(started.Instances.Count == 1 ? $"evaluate {evaluated}" : $"evaluate <{evaluated}>");
                 _depth++;
                 break;
             case BindingCalled { Call.Arguments.Fields: var arguments }:

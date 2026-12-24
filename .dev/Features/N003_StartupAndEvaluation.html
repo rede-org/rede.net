@@ -49,13 +49,14 @@
   <h3>When a context is evaluated</h3>
   <p>The runtime performs every operation that the evaluated context qualifies, each exactly once. An operation qualifies when both of these hold:</p>
   <ul>
-    <li>it has exactly one parameter, and that parameter is of the evaluated context's type;</li>
+    <li>it requires exactly that context: it has one parameter, of the evaluated context's type;</li>
     <li>it has no qualifications. The only one that exists so far is <code>when initialized</code>, which holds only at startup.</li>
   </ul>
+  <p>A program can also evaluate several contexts at once, for operations that require more than one. <a href="N009_EvaluatingSeveralContexts.html">Evaluating Several Contexts Together</a> describes that. Everything else on this page applies to it too.</p>
   <p>Operations that a capability declares are selected in the same way as the program's own. If nothing qualifies, nothing happens, and that isn't an error.</p>
 
   <h3>In what order</h3>
-  <p>When several operations occur for the same reason, they occur in the order the bytecode lists them. The compiler therefore chooses the order, and it is the same on every run. Rede.Compiler plans to sort operations by a hash of their IDs. A program must not rely on the order, since renaming an operation or using another version of the compiler can change it.</p>
+  <p>When several operations occur for the same reason, they occur in the order the bytecode lists them. The compiler therefore chooses the order, and it is the same on every run. Rede.Compiler <a href="https://github.com/rede-org/rede-compiler/blob/main/.dev/Reference/Bytecode.md#order-of-operations">sorts operations by a hash of their IDs</a>. A program must not rely on the order, since renaming an operation or using another version of the compiler can change it.</p>
 
   <h3>An evaluation is waited for</h3>
   <p>The operation that contains the <code>evaluate</code> continues only when every operation it caused has finished. Those operations can evaluate further contexts, which are waited for in the same way. Only one thing ever happens at a time.</p>
@@ -105,10 +106,10 @@
   <p><code>Interpreter</code> runs a <code>RedeProgram</code>, which is a module that has already been read and validated, with a <code>BindingSet</code>. Because only valid modules become programs, the interpreter doesn't check types or operands again while it runs.</p>
 
   <h3>Selecting operations</h3>
-  <p>What can qualify depends only on the declarations, so the interpreter works it out once, when it is created. It keeps a lookup from each context's symbol ID to the operations that qualify, in module order. An evaluation is then a single lookup.</p>
+  <p>What can qualify depends only on the declarations, so the interpreter works it out once, when it is created. It keeps a lookup from the contexts that are evaluated, by symbol ID, to the operations that qualify, in module order. An evaluation is then a single lookup.</p>
 
   <h3>Running a body</h3>
-  <p>A body is a list of instructions that work on a stack. The stack starts and ends empty, and each time an operation occurs it gets a stack of its own. There are three instructions so far. This is the body of <code>Output Hello World</code>:</p>
+  <p>A body is a list of instructions that work on a stack. The stack starts and ends empty, and each time an operation occurs it gets a stack of its own. There are four instructions so far: <code>push</code>, <code>as</code>, <code>evaluate</code>, and <code>evaluateTogether</code> for several contexts. This is the body of <code>Output Hello World</code>:</p>
   <figure>
     <svg viewBox="0 0 820 128" role="img" aria-label="The stack during hello world: push adds the string, as replaces it with a Console Message instance, evaluate removes the instance.">
       <defs><marker id="head3" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path class="headfill" d="M0 0 L8 4 L0 8 z" /></marker></defs>
@@ -179,7 +180,6 @@
   <h2>Limitations</h2>
   <ul>
     <li>A program can't respond to anything after startup, such as input or a timer. It ends when its startup operations have finished.</li>
-    <li>One evaluation supplies one context, so an operation with several parameters never occurs. <a href="N009_EvaluatingSeveralContexts.html">Evaluating several contexts together</a> will change that.</li>
     <li>A run can't be cancelled from within the runtime. Stopping it means ending the process.</li>
     <li>The nesting limit catches evaluations that go too deep. It doesn't limit how long a run takes, or how long a binding may work.</li>
   </ul>

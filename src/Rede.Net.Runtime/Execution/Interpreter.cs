@@ -31,7 +31,10 @@ public sealed class Interpreter
     private readonly InterpreterOptions _options;
     private readonly InstanceFactory _instances;
 
-    /// <summary>For each context, the operations that an evaluation of it performs, in module order.</summary>
+    /// <summary>
+    /// For each group of contexts, as <see cref="GroupKey"/> names it, the operations that evaluating them performs, in
+    /// module order.
+    /// </summary>
     private readonly ILookup<string, BytecodeOperation> _qualifying;
 
     /// <summary>The evaluations in progress, outermost first.</summary>
@@ -43,11 +46,11 @@ public sealed class Interpreter
         _bindings = bindings;
         _options = options ?? new();
         _instances = new(program.Types);
-        // An operation qualifies when it requires exactly the one evaluated context and it has no
-        // qualifications (S-EVAL-1). The only qualification so far, 'when initialized', holds only at startup.
+        // An operation qualifies when it requires exactly the evaluated contexts, whatever their order, and it has no
+        // qualifications (S-EVAL-1, S-EVAL-2). The only qualification so far, 'when initialized', holds only at startup.
         _qualifying = program.Module.Operations
-            .Where(operation => operation is { Parameters.Count: 1, Qualifications.Count: 0 })
-            .ToLookup(operation => operation.Parameters[0].Type, StringComparer.Ordinal);
+            .Where(operation => operation is { Parameters.Count: > 0, Qualifications.Count: 0 })
+            .ToLookup(operation => GroupKey(operation.Parameters.Select(parameter => parameter.Type)), StringComparer.Ordinal);
     }
 
     /// <summary>Starts the application and returns once everything that causes has finished.</summary>
@@ -102,7 +105,17 @@ public sealed class Interpreter
                     stack.Push(_instances.CreateContext(@as.Context, (DataValue)stack.Pop()));
                     break;
                 case EvaluateInstruction:
-                    Evaluate((ContextInstance)stack.Pop(), operation, index);
+                    Evaluate([(ContextInstance)stack.Pop()], operation, index);
+                    break;
+                case EvaluateTogetherInstruction together:
+                    // The last instance written is on top.
+                    var instances = new ContextInstance[together.Count];
+                    for (var position = instances.Length - 1; position >= 0; position--)
+                    {
+                        instances[position] = (ContextInstance)stack.Pop();
+                    }
+
+                    Evaluate(instances, operation, index);
                     break;
                 case var unknown:
                     throw new InvalidOperationException($"Unknown instruction {unknown.GetType()}.");
@@ -111,12 +124,12 @@ public sealed class Interpreter
     }
 
     /// <summary>
-    /// Performs every operation the instance qualifies, each once, and returns when all have finished (S-EVAL-1). They
-    /// occur in the module's order, which is the same on every run (S-ORD-1).
+    /// Performs every operation the instances qualify together, each once, and returns when all have finished (S-EVAL-1,
+    /// S-EVAL-2). They occur in the module's order, which is the same on every run (S-ORD-1).
     /// </summary>
-    private void Evaluate(ContextInstance instance, BytecodeOperation evaluating, int instruction)
+    private void Evaluate(IReadOnlyList<ContextInstance> instances, BytecodeOperation evaluating, int instruction)
     {
-        _evaluations.Add(new(instance.Context, evaluating.Id, _program.LocationOf(evaluating.Id, instruction)));
+        _evaluations.Add(new(instances, evaluating.Id, _program.LocationOf(evaluating.Id, instruction)));
         if (_evaluations.Count > _options.MaxEvaluationDepth || !RuntimeHelpers.TryEnsureSufficientExecutionStack())
         {
             // A very high limit isn't reached: the thread's stack runs out first.
@@ -125,14 +138,32 @@ public sealed class Interpreter
                 _evaluations[^1].Location);
         }
 
-        Trace(new EvaluationStarted(instance.Context, instance.Value));
-        foreach (var operation in _qualifying[instance.Context])
+        Trace(new EvaluationStarted(instances));
+        foreach (var operation in _qualifying[GroupKey(instances.Select(instance => instance.Context))])
         {
-            Perform(operation, OperationCause.Evaluation, new([KeyValuePair.Create<string, DataValue>(operation.Parameters[0].Name, instance.Value)]));
+            Perform(operation, OperationCause.Evaluation, Arguments(operation, instances));
         }
 
-        Trace(new EvaluationFinished(instance.Context));
+        Trace(new EvaluationFinished(instances));
         _evaluations.RemoveAt(_evaluations.Count - 1);
+    }
+
+    /// <summary>The contexts' symbol ids in a fixed order, so that the same types and as many of each give the same key.</summary>
+    private static string GroupKey(IEnumerable<string> contexts) => string.Join('\n', contexts.Order(StringComparer.Ordinal));
+
+    /// <summary>Gives each parameter the first instance of its type that no earlier parameter was given (S-EVAL-2).</summary>
+    private static DataObject Arguments(BytecodeOperation operation, IReadOnlyList<ContextInstance> instances)
+    {
+        var unused = instances.ToList();
+        var arguments = new List<KeyValuePair<string, DataValue>>();
+        foreach (var parameter in operation.Parameters)
+        {
+            var index = unused.FindIndex(instance => instance.Context == parameter.Type);
+            arguments.Add(new(parameter.Name, unused[index].Value));
+            unused.RemoveAt(index);
+        }
+
+        return new(arguments);
     }
 
     /// <summary>Has the operation's binding perform it, and waits (S-CAP-1).</summary>
@@ -166,10 +197,16 @@ public sealed class Interpreter
         const int Shown = 6;
         var skipped = Math.Max(0, _evaluations.Count - Shown);
         return (skipped > 0 ? "… → " : "")
-            + string.Join(" → ", _evaluations.Skip(skipped).Select(evaluation => $"'{evaluation.Operation}' evaluates '{evaluation.Context}'"));
+            + string.Join(" → ", _evaluations.Skip(skipped).Select(evaluation => $"'{evaluation.Operation}' evaluates {Describe(evaluation.Instances)}"));
+
+        static string Describe(IReadOnlyList<ContextInstance> instances)
+        {
+            var contexts = string.Join(", ", instances.Select(instance => $"'{instance.Context}'"));
+            return instances.Count == 1 ? contexts : $"<{contexts}>";
+        }
     }
 
     private void Trace(TraceEvent traceEvent) => _options.Trace?.Invoke(traceEvent);
 
-    private sealed record ActiveEvaluation(string Context, string Operation, SourceLocation? Location);
+    private sealed record ActiveEvaluation(IReadOnlyList<ContextInstance> Instances, string Operation, SourceLocation? Location);
 }

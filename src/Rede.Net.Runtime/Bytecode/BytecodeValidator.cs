@@ -185,6 +185,21 @@ internal sealed class BytecodeValidator
 
                     Require(IsContext(evaluated), $"{at}: 'evaluate' received '{evaluated}', which is not a context.");
                     break;
+
+                case EvaluateTogetherInstruction { Count: var count }:
+                    if (!Require(count >= 2, $"{at}: 'evaluateTogether' has count {count}, but needs at least 2.")
+                        || !Require(stack.Count >= count, $"{at}: 'evaluateTogether' needs {count} context instances on the stack, but it has {stack.Count} value(s)."))
+                    {
+                        return;
+                    }
+
+                    for (var popped = 0; popped < count; popped++)
+                    {
+                        var member = stack.Pop();
+                        Require(IsContext(member), $"{at}: 'evaluateTogether' received '{member}', which is not a context.");
+                    }
+
+                    break;
             }
         }
 

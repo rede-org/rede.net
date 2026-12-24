@@ -27,23 +27,23 @@
     <tr><td class="id"><a href="N006_Tracing.html">N006</a></td><td>Tracing</td><td><span class="chip good">implemented</span></td><td>Reports what happens during a run as nested events, and writes them as text. Two runs of a program give the same trace.</td></tr>
     <tr><td class="id"><a href="N007_Runner.html">N007</a></td><td>Runner</td><td><span class="chip good">implemented</span></td><td><code>rede-net</code>, the command line program: runs bytecode with the bindings it is given, and reports how the run ended through its exit code.</td></tr>
     <tr><td class="id"><a href="N008_PackagingAndLocalInstall.html">N008</a></td><td>Packaging and Local Install</td><td><span class="chip good">implemented</span></td><td>Builds the runtime, the console binding and the console capability as packages, and installs them where Reder looks.</td></tr>
-    <tr><td class="id"><a href="N009_EvaluatingSeveralContexts.html">N009</a></td><td>Evaluating Several Contexts Together</td><td><span class="chip part">in design</span></td><td><code>evaluate &lt;a, b&gt;</code>, for operations that require more than one context. It waits for the bytecode to have a form for it.</td></tr>
+    <tr><td class="id"><a href="N009_EvaluatingSeveralContexts.html">N009</a></td><td>Evaluating Several Contexts Together</td><td><span class="chip good">implemented</span></td><td>Performs <code>evaluate &lt;a, b&gt;</code>: the operations that require exactly those contexts occur, and each context goes to the right parameter.</td></tr>
   </table></div>
 </section>
 
 <section id="language">
   <h2>Language support</h2>
-  <p>Every rule in Rede.Language's <a href="https://github.com/rede-org/rede-language/blob/main/.dev/Language/Semantics.md">Execution Semantics</a> as of 2026-12-24, and what the runtime does about it. <b>Not yet</b> means that a program which needs the rule can't run.</p>
+  <p>Every rule in Rede.Language's <a href="https://github.com/rede-org/rede-language/blob/main/.dev/Language/Semantics.md">Execution Semantics</a> as of 2026-12-24, and what the runtime does about it.</p>
   <div class="scroll"><table>
     <tr><th>Rule</th><th>About</th><th>Support</th><th>Notes</th><th>Feature</th></tr>
     <tr><td class="id">S-MODEL-1</td><td>Contexts and records</td><td><span class="chip good">supported</span></td><td>Nothing can change a context after it is created. The language hasn't decided how that will work.</td><td><a href="N002_ContextsRecordsAndValues.html">N002</a></td></tr>
     <tr><td class="id">S-STATE-1</td><td>Every data value has a default</td><td><span class="chip good">supported</span></td><td></td><td><a href="N002_ContextsRecordsAndValues.html">N002</a></td></tr>
     <tr><td class="id">S-INIT-1</td><td><code>when initialized</code></td><td><span class="chip good">supported</span></td><td>An operation at startup that requires contexts is refused, as <code>rede-lang</code> does too. Starting with contexts is planned in the language.</td><td><a href="N003_StartupAndEvaluation.html">N003</a></td></tr>
     <tr><td class="id">S-EVAL-1</td><td>Evaluating a context</td><td><span class="chip good">supported</span></td><td></td><td><a href="N003_StartupAndEvaluation.html">N003</a></td></tr>
-    <tr><td class="id">S-EVAL-2</td><td>Evaluating several contexts together</td><td><span class="chip none">not yet</span></td><td>Rede.Language analyzes it. The bytecode has no form for it, so <code>redec</code> refuses it.</td><td><a href="N009_EvaluatingSeveralContexts.html">N009</a></td></tr>
+    <tr><td class="id">S-EVAL-2</td><td>Evaluating several contexts together</td><td><span class="chip good">supported</span></td><td></td><td><a href="N009_EvaluatingSeveralContexts.html">N009</a></td></tr>
     <tr><td class="id">S-AS-1</td><td><code>as</code>: a value as a context</td><td><span class="chip good">supported</span></td><td></td><td><a href="N002_ContextsRecordsAndValues.html">N002</a></td></tr>
     <tr><td class="id">S-CAP-1</td><td>External operations</td><td><span class="chip good">supported</span></td><td>A binding can't affect a program's state, as the rule says for now.</td><td><a href="N004_CapabilityBindings.html">N004</a></td></tr>
-    <tr><td class="id">S-ORD-1</td><td>Order among operations</td><td><span class="chip good">supported</span></td><td>Operations occur in the order the bytecode lists them, so the compiler chooses it.</td><td><a href="N003_StartupAndEvaluation.html">N003</a></td></tr>
+    <tr><td class="id">S-ORD-1</td><td>Order among operations</td><td><span class="chip good">supported</span></td><td>Operations occur in the order the bytecode lists them, so the compiler chooses it. It sorts them by a hash of their IDs.</td><td><a href="N003_StartupAndEvaluation.html">N003</a></td></tr>
     <tr><td class="id">S-CONC-1</td><td>One operation at a time</td><td><span class="chip good">supported</span></td><td></td><td><a href="N003_StartupAndEvaluation.html">N003</a></td></tr>
     <tr><td class="id">S-TERM-1</td><td>Evaluations that never end</td><td><span class="chip good">supported</span></td><td>The limit is 1000 nested evaluations, unless <code>--max-depth</code> says otherwise.</td><td><a href="N003_StartupAndEvaluation.html">N003</a></td></tr>
     <tr><td class="id">S-ERR-1</td><td>A binding that fails or is missing</td><td><span class="chip good">supported</span></td><td></td><td><a href="N003_StartupAndEvaluation.html">N003</a></td></tr>

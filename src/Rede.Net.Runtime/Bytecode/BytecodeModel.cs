@@ -125,6 +125,7 @@ public sealed record BytecodeOrdering
 [JsonDerivedType(typeof(PushInstruction), "push")]
 [JsonDerivedType(typeof(AsInstruction), "as")]
 [JsonDerivedType(typeof(EvaluateInstruction), "evaluate")]
+[JsonDerivedType(typeof(EvaluateTogetherInstruction), "evaluateTogether")]
 public abstract record BytecodeInstruction;
 
 /// <summary>Pushes a constant. Stack: … → …, value.</summary>
@@ -141,6 +142,16 @@ public sealed record AsInstruction : BytecodeInstruction
 
 /// <summary><c>evaluate</c> (S-EVAL-1). Stack: …, instance → ….</summary>
 public sealed record EvaluateInstruction : BytecodeInstruction;
+
+/// <summary>
+/// <c>evaluate &lt;a, b&gt;</c> (S-EVAL-2). The instances were pushed in the order written. Stack: …, instance 1, …,
+/// instance n → ….
+/// </summary>
+public sealed record EvaluateTogetherInstruction : BytecodeInstruction
+{
+    /// <summary>How many contexts are evaluated together: at least 2.</summary>
+    public required int Count { get; init; }
+}
 
 /// <summary>Maps declarations and instructions to source. Never changes behavior.</summary>
 public sealed record BytecodeDebug

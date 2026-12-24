@@ -1,5 +1,7 @@
 using System.Numerics;
 using System.Text.Json.Nodes;
+using Rede.Net.Bindings;
+using Rede.Net.Runtime;
 using Rede.Net.Runtime.Bindings;
 using Rede.Net.Runtime.Execution;
 using Rede.Net.Tests.Support;
@@ -95,6 +97,82 @@ public sealed class ExecutionTests
         Assert.DoesNotContain("$app:Needs", trace, StringComparison.Ordinal);
     }
 
+    /// <summary>S-EVAL-2, with Rede.Language's conformance case as Rede.Compiler compiled it.</summary>
+    [Fact]
+    public void Several_contexts_give_the_expected_trace()
+    {
+        var folder = Path.Combine(AppContext.BaseDirectory, "Fixtures", "several-contexts");
+
+        var (trace, failure) = _binding.Run(RedeProgram.Load(File.ReadAllBytes(Path.Combine(folder, "several-contexts.redebc"))));
+
+        Assert.Null(failure);
+        Assert.Equal(File.ReadAllText(Path.Combine(folder, "trace.txt")), trace);
+        Assert.Equal(["Greeted a visitor.", "Done."], _binding.Calls.Select(call => call.Arguments.GetObject("message").GetText("itself")));
+    }
+
+    /// <summary>S-EVAL-2: the same types and as many of each, whatever the order.</summary>
+    [Fact]
+    public void Contexts_evaluated_together_qualify_only_operations_that_require_exactly_them()
+    {
+        var (trace, _) = _binding.Run(Modules.Load(module =>
+        {
+            module.AddType(Purpose("$app:A"));
+            module.AddType(Purpose("$app:B"));
+            foreach (var types in (ReadOnlySpan<string>)["A", "B", "AA", "AB", "BA", "ABB", "AAB", "BAA", "ABA", "AAAB"])
+            {
+                var parameters = types.Select((type, index) => $$"""{ "name": "p{{index}}", "type": "$app:{{type}}" }""");
+                module.AddOperation($$"""{ "id": "$app:On {{types}}", "parameters": [{{string.Join(", ", parameters)}}] }""");
+            }
+
+            module.ReplaceBody(Modules.EvaluateTogether(("1", "$app:A"), ("2", "$app:B"), ("3", "$app:A")));
+        }));
+
+        var performed = trace.Split('\n').Where(line => line.Contains("perform $app:On", StringComparison.Ordinal)).Select(line => line.Trim());
+        Assert.Equal(["perform $app:On AAB", "perform $app:On BAA", "perform $app:On ABA"], performed);
+    }
+
+    /// <summary>S-EVAL-2: contexts of one type go to that type's parameters in the order written. A binding gets them all.</summary>
+    [Fact]
+    public void Contexts_evaluated_together_go_to_the_parameters_of_their_types()
+    {
+        _binding.Run(Modules.Load(module =>
+        {
+            module.AddType(Purpose("$app:Other"));
+            module["operations"]![1]!["parameters"] = JsonNode.Parse($$"""
+                [{ "name": "other", "type": "$app:Other" }, { "name": "first", "type": "{{Modules.ConsoleMessage}}" }, { "name": "second", "type": "{{Modules.ConsoleMessage}}" }]
+                """);
+            module.ReplaceBody(Modules.EvaluateTogether(("1", Modules.ConsoleMessage), ("2", "$app:Other"), ("3", Modules.ConsoleMessage)));
+        }));
+
+        var arguments = Assert.Single(_binding.Calls).Arguments;
+        Assert.Equal(["other", "first", "second"], arguments.Fields.Select(argument => argument.Key));
+        Assert.Equal(["2", "1", "3"], arguments.Fields.Select(argument => ((DataObject)argument.Value).GetText("itself")));
+    }
+
+    /// <summary>A group is one evaluation: it counts once toward the limit, and errors name all of it.</summary>
+    [Fact]
+    public void Endless_evaluations_of_several_contexts_name_them_all()
+    {
+        var (_, failure) = _binding.Run(
+            Modules.Load(module =>
+            {
+                module.AddType(Purpose("$app:A"));
+                module.AddType(Purpose("$app:B"));
+                var together = Modules.EvaluateTogether(("", "$app:A"), ("", "$app:B"));
+                module.AddOperation($$"""
+                    { "id": "$app:Again", "parameters": [{ "name": "b", "type": "$app:B" }, { "name": "a", "type": "$app:A" }], "body": [{{together}}] }
+                    """);
+                module.ReplaceBody(together);
+            }),
+            maxDepth: 3);
+
+        Assert.Equal(
+            "The limit of 3 nested evaluations was reached. They may be causing each other without end: "
+            + "'$app:Output Hello World' evaluates <'$app:A', '$app:B'>"
+            + string.Concat(Enumerable.Repeat(" → '$app:Again' evaluates <'$app:A', '$app:B'>", 3)) + ".",
+            failure!.Message);
+    }
+
     /// <summary>S-INIT-1: once, even when the qualification is repeated.</summary>
     [Fact]
     public void Every_operation_when_initialized_occurs_once()
@@ -109,7 +187,7 @@ public sealed class ExecutionTests
     [Fact]
     public void A_program_with_nothing_at_startup_does_nothing()
     {
-        var (trace, _) = _binding.Run(Modules.Load(module => module["operations"]![1]!["qualifications"] = new JsonArray()));
+        var (trace, _) = _binding.Run(Modules.Load(module => module["operations"]![0]!["qualifications"] = new JsonArray()));
 
         Assert.Equal("start\nend\n", trace);
     }

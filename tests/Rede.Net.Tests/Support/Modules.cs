@@ -27,7 +27,7 @@ internal static class Modules
     public static RedeProgram Load(Action<JsonNode>? edit = null) => RedeProgram.Load(HelloWorld(edit));
 
     /// <summary>Hello world's body: its three instructions.</summary>
-    public static JsonArray Body(this JsonNode module) => module["operations"]![1]!["body"]!.AsArray();
+    public static JsonArray Body(this JsonNode module) => module["operations"]![0]!["body"]!.AsArray();
 
     public static void AddType(this JsonNode module, string json) => module["types"]!.AsArray().Add(JsonNode.Parse(json));
 
@@ -46,11 +46,17 @@ internal static class Modules
     /// <summary>Replaces hello world's body, dropping the debug section that described it.</summary>
     public static void ReplaceBody(this JsonNode module, params string[] instructions)
     {
-        module["operations"]![1]!["body"] = JsonNode.Parse($"[{string.Join(", ", instructions)}]");
+        module["operations"]![0]!["body"] = JsonNode.Parse($"[{string.Join(", ", instructions)}]");
         module.AsObject().Remove("debug");
     }
 
     /// <summary>The instructions of <c>evaluate "text" as Context</c>.</summary>
     public static string Evaluate(string text, string context) =>
         $$"""{ "op": "push", "value": { "type": "String", "value": "{{text}}" } }, { "op": "as", "context": "{{context}}" }, { "op": "evaluate" }""";
+
+    /// <summary>The instructions of <c>evaluate &lt;"text" as Context, …&gt;</c>.</summary>
+    public static string EvaluateTogether(params (string Text, string Context)[] contexts) =>
+        string.Concat(contexts.Select(context =>
+            $$"""{ "op": "push", "value": { "type": "String", "value": "{{context.Text}}" } }, { "op": "as", "context": "{{context.Context}}" }, """))
+        + $$"""{ "op": "evaluateTogether", "count": {{contexts.Length}} }""";
 }

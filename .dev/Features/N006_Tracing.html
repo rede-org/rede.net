@@ -38,7 +38,7 @@ end</code></pre>
     <tr><th>Line</th><th>Meaning</th></tr>
     <tr><td><code>start</code>, <code>end</code></td><td>The application started, and ended normally.</td></tr>
     <tr><td><code>perform …</code></td><td>An operation occurs. A remark says if that is because the application started, or if a binding performs it. Without a remark, the evaluation around it caused it.</td></tr>
-    <tr><td><code>evaluate …</code></td><td>A context is evaluated, shown with all of its data, defaults included.</td></tr>
+    <tr><td><code>evaluate …</code></td><td>A context is evaluated, shown with all of its data, defaults included. Contexts that are evaluated together are on one line, as in <code>evaluate &lt;a { … }, b { … }&gt;</code>.</td></tr>
     <tr><td><code>binding received …</code></td><td>A binding is called with these arguments.</td></tr>
     <tr><td><code>… finished</code></td><td>The operation or evaluation is done, and so is everything it caused. External operations have no such line.</td></tr>
     <tr><td><code>failed: …</code></td><td>The run stopped here, for this reason. Nothing that was in progress has a “finished” line.</td></tr>
@@ -55,7 +55,7 @@ end</code></pre>
 
 <section id="rules">
   <h2>Language rules</h2>
-  <p>Tracing carries out no rule. It makes the others visible: S-INIT-1 as the operations marked <code>(when initialized)</code>, S-EVAL-1 as what is nested in each <code>evaluate</code>, and S-CAP-1 as the calls to bindings.</p>
+  <p>Tracing carries out no rule. It makes the others visible: S-INIT-1 as the operations marked <code>(when initialized)</code>, S-EVAL-1 and S-EVAL-2 as what is nested in each <code>evaluate</code>, and S-CAP-1 as the calls to bindings.</p>
 </section>
 
 <section id="how">
@@ -71,7 +71,7 @@ end</code></pre>
     </svg>
     <figcaption>What happened, and how it is written down, are separate.</figcaption>
   </figure>
-  <p>The interpreter reports each step as a <code>TraceEvent</code>, to a function it is given in its options. Without one, it reports nothing. There is a type of event for each thing that can happen, with the facts about it, such as <code>EvaluationStarted</code> with the context and its data.</p>
+  <p>The interpreter reports each step as a <code>TraceEvent</code>, to a function it is given in its options. Without one, it reports nothing. There is a type of event for each thing that can happen, with the facts about it, such as <code>EvaluationStarted</code> with the contexts and their data.</p>
   <p><code>TraceWriter</code> turns events into text. It writes one line per event, except for the end of an external operation, and keeps track of the depth to indent by. Strings are escaped as in JSON, so a line break in a message can't break the trace's layout, while letters such as é stay readable.</p>
 
   <h3>What keeps runs identical</h3>
@@ -93,6 +93,7 @@ end</code></pre>
   <div class="scroll"><table>
     <tr><th>Behaviour</th><th>Test</th></tr>
     <tr><td>Hello world gives the expected trace, character for character</td><td><code>Hello_world_gives_the_expected_trace</code>, in <code>ExecutionTests</code></td></tr>
+    <tr><td>Contexts evaluated together are on one line, in the order written</td><td><code>Several_contexts_give_the_expected_trace</code>, in <code>ExecutionTests</code></td></tr>
     <tr><td>Two runs give identical traces</td><td><code>Two_runs_give_identical_traces</code>, in <code>ExecutionTests</code></td></tr>
     <tr><td>Strings, integers, records and empty records are written correctly</td><td><code>Traces_show_every_kind_of_value</code>, in <code>ExecutionTests</code></td></tr>
     <tr><td>A failed run ends its trace with the reason</td><td><code>An_external_operation_without_a_binding_fails_when_it_occurs</code>, in <code>ExecutionTests</code></td></tr>
