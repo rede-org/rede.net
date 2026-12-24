@@ -20,3 +20,6 @@ artifacts/
 *.nupkg
 *.snupkg
 packages/
+
+# Working notes exchanged between the Rede projects. What lasts goes into .dev/Features.
+.dev/Handoffs/
