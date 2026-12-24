@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>N001: Program Loading</title>
+<link rel="stylesheet" href="features.css" />
+</head>
+<body>
+<main>
+<header>
+  <h1>N001 · Program Loading</h1>
+  <p><span class="chip good">implemented</span> &nbsp;Covers what the bytecode format asks of a runtime</p>
+  <p class="small"><a href="FeatureMap.html">Back to the feature map</a></p>
+</header>
+
+<section id="purpose">
+  <h2>Purpose</h2>
+  <p>Before a program can run, its <code>.redebc</code> file has to be read and checked. This feature turns the file into a program that is known to be sound, or refuses it and says why. Everything after it can then rely on the program making sense: a mistake in the bytecode never shows up halfway through a run.</p>
+  <p>The format belongs to Rede.Compiler, and is specified in its <a href="../Handoffs/reference/bytecode.md">bytecode reference</a>. Rede.Net implements that specification itself, and shares no code with the compiler.</p>
+</section>
+
+<section id="behaviour">
+  <h2>Behaviour</h2>
+  <figure>
+    <svg viewBox="0 0 820 200" role="img" aria-label="Loading goes through four steps: check the header, decode the module, validate the module, check what the language leaves undefined. Any step can refuse the bytecode. Otherwise the result is a program.">
+      <defs><marker id="head" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path class="headfill" d="M0 0 L8 4 L0 8 z" /></marker></defs>
+      <rect class="box" x="10" y="20" width="100" height="56" rx="8" /><text class="mid" x="60" y="53">.redebc file</text>
+      <rect class="op" x="145" y="20" width="120" height="56" rx="8" /><text class="mid" x="205" y="44">Check the</text><text class="mid" x="205" y="62">header</text>
+      <rect class="op" x="300" y="20" width="120" height="56" rx="8" /><text class="mid" x="360" y="44">Decode the</text><text class="mid" x="360" y="62">module</text>
+      <rect class="op" x="455" y="20" width="120" height="56" rx="8" /><text class="mid" x="515" y="44">Validate the</text><text class="mid" x="515" y="62">module</text>
+      <rect class="op" x="610" y="20" width="100" height="56" rx="8" /><text class="mid" x="660" y="44">Check for</text><text class="mid" x="660" y="62">open rules</text>
+      <rect class="ext" x="740" y="20" width="75" height="56" rx="8" /><text class="mid" x="777" y="53">Program</text>
+      <path class="arrow" d="M110 48 H143" /><path class="arrow" d="M265 48 H298" /><path class="arrow" d="M420 48 H453" /><path class="arrow" d="M575 48 H608" /><path class="arrow" d="M710 48 H738" />
+      <path class="arrow dashed" d="M205 76 V138" /><path class="arrow dashed" d="M360 76 V138" /><path class="arrow dashed" d="M515 76 V138" /><path class="arrow dashed" d="M660 76 V138" />
+      <rect class="eval" x="145" y="140" width="565" height="44" rx="8" /><text class="mid" x="427" y="167">Refused, with the reasons</text>
+    </svg>
+    <figcaption>Each step only sees what the one before it accepted.</figcaption>
+  </figure>
+
+  <h3>Only bytecode this runtime knows</h3>
+  <p>The file has to say that it is Rede bytecode, and that its version is 0. This is checked before anything else is looked at, so newer bytecode is refused with a message about its version, instead of an obscure one about something in it that this runtime doesn't recognise.</p>
+  <p>Within version 0, the runtime ignores properties it doesn't know, because the compiler may add some without changing the version. Unknown <i>kinds</i> of things are different. An instruction or a qualification that the runtime doesn't recognise could change what the program does, so the module is refused.</p>
+
+  <h3>Only modules that hold together</h3>
+  <p>Validation checks that every reference leads somewhere and that every declaration is consistent:</p>
+  <ul>
+    <li><b>Names.</b> Each type, operation and capability is declared once.</li>
+    <li><b>Data.</b> Each field has a known type and a default that suits it. No record contains itself, since its default would never end.</li>
+    <li><b>Operations.</b> Parameters are contexts. Ordering names operations that exist. An external operation has no body and belongs to a capability that the module lists.</li>
+    <li><b>Bodies.</b> Each instruction finds the kind of value it needs on the stack, and nothing is left over at the end.</li>
+    <li><b>Debug information.</b> It describes declarations, instructions and documents that exist.</li>
+  </ul>
+  <p>Validation doesn't stop at the first problem, so one refusal can list several. The exception is within a body: once the contents of the stack are unknown, the rest of that body isn't checked.</p>
+
+  <h3>Only what the language defines</h3>
+  <p>A valid module can still use something that the language hasn't settled. The runtime refuses an operation that is <code>when initialized</code> and also has parameters, because nothing says what would fill them. Ordering references are milder. The program runs without them, and a warning names each operation whose ordering is ignored.</p>
+</section>
+
+<section id="rules">
+  <h2>Language rules</h2>
+  <p>Loading mostly answers to the bytecode format. Three language rules shape it as well.</p>
+  <div class="scroll"><table>
+    <tr><th>Rule</th><th>What loading does</th><th>What is provisional</th></tr>
+    <tr><td class="id">S-MODEL-1</td><td>Refuses a module that evaluates a record, or that has a context inside another type.</td><td>None.</td></tr>
+    <tr><td class="id">S-INIT-1</td><td>Accepts <code>when initialized</code> on operations without parameters.</td><td>Refuses it on operations with parameters.</td></tr>
+    <tr><td class="id">S-ORD-1</td><td>Checks that ordering references name operations.</td><td>Warns that the ordering is ignored.</td></tr>
+  </table></div>
+</section>
+
+<section id="how">
+  <h2>How it works</h2>
+  <p><code>RedeProgram.Load</code> takes the bytes of a file and either returns a <code>RedeProgram</code> or throws a <code>BytecodeRefusedException</code>, which holds the list of problems. It is the only way to get a <code>RedeProgram</code>, so having one is proof that its module was validated.</p>
+
+  <h3>Reading and validating are separate</h3>
+  <p><code>BytecodeReader</code> knows about JSON, and <code>BytecodeValidator</code> knows about programs. The reader turns the file into the records of the bytecode model without judging what they say. Rede.Compiler plans a compact binary encoding of the same model, which would need another reader and nothing else.</p>
+  <p>The reader parses the JSON once, checks <code>format</code> and <code>bytecodeVersion</code>, and then decodes the rest into a <code>BytecodeModule</code>. A UTF-8 byte-order mark at the start is skipped. The JSON library refuses a <code>null</code> property but lets <code>null</code> through as an entry of a list, so the reader looks for those itself.</p>
+
+  <h3>Following the stack without running</h3>
+  <p>To check a body, the validator goes through its instructions with a stack that holds the names of types instead of values. <code>push</code> adds a built-in type, <code>as</code> replaces it with a context after checking that the context's primary value has that type, and <code>evaluate</code> removes a context. The interpreter later runs the same instructions on real values, and doesn't have to check them again.</p>
+
+  <h3>Finding records that contain themselves</h3>
+  <p>The validator starts with every type and keeps removing those whose fields refer to none that are left. A type that can be removed has a default that ends. Whatever remains contains itself, or contains a type that does.</p>
+
+  <h3>Places in the source</h3>
+  <p>When the module has debug information, the program can say where a declaration or an instruction is in the Rede source. Only error messages use it. It never affects what a program does, and it may be missing.</p>
+
+  <h3>Where the code is</h3>
+  <div class="scroll"><table>
+    <tr><th>Type</th><th>Its part</th><th>File, under <code>src/Rede.Net.Runtime/</code></th></tr>
+    <tr><td><code>RedeProgram</code></td><td>Loading from start to finish, warnings, and places in the source</td><td class="id"><code>RedeProgram.cs</code></td></tr>
+    <tr><td><code>BytecodeReader</code></td><td>The header, and decoding from JSON</td><td class="id"><code>Bytecode/BytecodeReader.cs</code></td></tr>
+    <tr><td><code>BytecodeValidator</code></td><td>Every check on the module's contents</td><td class="id"><code>Bytecode/BytecodeValidator.cs</code></td></tr>
+    <tr><td><code>BytecodeModule</code> and the types it holds</td><td>The model of the format</td><td class="id"><code>Bytecode/BytecodeModel.cs</code></td></tr>
+    <tr><td><code>BytecodeRefusedException</code></td><td>The refusal, with its problems</td><td class="id"><code>Bytecode/BytecodeRefusedException.cs</code></td></tr>
+    <tr><td><code>RuntimeInfo</code></td><td>The bytecode versions this runtime accepts</td><td class="id"><code>RuntimeInfo.cs</code></td></tr>
+  </table></div>
+  <p><a href="N003_StartupAndEvaluation.html">Startup and Evaluation</a> runs the program that comes out of this. <a href="N007_Runner.html">Runner</a> reads the file from disk and reports a refusal.</p>
+</section>
+
+<section id="verification">
+  <h2>Verification</h2>
+  <p>The tests take the hello world module that Rede.Compiler produced and change one thing at a time. They are in <code>LoadingTests</code>.</p>
+  <div class="scroll"><table>
+    <tr><th>Behaviour</th><th>Test</th></tr>
+    <tr><td>Hello world, as compiled by Rede.Compiler, loads without warnings</td><td><code>Hello_world_loads</code></td></tr>
+    <tr><td>Unknown properties and a byte-order mark are accepted</td><td><code>Unknown_properties_metadata_order_and_a_byte_order_mark_are_accepted</code></td></tr>
+    <tr><td>Other formats and versions are refused with a message that says so</td><td><code>Other_formats_and_versions_are_refused</code></td></tr>
+    <tr><td>Invalid modules are refused, in 31 variations that each name the problem</td><td><code>Invalid_modules_are_refused</code></td></tr>
+    <tr><td>Records that contain themselves are refused, and harmless ones aren't blamed</td><td><code>Records_that_contain_themselves_are_refused</code></td></tr>
+    <tr><td>Two types can't share an ID</td><td><code>Two_types_with_one_id_are_refused</code></td></tr>
+    <tr><td>Startup operations with parameters are refused</td><td><code>Operations_at_startup_with_parameters_are_refused</code></td></tr>
+    <tr><td>Ordering gives a warning</td><td><code>Ordering_is_accepted_with_a_warning</code></td></tr>
+  </table></div>
+</section>
+
+<section id="decisions">
+  <h2>Decisions</h2>
+  <div class="scroll"><table>
+    <tr><th>Decision</th><th>Reason</th></tr>
+    <tr><td>Implement the format here instead of using Rede.Compiler's library</td><td>The projects share only documented formats, and this repository builds on its own.</td></tr>
+    <tr><td>Validate everything before running anything</td><td>A program either runs as written or doesn't start. It also keeps the interpreter free of checks.</td></tr>
+    <tr><td>Report every problem found</td><td>Whoever produced the bytecode can fix them together.</td></tr>
+    <tr><td>Ignore unknown properties, but refuse unknown instructions and qualifications</td><td>The format allows new properties within a version. Skipping an instruction would change what the program does.</td></tr>
+    <tr><td>Warn about ordering, but refuse startup operations with parameters</td><td>Without its ordering a program can still run in an order the language allows. A startup operation with nothing to fill its parameters can't run at all.</td></tr>
+  </table></div>
+</section>
+
+<section id="limitations">
+  <h2>Limitations</h2>
+  <ul>
+    <li>Only bytecode version 0 is accepted, in its JSON encoding.</li>
+    <li>A program is one module. Units that are compiled separately and linked at load are planned in Rede.Compiler.</li>
+    <li>The language version and the IR version in the module are required, but aren't checked against anything.</li>
+    <li>The whole module is held in memory.</li>
+  </ul>
+</section>
+</main>
+</body>
+</html>

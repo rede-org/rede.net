@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>N003: Startup and Evaluation</title>
+<link rel="stylesheet" href="features.css" />
+</head>
+<body>
+<main>
+<header>
+  <h1>N003 · Startup and Evaluation</h1>
+  <p><span class="chip good">implemented</span> &nbsp;Carries out S-INIT-1 and S-EVAL-1</p>
+  <p class="small"><a href="FeatureMap.html">Back to the feature map</a></p>
+</header>
+
+<section id="purpose">
+  <h2>Purpose</h2>
+  <p>This feature is what makes a Rede program do something. A Rede program has no <code>main</code> function, and its operations never call each other. Instead, an operation declares the circumstances it responds to. The runtime decides which operations occur, and when.</p>
+  <p>Two things make an operation occur: the application starting, and a context being evaluated. Everything a program does follows from those two.</p>
+</section>
+
+<section id="behaviour">
+  <h2>Behaviour</h2>
+  <figure>
+    <svg viewBox="0 0 800 420" role="img" aria-label="Flow of a run: startup performs each when initialized operation. An operation either runs its body or is performed by a binding. An evaluate in a body performs each qualifying operation, then the body continues.">
+      <defs><marker id="head" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path class="headfill" d="M0 0 L8 4 L0 8 z" /></marker></defs>
+      <rect class="box" x="10" y="20" width="170" height="52" rx="8" /><text class="mid" x="95" y="51">The application starts</text>
+      <rect class="box" x="235" y="20" width="260" height="52" rx="8" /><text class="mid" x="365" y="42">Take each operation that is</text><text class="mid" x="365" y="60"><tspan font-weight="600">when initialized</tspan>, in turn</text>
+      <rect class="box" x="600" y="20" width="180" height="52" rx="8" /><text class="mid" x="690" y="51">The application ends</text>
+      <path class="arrow" d="M180 46 H233" /><path class="arrow" d="M495 46 H598" /><text class="sub mid" x="546" y="38">none left</text>
+      <path class="arrow" d="M365 72 V126" />
+      <rect class="op" x="235" y="128" width="260" height="48" rx="8" /><text class="mid" x="365" y="157" font-weight="600">Perform the operation</text>
+      <path class="arrow" d="M290 176 V206 H185 V234" /><text class="sub" x="196" y="200">has a body</text>
+      <path class="arrow" d="M440 176 V206 H610 V234" /><text class="sub" x="530" y="200">is external</text>
+      <rect class="op" x="60" y="236" width="250" height="56" rx="8" /><text class="mid" x="185" y="260">Run its body, one instruction</text><text class="mid" x="185" y="278">after another</text>
+      <rect class="ext" x="470" y="236" width="280" height="56" rx="8" /><text class="mid" x="610" y="260">Its binding performs it,</text><text class="mid" x="610" y="278">and the program waits</text>
+      <path class="arrow" d="M115 292 V348" /><text class="sub" x="123" y="325">evaluate</text>
+      <path class="arrow dashed" d="M235 350 V294" /><text class="sub" x="243" y="325">then continue</text>
+      <rect class="eval" x="60" y="350" width="250" height="56" rx="8" /><text class="mid" x="185" y="374">Find the operations that the</text><text class="mid" x="185" y="392">context qualifies</text>
+      <path class="arrow" d="M310 378 H365 V178" /><text class="sub" x="375" y="345">each one, in turn</text>
+    </svg>
+    <figcaption>How a run unfolds. Performing an operation can lead to an evaluation, which performs more operations.</figcaption>
+  </figure>
+
+  <h3>When the application starts</h3>
+  <p>Every operation qualified <code>when initialized</code> occurs once. When the last of them has finished, and so has everything they caused, the program ends. A program without such operations starts and ends without doing anything.</p>
+
+  <h3>When a context is evaluated</h3>
+  <p>The runtime performs every operation that the evaluated context qualifies, each exactly once. An operation qualifies when both of these hold:</p>
+  <ul>
+    <li>it has exactly one parameter, and that parameter is of the evaluated context's type;</li>
+    <li>it has no qualifications. The only one that exists so far is <code>when initialized</code>, which holds only at startup.</li>
+  </ul>
+  <p>Operations that a capability declares are selected in the same way as the program's own. If nothing qualifies, nothing happens, and that isn't an error.</p>
+
+  <h3>An evaluation is waited for</h3>
+  <p>The operation that contains the <code>evaluate</code> continues only when every operation it caused has finished. Those operations can evaluate further contexts, which are waited for in the same way. Only one thing ever happens at a time.</p>
+  <p>In the example below, <code>Output</code> evaluates a <code>Request</code>, and then a <code>Console Message</code> that says “three”. <code>Answer</code> responds to the <code>Request</code> by evaluating two messages of its own. The console shows one, two, three.</p>
+  <figure>
+    <svg viewBox="0 0 820 236" role="img" aria-label="Nested spans over time: Output contains the evaluation of Request, which contains Answer, which contains the evaluations of messages one and two. The evaluation of message three starts after all of that has finished.">
+      <defs><marker id="head2" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path class="headfill" d="M0 0 L8 4 L0 8 z" /></marker></defs>
+      <rect class="op" x="10" y="8" width="800" height="30" rx="5" /><text x="20" y="28">Output</text>
+      <rect class="eval" x="20" y="46" width="510" height="30" rx="5" /><text x="30" y="66">evaluate Request</text>
+      <rect class="eval" x="545" y="46" width="255" height="30" rx="5" /><text x="555" y="66">evaluate Console Message “three”</text>
+      <rect class="op" x="30" y="84" width="490" height="30" rx="5" /><text x="40" y="104">Answer</text>
+      <rect class="ext" x="555" y="84" width="235" height="30" rx="5" /><text x="565" y="104">Write Console Message</text>
+      <rect class="eval" x="40" y="122" width="232" height="30" rx="5" /><text x="50" y="142">evaluate Console Message “one”</text>
+      <rect class="eval" x="280" y="122" width="232" height="30" rx="5" /><text x="290" y="142">evaluate Console Message “two”</text>
+      <rect class="ext" x="50" y="160" width="212" height="30" rx="5" /><text x="60" y="180">Write Console Message</text>
+      <rect class="ext" x="290" y="160" width="212" height="30" rx="5" /><text x="300" y="180">Write Console Message</text>
+      <path class="arrow" d="M10 212 H808" style="marker-end: url(#head2)" /><text class="sub" x="10" y="230">time</text>
+    </svg>
+    <figcaption>Each bar lasts until everything inside it has finished. Blue bars are operations with a body, amber bars are evaluations, and green bars are external operations.</figcaption>
+  </figure>
+
+  <h3>When a run has to stop</h3>
+  <p>A run stops at the first failure. Nothing else occurs, and nothing that was in progress finishes. The error says what went wrong and, when the bytecode has debug information, where in the Rede source the <code>evaluate</code> is that led to it. For an operation that occurred at startup, it gives the place where the operation is declared.</p>
+  <div class="scroll"><table>
+    <tr><th>Cause</th><th>What the error names</th></tr>
+    <tr><td>An external operation occurs and no binding performs it</td><td>The operation, and its capability with its version</td></tr>
+    <tr><td>A binding fails</td><td>The binding, the operation, and the binding's own message</td></tr>
+    <tr><td>Evaluations are nested too deep, 1000 unless <code>--max-depth</code> says otherwise</td><td>The six innermost evaluations, which usually shows the cycle</td></tr>
+  </table></div>
+</section>
+
+<section id="rules">
+  <h2>Language rules</h2>
+  <div class="scroll"><table>
+    <tr><th>Rule</th><th>What the runtime does</th><th>What is provisional</th></tr>
+    <tr><td class="id">S-INIT-1</td><td>Performs every <code>when initialized</code> operation at startup.</td><td>Refuses a program in which such an operation has parameters.</td></tr>
+    <tr><td class="id">S-EVAL-1</td><td>Performs every qualifying operation once, and waits for all of them.</td><td>Never selects an operation with several parameters.</td></tr>
+    <tr><td class="id">S-ORD-1</td><td>Performs selected operations one at a time.</td><td>Uses the order of the operations in the module. Ignores <code>before</code> and <code>after</code>, with a warning at load. Programs must not rely on the order.</td></tr>
+  </table></div>
+  <p>The nesting limit and stopping at the first failure are provisional too, since the language has no rules for termination or failure yet. <a href="../../docs/provisional-semantics.md">Provisional semantics</a> has the full list.</p>
+</section>
+
+<section id="how">
+  <h2>How it works</h2>
+  <p><code>Interpreter</code> runs a <code>RedeProgram</code>, which is a module that has already been read and validated, with a <code>BindingSet</code>. Because only valid modules become programs, the interpreter doesn't check types or operands again while it runs.</p>
+
+  <h3>Selecting operations</h3>
+  <p>What can qualify depends only on the declarations, so the interpreter works it out once, when it is created. It keeps a lookup from each context's symbol ID to the operations that qualify, in module order. An evaluation is then a single lookup.</p>
+
+  <h3>Running a body</h3>
+  <p>A body is a list of instructions that work on a stack. The stack starts and ends empty, and each time an operation occurs it gets a stack of its own. There are three instructions so far. This is the body of <code>Output Hello World</code>:</p>
+  <figure>
+    <svg viewBox="0 0 820 128" role="img" aria-label="The stack during hello world: push adds the string, as replaces it with a Console Message instance, evaluate removes the instance.">
+      <defs><marker id="head3" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path class="headfill" d="M0 0 L8 4 L0 8 z" /></marker></defs>
+      <text class="sub" x="10" y="20">Instruction</text><text class="sub" x="10" y="84">Stack after it</text>
+      <text class="mid" x="225" y="20" font-weight="600">push “Hello World!”</text>
+      <text class="mid" x="455" y="20" font-weight="600">as Console Message</text>
+      <text class="mid" x="700" y="20" font-weight="600">evaluate</text>
+      <path class="arrow" d="M225 30 V52" style="marker-end: url(#head3)" /><path class="arrow" d="M455 30 V52" style="marker-end: url(#head3)" /><path class="arrow" d="M700 30 V52" style="marker-end: url(#head3)" />
+      <rect class="box" x="130" y="54" width="190" height="54" rx="8" /><text class="mid" x="225" y="77">“Hello World!”</text><text class="sub mid" x="225" y="96">a String</text>
+      <rect class="eval" x="350" y="54" width="210" height="54" rx="8" /><text class="mid" x="455" y="77">itself: “Hello World!”</text><text class="sub mid" x="455" y="96">a Console Message</text>
+      <rect class="box dashed" x="590" y="54" width="220" height="54" rx="8" /><text class="sub mid" x="700" y="85">empty</text>
+    </svg>
+    <figcaption>The instance is taken off the stack, and then the operations it qualifies are performed before the next instruction.</figcaption>
+  </figure>
+
+  <h3>Nesting and waiting</h3>
+  <p>Performing an operation and evaluating a context are methods that call each other, so waiting comes from ordinary C# calls: <code>Evaluate</code> returns only when everything it caused has returned. Everything runs on the thread that called <code>Run</code>. A binding can be asynchronous, and the interpreter blocks until its task completes.</p>
+  <p>The interpreter also keeps a list of the evaluations in progress, each with its place in the Rede source. The list's length is what the nesting limit is compared with, and its last entry gives an error its location. Before going deeper, the interpreter also checks how much of the thread's stack is left. A very high limit therefore still ends in a Rede error instead of a crash.</p>
+
+  <h3>Where the code is</h3>
+  <div class="scroll"><table>
+    <tr><th>Type</th><th>Its part</th><th>File, under <code>src/Rede.Net.Runtime/</code></th></tr>
+    <tr><td><code>Interpreter</code></td><td>Startup, selection, bodies, evaluation, and calls to bindings</td><td class="id"><code>Execution/Interpreter.cs</code></td></tr>
+    <tr><td><code>InterpreterOptions</code></td><td>The nesting limit, and who receives the trace</td><td class="id"><code>Execution/Interpreter.cs</code></td></tr>
+    <tr><td><code>RedeRuntimeException</code></td><td>A run that had to stop, with its location</td><td class="id"><code>Execution/RedeRuntimeException.cs</code></td></tr>
+    <tr><td><code>RedeProgram</code></td><td>The validated program, its warnings, and source locations. Refuses <code>when initialized</code> operations with parameters.</td><td class="id"><code>RedeProgram.cs</code></td></tr>
+    <tr><td><code>BytecodeOperation</code>, <code>BytecodeInstruction</code></td><td>Operations and instructions as the bytecode has them</td><td class="id"><code>Bytecode/BytecodeModel.cs</code></td></tr>
+  </table></div>
+  <p>It builds on <a href="N001_ProgramLoading.html">Program Loading</a> for a valid program, on <a href="N002_ContextsRecordsAndValues.html">Contexts, Records and Values</a> for instances, and on <a href="N004_CapabilityBindings.html">Capability Bindings</a> for external operations. <a href="N006_Tracing.html">Tracing</a> reports each step.</p>
+</section>
+
+<section id="verification">
+  <h2>Verification</h2>
+  <p>The tests run modules with a binding that records its calls, and compare the trace or the calls. They are in <code>ExecutionTests</code>, except where noted.</p>
+  <div class="scroll"><table>
+    <tr><th>Behaviour</th><th>Test</th></tr>
+    <tr><td>Hello world gives the exact trace that Rede.Language specifies</td><td><code>Hello_world_gives_the_expected_trace</code></td></tr>
+    <tr><td>Each <code>when initialized</code> operation occurs once</td><td><code>Every_operation_when_initialized_occurs_once</code></td></tr>
+    <tr><td>Nothing at startup means nothing happens</td><td><code>A_program_with_nothing_at_startup_does_nothing</code></td></tr>
+    <tr><td><code>when initialized</code> with parameters is refused</td><td><code>Operations_at_startup_with_parameters_are_refused</code>, in <code>LoadingTests</code></td></tr>
+    <tr><td>Every qualifying operation occurs once</td><td><code>One_evaluation_performs_every_qualifying_operation_once</code></td></tr>
+    <tr><td>Nothing qualifying isn't an error</td><td><code>An_evaluation_that_nothing_qualifies_for_does_nothing</code></td></tr>
+    <tr><td>Operations with no parameters or several aren't selected</td><td><code>Operations_needing_more_than_the_evaluated_context_do_not_occur</code></td></tr>
+    <tr><td>Evaluations are waited for, as in the example above</td><td><code>Evaluations_cascade_and_are_waited_for</code></td></tr>
+    <tr><td>Asynchronous bindings are waited for</td><td><code>An_asynchronous_binding_is_waited_for</code></td></tr>
+    <tr><td>Ordering is accepted with a warning</td><td><code>Ordering_is_accepted_with_a_warning</code>, in <code>LoadingTests</code></td></tr>
+    <tr><td>A missing binding fails only when it is needed</td><td><code>An_external_operation_without_a_binding_fails_when_it_occurs</code>, <code>An_external_operation_without_a_binding_is_no_error_when_it_does_not_occur</code></td></tr>
+    <tr><td>A failing binding stops the run and points at the <code>evaluate</code></td><td><code>A_failing_binding_stops_the_run_and_points_at_the_evaluate</code></td></tr>
+    <tr><td>Endless evaluations fail and name the chain, whatever the limit</td><td><code>Endless_evaluations_fail_and_name_the_chain</code></td></tr>
+    <tr><td>Two runs do the same thing</td><td><code>Two_runs_give_identical_traces</code></td></tr>
+  </table></div>
+</section>
+
+<section id="decisions">
+  <h2>Decisions</h2>
+  <div class="scroll"><table>
+    <tr><th>Decision</th><th>Reason</th></tr>
+    <tr><td>Use the module's order where the language doesn't give one</td><td>It makes runs repeatable without inventing a rule. It is documented as provisional, so that programs don't come to depend on it.</td></tr>
+    <tr><td>Refuse <code>when initialized</code> operations with parameters</td><td>Nothing says what would fill the parameters. Refusing the program shows the problem before anything has happened.</td></tr>
+    <tr><td>Limit how deep evaluations nest</td><td>The language doesn't say what evaluations that keep causing each other should do. Without a limit they would overflow the stack, which ends the process with no useful error.</td></tr>
+    <tr><td>Warn about a missing binding at load, and fail only if the operation occurs</td><td>A program may never reach that operation in a given run.</td></tr>
+    <tr><td>Block while an asynchronous binding works</td><td>S-EVAL-1 says that the evaluating operation waits, and there are no rules for concurrency yet.</td></tr>
+  </table></div>
+</section>
+
+<section id="limitations">
+  <h2>Limitations</h2>
+  <ul>
+    <li>A program can't respond to anything after startup, such as input or a timer. It ends when its startup operations have finished.</li>
+    <li>One evaluation supplies one context, so an operation with several parameters never occurs.</li>
+    <li>A run can't be cancelled from within the runtime. Stopping it means ending the process.</li>
+    <li>The nesting limit catches evaluations that go too deep. It doesn't limit how long a run takes, or how long a binding may work.</li>
+  </ul>
+</section>
+</main>
+</body>
+</html>

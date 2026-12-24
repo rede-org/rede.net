@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>N006: Tracing</title>
+<link rel="stylesheet" href="features.css" />
+</head>
+<body>
+<main>
+<header>
+  <h1>N006 · Tracing</h1>
+  <p><span class="chip good">implemented</span> &nbsp;Shows how a run followed the language rules</p>
+  <p class="small"><a href="FeatureMap.html">Back to the feature map</a></p>
+</header>
+
+<section id="purpose">
+  <h2>Purpose</h2>
+  <p>A Rede program doesn't say which operation runs next, so its source alone doesn't always show why something happened. A trace does. It records each step of a run: which operations occurred, what caused them, which contexts were evaluated, and what bindings received.</p>
+  <p>Traces are also how the runtime is verified. Rede.Language specifies the exact trace that hello world should give, and a test compares the two.</p>
+</section>
+
+<section id="behaviour">
+  <h2>Behaviour</h2>
+  <p>This is the trace of hello world:</p>
+  <pre><code>start
+  perform app:Output Hello World                        (when initialized)
+    evaluate rede.console:Console Message { itself: "Hello World!" }
+      perform rede.console:Write Console Message        (external → binding)
+        binding received message = { itself: "Hello World!" }
+    evaluate finished
+  app:Output Hello World finished
+end</code></pre>
+  <p>Indentation shows cause. Whatever is indented under a line happened because of it, and before the line that says it finished. Here the evaluation caused <code>Write Console Message</code>, and <code>Output Hello World</code> waited for it.</p>
+
+  <h3>Reading a trace</h3>
+  <div class="scroll"><table>
+    <tr><th>Line</th><th>Meaning</th></tr>
+    <tr><td><code>start</code>, <code>end</code></td><td>The application started, and ended normally.</td></tr>
+    <tr><td><code>perform …</code></td><td>An operation occurs. A remark says if that is because the application started, or if a binding performs it. Without a remark, the evaluation around it caused it.</td></tr>
+    <tr><td><code>evaluate …</code></td><td>A context is evaluated, shown with all of its data, defaults included.</td></tr>
+    <tr><td><code>binding received …</code></td><td>A binding is called with these arguments.</td></tr>
+    <tr><td><code>… finished</code></td><td>The operation or evaluation is done, and so is everything it caused. External operations have no such line.</td></tr>
+    <tr><td><code>failed: …</code></td><td>The run stopped here, for this reason. Nothing that was in progress has a “finished” line.</td></tr>
+  </table></div>
+
+  <h3>The same program gives the same trace</h3>
+  <p>Two runs of a program, with bindings that behave the same, give identical traces down to the last character, on every operating system. A trace has no times, durations or generated IDs in it. Traces can therefore be compared as plain text, and any difference means that something behaved differently.</p>
+
+  <h3>It is off unless asked for</h3>
+  <p><code>rede-net run --trace</code> writes the trace to stderr as the run goes, so it doesn't mix with the program's output on stdout. A trace never changes what a program does.</p>
+</section>
+
+<section id="rules">
+  <h2>Language rules</h2>
+  <p>Tracing carries out no rule. It makes the others visible: S-INIT-1 as the operations marked <code>(when initialized)</code>, S-EVAL-1 as what is nested in each <code>evaluate</code>, and S-CAP-1 as the calls to bindings.</p>
+</section>
+
+<section id="how">
+  <h2>How it works</h2>
+  <figure>
+    <svg viewBox="0 0 820 112" role="img" aria-label="The interpreter reports trace events to a callback. The runner connects the callback to a TraceWriter, which writes text to stderr. Tests and other tools can use the events or the text themselves.">
+      <defs><marker id="head" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path class="headfill" d="M0 0 L8 4 L0 8 z" /></marker></defs>
+      <rect class="op" x="10" y="26" width="160" height="56" rx="8" /><text class="mid" x="90" y="59">Interpreter</text>
+      <rect class="eval" x="290" y="26" width="170" height="56" rx="8" /><text class="mid" x="375" y="59">TraceWriter</text>
+      <rect class="box" x="580" y="26" width="230" height="56" rx="8" /><text class="mid" x="695" y="50">stderr in the runner,</text><text class="mid" x="695" y="68">a string in tests</text>
+      <path class="arrow" d="M170 54 H288" /><text class="sub mid" x="229" y="45">events</text>
+      <path class="arrow" d="M460 54 H578" /><text class="sub mid" x="519" y="45">lines of text</text>
+    </svg>
+    <figcaption>What happened, and how it is written down, are separate.</figcaption>
+  </figure>
+  <p>The interpreter reports each step as a <code>TraceEvent</code>, to a function it is given in its options. Without one, it reports nothing. There is a type of event for each thing that can happen, with the facts about it, such as <code>EvaluationStarted</code> with the context and its data.</p>
+  <p><code>TraceWriter</code> turns events into text. It writes one line per event, except for the end of an external operation, and keeps track of the depth to indent by. Strings are escaped as in JSON, so a line break in a message can't break the trace's layout, while letters such as é stay readable.</p>
+
+  <h3>What keeps runs identical</h3>
+  <p>The build refuses shipping code that uses a clock, a random number, a new GUID or the system's own line break. The list is in <code>BannedSymbols.txt</code>, and using something on it is a compile error. The interpreter also does one thing at a time, in the module's order, so nothing depends on timing.</p>
+
+  <h3>Where the code is</h3>
+  <div class="scroll"><table>
+    <tr><th>What</th><th>Its part</th><th>File</th></tr>
+    <tr><td><code>TraceEvent</code> and its kinds</td><td>What can happen in a run</td><td class="id"><code>src/Rede.Net.Runtime/Tracing/TraceEvent.cs</code></td></tr>
+    <tr><td><code>TraceWriter</code></td><td>The text form</td><td class="id"><code>src/Rede.Net.Runtime/Tracing/TraceWriter.cs</code></td></tr>
+    <tr><td><code>InterpreterOptions.Trace</code></td><td>Who receives the events</td><td class="id"><code>src/Rede.Net.Runtime/Execution/Interpreter.cs</code></td></tr>
+    <tr><td>Banned symbols</td><td>What shipping code may not use</td><td class="id"><code>BannedSymbols.txt</code></td></tr>
+  </table></div>
+  <p>The events come from <a href="N003_StartupAndEvaluation.html">Startup and Evaluation</a>, and <a href="N007_Runner.html">Runner</a> offers the <code>--trace</code> option.</p>
+</section>
+
+<section id="verification">
+  <h2>Verification</h2>
+  <div class="scroll"><table>
+    <tr><th>Behaviour</th><th>Test</th></tr>
+    <tr><td>Hello world gives the expected trace, character for character</td><td><code>Hello_world_gives_the_expected_trace</code>, in <code>ExecutionTests</code></td></tr>
+    <tr><td>Two runs give identical traces</td><td><code>Two_runs_give_identical_traces</code>, in <code>ExecutionTests</code></td></tr>
+    <tr><td>Strings, integers, records and empty records are written correctly</td><td><code>Traces_show_every_kind_of_value</code>, in <code>ExecutionTests</code></td></tr>
+    <tr><td>A failed run ends its trace with the reason</td><td><code>An_external_operation_without_a_binding_fails_when_it_occurs</code>, in <code>ExecutionTests</code></td></tr>
+    <tr><td><code>--trace</code> writes to stderr and leaves stdout alone</td><td><code>A_trace_goes_to_stderr</code>, in <code>RunnerTests</code></td></tr>
+  </table></div>
+  <p>Most tests of evaluation compare traces too, so they also check the tracing.</p>
+</section>
+
+<section id="decisions">
+  <h2>Decisions</h2>
+  <div class="scroll"><table>
+    <tr><th>Decision</th><th>Reason</th></tr>
+    <tr><td>Report events, and format them elsewhere</td><td>Another tool can use what happened without reading text. Showing a run in Reder is one possible use.</td></tr>
+    <tr><td>Report each event as it happens</td><td>A trace is useful up to the moment a run fails or is stopped.</td></tr>
+    <tr><td>Leave out times and durations</td><td>They differ between runs, and traces could no longer be compared.</td></tr>
+    <tr><td>Enforce this in the build</td><td>One clock added by accident would be hard to notice in a review.</td></tr>
+  </table></div>
+</section>
+
+<section id="limitations">
+  <h2>Limitations</h2>
+  <ul>
+    <li>The runner writes a trace only as text. The events are available to C# code that uses the runtime directly, but not to other programs.</li>
+    <li>A trace doesn't give places in the Rede source.</li>
+    <li>A trace can't be limited to part of a program, and a long run gives a long trace.</li>
+    <li>The evaluation that exceeds the nesting limit isn't in the trace as an <code>evaluate</code> line. The failure's message names it.</li>
+  </ul>
+</section>
+</main>
+</body>
+</html>
