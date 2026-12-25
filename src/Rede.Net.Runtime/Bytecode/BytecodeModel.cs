@@ -68,13 +68,12 @@ public sealed record BytecodeValue
 /// <summary>The built-in types of language version 0.1.</summary>
 public static class BuiltInTypes
 {
-    [SuppressMessage("Naming", "CA1720", Justification = "The Rede type's name.")]
-    public const string Int = "Int";
+    public const string Num = "Num";
 
     [SuppressMessage("Naming", "CA1720", Justification = "The Rede type's name.")]
     public const string String = "String";
 
-    public static bool IsBuiltIn(string type) => type is Int or String;
+    public static bool IsBuiltIn(string type) => type is Num or String;
 }
 
 public sealed record BytecodeOperation

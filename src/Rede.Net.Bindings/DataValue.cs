@@ -20,7 +20,7 @@ public sealed class TextValue(string value) : DataValue
     public string Value { get; } = value;
 }
 
-/// <summary>An <c>Int</c>. The language doesn't fix its range yet, so it has none here and nothing is truncated.</summary>
+/// <summary>A <c>Num</c>. The language doesn't fix its range yet, so it has none here and nothing is truncated.</summary>
 public sealed class IntegerValue(BigInteger value) : DataValue
 {
     public BigInteger Value { get; } = value;
@@ -40,8 +40,8 @@ public sealed class DataObject(IReadOnlyList<KeyValuePair<string, DataValue>> fi
     /// <summary>The String named <paramref name="name"/>.</summary>
     public string GetText(string name) => Get<TextValue>(name, "a String").Value;
 
-    /// <summary>The Int named <paramref name="name"/>.</summary>
-    public BigInteger GetInteger(string name) => Get<IntegerValue>(name, "an Int").Value;
+    /// <summary>The Num named <paramref name="name"/>.</summary>
+    public BigInteger GetInteger(string name) => Get<IntegerValue>(name, "a Num").Value;
 
     /// <summary>The context or record named <paramref name="name"/>.</summary>
     public DataObject GetObject(string name) => Get<DataObject>(name, "a context or record");

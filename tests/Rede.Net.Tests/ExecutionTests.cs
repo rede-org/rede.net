@@ -295,7 +295,7 @@ public sealed class ExecutionTests
         {
             module.AddType("""
                 { "id": "$app:Inner", "kind": "record", "fields": [
-                  { "name": "n", "type": "Int", "default": { "type": "Int", "value": "-123456789012345678901234567890" } }] }
+                  { "name": "n", "type": "Num", "default": { "type": "Num", "value": "-123456789012345678901234567890" } }] }
                 """);
             module.AddType("""{ "id": "$app:Outer", "kind": "record", "fields": [{ "name": "inner", "type": "$app:Inner" }] }""");
             var fields = module["types"]![0]!["fields"]!.AsArray();
@@ -343,7 +343,7 @@ public sealed class ExecutionTests
     {
         var (trace, _) = _binding.Run(Modules.Load(module =>
         {
-            module.AddType("""{ "id": "$app:Point", "kind": "record", "fields": [{ "name": "x", "type": "Int", "default": { "type": "Int", "value": "-1" } }] }""");
+            module.AddType("""{ "id": "$app:Point", "kind": "record", "fields": [{ "name": "x", "type": "Num", "default": { "type": "Num", "value": "-1" } }] }""");
             module.AddType("""{ "id": "$app:Empty", "kind": "record", "fields": [] }""");
             var fields = module["types"]![0]!["fields"]!.AsArray();
             fields.Add(JsonNode.Parse("""{ "name": "at", "type": "$app:Point" }"""));

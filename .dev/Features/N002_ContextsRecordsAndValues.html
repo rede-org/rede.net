@@ -26,7 +26,7 @@
   <div class="scroll"><table>
     <tr><th>Value</th><th>What it holds</th></tr>
     <tr><td><code>String</code></td><td>Text.</td></tr>
-    <tr><td><code>Int</code></td><td>A whole number of any size. The language doesn't fix a range yet, so nothing is ever cut off.</td></tr>
+    <tr><td><code>Num</code></td><td>A whole number of any size. The language doesn't fix a range yet, so nothing is ever cut off.</td></tr>
     <tr><td>Record</td><td>Named values that belong together, in the order they are declared. A record can hold other records.</td></tr>
     <tr><td>Context</td><td>Named values too, but it can be evaluated. A context is never inside a record or another context.</td></tr>
   </table></div>
@@ -101,7 +101,7 @@
   <h2>Verification</h2>
   <div class="scroll"><table>
     <tr><th>Behaviour</th><th>Test</th></tr>
-    <tr><td><code>as</code> sets the primary value, other values get their defaults, records within records are new each time, and a 30-digit <code>Int</code> survives</td><td><code>As_gives_other_values_their_defaults_and_new_records</code>, in <code>ExecutionTests</code></td></tr>
+    <tr><td><code>as</code> sets the primary value, other values get their defaults, records within records are new each time, and a 30-digit <code>Num</code> survives</td><td><code>As_gives_other_values_their_defaults_and_new_records</code>, in <code>ExecutionTests</code></td></tr>
     <tr><td>Records can be nested 20,000 deep</td><td><code>Records_can_be_nested_very_deeply</code>, in <code>ExecutionTests</code></td></tr>
     <tr><td>Every kind of value reaches a binding and the trace</td><td><code>Traces_show_every_kind_of_value</code>, in <code>ExecutionTests</code></td></tr>
     <tr><td>Evaluating anything but a context, wrong defaults and wrong primary values are refused</td><td><code>Invalid_modules_are_refused</code>, in <code>LoadingTests</code></td></tr>
@@ -123,7 +123,7 @@
 <section id="limitations">
   <h2>Limitations</h2>
   <ul>
-    <li><code>String</code> and <code>Int</code> are the only built-in types, as in language version 0.1.</li>
+    <li><code>String</code> and <code>Num</code> are the only built-in types, as in language version 0.1.</li>
     <li>A context can't be changed, kept, or found again later.</li>
     <li>The bytecode has no instruction that reads data. An operation with a body can evaluate the contexts it was given, but can't use the values in them. Only bindings see them.</li>
   </ul>

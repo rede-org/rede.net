@@ -25,7 +25,7 @@ internal sealed class InstanceFactory(IReadOnlyDictionary<string, BytecodeType> 
 
     public static DataValue CreateConstant(BytecodeValue constant) => constant.Type switch
     {
-        BuiltInTypes.Int => new IntegerValue(BigInteger.Parse(constant.Value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture)),
+        BuiltInTypes.Num => new IntegerValue(BigInteger.Parse(constant.Value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture)),
         BuiltInTypes.String => new TextValue(constant.Value),
         _ => throw new ArgumentException($"'{constant.Type}' is not a built-in type.", nameof(constant)),
     };

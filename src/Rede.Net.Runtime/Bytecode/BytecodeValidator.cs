@@ -261,16 +261,16 @@ internal sealed class BytecodeValidator
     private void ValidateValue(BytecodeValue value, string expectedType, string where)
     {
         if (Require(value.Type == expectedType, $"{where}: the value has type '{value.Type}', not {expectedType}.")
-            && expectedType == BuiltInTypes.Int)
+            && expectedType == BuiltInTypes.Num)
         {
-            Require(IsCanonicalInt(value.Value), $"{where}: '{value.Value}' is not an Int.");
+            Require(IsCanonicalNum(value.Value), $"{where}: '{value.Value}' is not a Num.");
         }
     }
 
     private bool IsContext(string type) => _types.TryGetValue(type, out var declared) && declared.Kind == BytecodeTypeKind.Context;
 
     /// <summary>An optional '-' and decimal digits.</summary>
-    private static bool IsCanonicalInt(string text)
+    private static bool IsCanonicalNum(string text)
     {
         var digits = text is ['-', ..] ? text.AsSpan(1) : text;
         return !digits.IsEmpty && !digits.ContainsAnyExceptInRange('0', '9');
