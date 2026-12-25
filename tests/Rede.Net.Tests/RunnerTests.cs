@@ -123,7 +123,8 @@ public sealed class RunnerTests : IDisposable
         Assert.SkipUnless(OperatingSystem.IsWindows(), "Only Windows consoles have a code page.");
         var runner = Path.Combine(AppContext.BaseDirectory, "rede-net.dll");
         var script = Path.Combine(_folder.Path, "check.cmd");
-        File.WriteAllText(script, $"@chcp 850 >nul\r\n@dotnet \"{runner}\" version >nul\r\n@chcp\r\n");
+        // chcp sets the code pages of both input and output, but shows only the one of input.
+        File.WriteAllText(script, $"@chcp 850 >nul\r\n@dotnet \"{runner}\" version >nul\r\n@powershell -NoProfile -Command \"[Console]::OutputEncoding.CodePage\"\r\n");
         // A window that isn't shown still has a console of its own, so the tests' console isn't touched.
         var start = new ProcessStartInfo("cmd.exe", ["/d", "/c", @".\check.cmd"])
         {
@@ -134,7 +135,7 @@ public sealed class RunnerTests : IDisposable
         using var process = Process.Start(start)!;
         var stdout = await process.StandardOutput.ReadToEndAsync(TestContext.Current.CancellationToken);
 
-        Assert.Contains("850", stdout, StringComparison.Ordinal);
+        Assert.Equal("850", stdout.Trim());
     }
 
     private static (int ExitCode, string Stdout, string Stderr) Run(params string[] args)
