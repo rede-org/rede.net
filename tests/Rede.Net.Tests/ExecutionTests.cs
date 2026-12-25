@@ -315,6 +315,29 @@ public sealed class ExecutionTests
             Assert.Equal(BigInteger.Parse("-123456789012345678901234567890", null), record.GetObject("inner").GetInteger("n")));
     }
 
+    /// <summary>S-STATE-1 has no limit on nesting, so neither loading, creating nor tracing may overflow the stack.</summary>
+    [Fact]
+    public void Records_can_be_nested_very_deeply()
+    {
+        const int Depth = 20_000;
+        var program = Modules.Load(module =>
+        {
+            for (var level = 0; level < Depth; level++)
+            {
+                var fields = level == Depth - 1 ? "" : $$"""{ "name": "inner", "type": "$app:Level {{level + 1}}" }""";
+                module.AddType($$"""{ "id": "$app:Level {{level}}", "kind": "record", "fields": [{{fields}}] }""");
+            }
+
+            module["types"]![0]!["fields"]!.AsArray().Add(JsonNode.Parse("""{ "name": "levels", "type": "$app:Level 0" }"""));
+        });
+
+        var (trace, failure) = _binding.Run(program);
+
+        Assert.Null(failure);
+        // The message is shown when it is evaluated, and again when the binding receives it.
+        Assert.Equal(2 * (Depth - 1), Count(trace, "inner: "));
+    }
+
     [Fact]
     public void Traces_show_every_kind_of_value()
     {

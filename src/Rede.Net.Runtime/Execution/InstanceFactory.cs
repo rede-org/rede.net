@@ -5,8 +5,17 @@ using Rede.Net.Runtime.Bytecode;
 
 namespace Rede.Net.Runtime.Execution;
 
-/// <summary>A context instance: the unit of state that can be evaluated (S-MODEL-1).</summary>
-public sealed record ContextInstance(string Context, DataObject Value);
+/// <summary>
+/// A context instance: the unit of state that can be evaluated (S-MODEL-1). An operation is given the instance itself,
+/// never a copy (S-INPUT-1), so this is a class: it is equal only to itself, and can't be copied using <c>with</c>.
+/// </summary>
+public sealed class ContextInstance(string context, DataObject value)
+{
+    /// <summary>The context's symbol id.</summary>
+    public string Context { get; } = context;
+
+    public DataObject Value { get; } = value;
+}
 
 /// <summary>Creates values and instances. Every instance gets values of its own, never ones shared with another.</summary>
 internal sealed class InstanceFactory(IReadOnlyDictionary<string, BytecodeType> types)
@@ -21,12 +30,44 @@ internal sealed class InstanceFactory(IReadOnlyDictionary<string, BytecodeType> 
         _ => throw new ArgumentException($"'{constant.Type}' is not a built-in type.", nameof(constant)),
     };
 
-    /// <summary>Creates an instance with every value at its effective default (S-STATE-1), except a given primary value.</summary>
-    private DataObject Create(BytecodeType type, DataValue? primary = null) =>
-        new([.. type.Fields.Select(field => KeyValuePair.Create(field.Name, field switch
+    /// <summary>
+    /// Creates an instance with every value at its effective default (S-STATE-1), except a given primary value. Records
+    /// can be nested deeper than the thread's stack allows calls to be, so those in progress are kept in a list instead.
+    /// </summary>
+    private DataObject Create(BytecodeType type, DataValue? primary = null)
+    {
+        var open = new Stack<(BytecodeType Type, List<KeyValuePair<string, DataValue>> Values)>();
+        open.Push((type, []));
+        while (true)
         {
-            { IsPrimary: true } when primary is not null => primary,
-            { Default: { } constant } => CreateConstant(constant),
-            _ => Create(types[field.Type]),
-        }))]);
+            var (current, values) = open.Peek();
+            if (values.Count < current.Fields.Count)
+            {
+                var field = current.Fields[values.Count];
+                if (field.IsPrimary && open.Count == 1 && primary is not null)
+                {
+                    values.Add(new(field.Name, primary));
+                }
+                else if (field.Default is { } constant)
+                {
+                    values.Add(new(field.Name, CreateConstant(constant)));
+                }
+                else
+                {
+                    open.Push((types[field.Type], []));
+                }
+
+                continue;
+            }
+
+            open.Pop();
+            var created = new DataObject(values);
+            if (!open.TryPeek(out var outer))
+            {
+                return created;
+            }
+
+            outer.Values.Add(new(outer.Type.Fields[outer.Values.Count].Name, created));
+        }
+    }
 }

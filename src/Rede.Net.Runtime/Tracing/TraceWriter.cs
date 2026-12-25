@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
@@ -73,12 +74,39 @@ public sealed class TraceWriter(TextWriter output)
         output.Write(line.Append('\n').ToString());
     }
 
-    private static string Format(DataValue value) => value switch
+    /// <summary>Writes a value. Records can be nested deeper than calls can be, so what is left to write is kept in a list.</summary>
+    private static string Format(DataValue value)
     {
-        TextValue text => $"\"{JsonEncodedText.Encode(text.Value, JavaScriptEncoder.UnsafeRelaxedJsonEscaping)}\"",
-        IntegerValue integer => integer.Value.ToString(System.Globalization.CultureInfo.InvariantCulture),
-        DataObject { Fields.Count: 0 } => "{ }",
-        DataObject data => $"{{ {string.Join(", ", data.Fields.Select(field => $"{field.Key}: {Format(field.Value)}"))} }}",
-        _ => throw new ArgumentException($"Unknown value {value.GetType()}.", nameof(value)),
-    };
+        var text = new StringBuilder();
+        var left = new Stack<object>([value]);
+        while (left.TryPop(out var next))
+        {
+            switch (next)
+            {
+                case string written:
+                    text.Append(written);
+                    break;
+                case TextValue { Value: var content }:
+                    text.Append('"').Append(JsonEncodedText.Encode(content, JavaScriptEncoder.UnsafeRelaxedJsonEscaping)).Append('"');
+                    break;
+                case IntegerValue { Value: var number }:
+                    text.Append(number.ToString(CultureInfo.InvariantCulture));
+                    break;
+                case DataObject { Fields: var fields }:
+                    text.Append("{ ");
+                    left.Push(fields.Count == 0 ? "}" : " }");
+                    for (var index = fields.Count - 1; index >= 0; index--)
+                    {
+                        left.Push(fields[index].Value);
+                        left.Push($"{(index == 0 ? "" : ", ")}{fields[index].Key}: ");
+                    }
+
+                    break;
+                default:
+                    throw new ArgumentException($"Unknown value {next.GetType()}.", nameof(value));
+            }
+        }
+
+        return text.ToString();
+    }
 }

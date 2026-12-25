@@ -92,17 +92,29 @@ internal sealed class BytecodeValidator
     }
 
     /// <summary>
-    /// Default instances are built recursively, so a type that contains itself has none. Types are removed once nothing
-    /// they contain is left; what remains contains itself, or contains a type that does.
+    /// Default instances contain those of their records, so a type that contains itself has none. A type is finite once
+    /// everything it contains is; what never becomes finite contains itself, or contains a type that does.
     /// </summary>
     private void ValidateNoTypeContainsItself()
     {
-        var remaining = new HashSet<string>(_types.Keys, StringComparer.Ordinal);
-        while (remaining.RemoveWhere(id => !_types[id].Fields.Any(field => remaining.Contains(field.Type))) > 0)
+        var containers = _types.Values
+            .SelectMany(type => type.Fields.Where(field => _types.ContainsKey(field.Type)), (type, field) => (Container: type.Id, Contained: field.Type))
+            .ToLookup(pair => pair.Contained, pair => pair.Container, StringComparer.Ordinal);
+        var unfinished = _types.Values.ToDictionary(
+            type => type.Id, type => type.Fields.Count(field => _types.ContainsKey(field.Type)), StringComparer.Ordinal);
+        var finite = new Queue<string>(unfinished.Where(type => type.Value == 0).Select(type => type.Key));
+        while (finite.TryDequeue(out var id))
         {
+            foreach (var container in containers[id])
+            {
+                if (--unfinished[container] == 0)
+                {
+                    finite.Enqueue(container);
+                }
+            }
         }
 
-        foreach (var type in _types.Values.Where(type => remaining.Contains(type.Id)))
+        foreach (var type in _types.Values.Where(type => unfinished[type.Id] > 0))
         {
             _problems.Add($"Type '{type.Id}' has no finite default instance, because it contains itself or a type that does.");
         }

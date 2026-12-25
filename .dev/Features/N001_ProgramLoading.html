@@ -80,7 +80,7 @@
   <p>To check a body, the validator goes through its instructions with a stack that holds the names of types instead of values. <code>push</code> adds a built-in type, <code>input</code> adds the type of the parameter it names, <code>as</code> replaces it with a context after checking that the context's primary value has that type, <code>evaluate</code> removes a context, and <code>evaluateTogether</code> removes as many as it says. The interpreter later runs the same instructions on real values, and doesn't have to check them again.</p>
 
   <h3>Finding records that contain themselves</h3>
-  <p>The validator starts with every type and keeps removing those whose fields refer to none that are left. A type that can be removed has a default that ends. Whatever remains contains itself, or contains a type that does.</p>
+  <p>The validator starts with the types that contain no records, since their defaults end. A type whose records all have defaults that end has one too, so it follows, and so on. Whatever is never reached contains itself, or contains a type that does. This takes one pass and no recursion, however long the chain of records is.</p>
 
   <h3>Places in the source</h3>
   <p>When the module has debug information, the program can say where a declaration or an instruction is in the Rede source. Only error messages use it. It never affects what a program does, and it may be missing.</p>
@@ -108,6 +108,7 @@
     <tr><td>Other formats and versions are refused with a message that says so</td><td><code>Other_formats_and_versions_are_refused</code></td></tr>
     <tr><td>Invalid modules are refused, in 37 variations that each name the problem</td><td><code>Invalid_modules_are_refused</code></td></tr>
     <tr><td>Records that contain themselves are refused, and harmless ones aren't blamed</td><td><code>Records_that_contain_themselves_are_refused</code></td></tr>
+    <tr><td>A chain of 20,000 records loads</td><td><code>Records_can_be_nested_very_deeply</code>, in <code>ExecutionTests</code></td></tr>
     <tr><td>Two types can't share an ID</td><td><code>Two_types_with_one_id_are_refused</code></td></tr>
     <tr><td>An input can't be the value of <code>as</code></td><td><code>An_input_as_the_value_of_as_is_refused</code></td></tr>
     <tr><td>Startup operations with parameters are refused</td><td><code>Operations_at_startup_with_parameters_are_refused</code></td></tr>

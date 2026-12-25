@@ -82,6 +82,10 @@
     <li>a new instance of the field's record type, created in the same way.</li>
   </ol>
   <p>The third step repeats for records within records. It always ends, because loading has refused any record that contains itself. The compiler has already worked out which default applies to each field, so the runtime doesn't need to know whether it was a stand-in or the type's own.</p>
+  <p>The language sets no limit on how deep records can be nested, so the instances in progress are kept in a list instead of in nested calls, which could overflow the stack.</p>
+
+  <h3>An instance is itself, not its values</h3>
+  <p>Values that are equal are interchangeable, but two contexts with equal values are still two contexts. <code>ContextInstance</code> is therefore a class that is equal only to itself and has no way to be copied. That keeps <a href="N003_StartupAndEvaluation.html#inputs">inputs</a> the same instance, and will matter more once contexts can change.</p>
 
   <h3>Where the code is</h3>
   <div class="scroll"><table>
@@ -98,6 +102,7 @@
   <div class="scroll"><table>
     <tr><th>Behaviour</th><th>Test</th></tr>
     <tr><td><code>as</code> sets the primary value, other values get their defaults, records within records are new each time, and a 30-digit <code>Int</code> survives</td><td><code>As_gives_other_values_their_defaults_and_new_records</code>, in <code>ExecutionTests</code></td></tr>
+    <tr><td>Records can be nested 20,000 deep</td><td><code>Records_can_be_nested_very_deeply</code>, in <code>ExecutionTests</code></td></tr>
     <tr><td>Every kind of value reaches a binding and the trace</td><td><code>Traces_show_every_kind_of_value</code>, in <code>ExecutionTests</code></td></tr>
     <tr><td>Evaluating anything but a context, wrong defaults and wrong primary values are refused</td><td><code>Invalid_modules_are_refused</code>, in <code>LoadingTests</code></td></tr>
     <tr><td>Records without a finite default are refused</td><td><code>Records_that_contain_themselves_are_refused</code>, in <code>LoadingTests</code></td></tr>

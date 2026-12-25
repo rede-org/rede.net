@@ -72,7 +72,7 @@ end</code></pre>
     <figcaption>What happened, and how it is written down, are separate.</figcaption>
   </figure>
   <p>The interpreter reports each step as a <code>TraceEvent</code>, to a function it is given in its options. Without one, it reports nothing. There is a type of event for each thing that can happen, with the facts about it, such as <code>EvaluationStarted</code> with the contexts and their data.</p>
-  <p><code>TraceWriter</code> turns events into text. It writes one line per event, except for the end of an external operation, and keeps track of the depth to indent by. Strings are escaped as in JSON, so a line break in a message can't break the trace's layout, while letters such as é stay readable.</p>
+  <p><code>TraceWriter</code> turns events into text. It writes one line per event, except for the end of an external operation, and keeps track of the depth to indent by. Strings are escaped as in JSON, so a line break in a message can't break the trace's layout, while letters such as é stay readable. Records are written without nested calls, so tracing can't overflow the stack however deep they go.</p>
 
   <h3>What keeps runs identical</h3>
   <p>The build refuses shipping code that uses a clock, a random number, a new GUID or the system's own line break. The list is in <code>BannedSymbols.txt</code>, and using something on it is a compile error. The interpreter also does one thing at a time, in the module's order, so nothing depends on timing.</p>
@@ -96,6 +96,7 @@ end</code></pre>
     <tr><td>Contexts evaluated together are on one line, in the order written</td><td><code>Several_contexts_give_the_expected_trace</code>, in <code>ExecutionTests</code></td></tr>
     <tr><td>Two runs give identical traces</td><td><code>Two_runs_give_identical_traces</code>, in <code>ExecutionTests</code></td></tr>
     <tr><td>Strings, integers, records and empty records are written correctly</td><td><code>Traces_show_every_kind_of_value</code>, in <code>ExecutionTests</code></td></tr>
+    <tr><td>Records nested 20,000 deep are written in full</td><td><code>Records_can_be_nested_very_deeply</code>, in <code>ExecutionTests</code></td></tr>
     <tr><td>A failed run ends its trace with the reason</td><td><code>An_external_operation_without_a_binding_fails_when_it_occurs</code>, in <code>ExecutionTests</code></td></tr>
     <tr><td><code>--trace</code> writes to stderr and leaves stdout alone</td><td><code>A_trace_goes_to_stderr</code>, in <code>RunnerTests</code></td></tr>
   </table></div>
