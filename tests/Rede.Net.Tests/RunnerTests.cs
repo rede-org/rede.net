@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
 using Rede.Net.Cli;
+using Rede.Net.Runtime;
 using Rede.Net.Tests.Support;
 
 namespace Rede.Net.Tests;
@@ -93,7 +94,47 @@ public sealed class RunnerTests : IDisposable
 
         Assert.Equal(CliApp.Success, exitCode);
         using var version = JsonDocument.Parse(stdout);
-        Assert.Equal("""{"id":"rede.net","version":"0.1.0","bytecodeVersions":[0],"bindingContractVersions":[0]}""", version.RootElement.GetRawText());
+        var commit = RuntimeInfo.Commit is { } built ? $"\"commit\":\"{built}\"," : "";
+        Assert.Equal($$"""{"id":"rede.net","version":"0.1.0",{{commit}}"bytecodeVersions":[0],"bindingContractVersions":[0]}""", version.RootElement.GetRawText());
+    }
+
+    [Fact]
+    public void Version_shows_the_commit_it_was_built_from()
+    {
+        var (_, stdout, _) = Run("version");
+
+        Assert.Equal(RuntimeInfo.Commit is not null, stdout.Contains($"(commit {RuntimeInfo.Commit?[..7]}, ", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void An_error_in_the_runner_itself_has_its_own_exit_code()
+    {
+        using var stdout = new BrokenWriter();
+        using var stderr = new StringWriter();
+
+        Assert.Equal(CliApp.InternalError, CliApp.Run(["version"], stdout, stderr));
+        Assert.StartsWith("internal error: System.InvalidOperationException: Broken.", stderr.ToString(), StringComparison.Ordinal);
+    }
+
+    /// <summary>The console's encoding outlives the runner. Only Windows has this setting.</summary>
+    [Fact]
+    public async Task The_consoles_encoding_is_restored()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Only Windows consoles have a code page.");
+        var runner = Path.Combine(AppContext.BaseDirectory, "rede-net.dll");
+        var script = Path.Combine(_folder.Path, "check.cmd");
+        File.WriteAllText(script, $"@chcp 850 >nul\r\n@dotnet \"{runner}\" version >nul\r\n@chcp\r\n");
+        // A window that isn't shown still has a console of its own, so the tests' console isn't touched.
+        var start = new ProcessStartInfo("cmd.exe", ["/d", "/c", @".\check.cmd"])
+        {
+            CreateNoWindow = true,
+            RedirectStandardOutput = true,
+            WorkingDirectory = _folder.Path,
+        };
+        using var process = Process.Start(start)!;
+        var stdout = await process.StandardOutput.ReadToEndAsync(TestContext.Current.CancellationToken);
+
+        Assert.Contains("850", stdout, StringComparison.Ordinal);
     }
 
     private static (int ExitCode, string Stdout, string Stderr) Run(params string[] args)
@@ -111,5 +152,10 @@ public sealed class RunnerTests : IDisposable
         var stderr = process.StandardError.ReadToEndAsync();
         Assert.True(process.WaitForExit(TimeSpan.FromSeconds(60)));
         return (process.ExitCode, stdout.Result, stderr.Result);
+    }
+
+    private sealed class BrokenWriter : StringWriter
+    {
+        public override void WriteLine(string? value) => throw new InvalidOperationException("Broken.");
     }
 }

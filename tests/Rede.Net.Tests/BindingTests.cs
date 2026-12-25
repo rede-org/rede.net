@@ -129,6 +129,40 @@ public sealed class BindingTests : IDisposable
         Assert.Contains(problem, exception.Message, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(2)]
+    public void An_entry_without_exactly_one_binding_is_refused(int bindings)
+    {
+        var folder = _folder.AddConsoleBinding();
+        BindingAssemblies.Write(folder, "Rede.Net.Bindings.Console", bindings, library: null);
+
+        var exception = Assert.Throws<BindingLoadException>(() => BindingSet.Create(Modules.Load(), [BindingPackage.FromFolder(folder)]));
+
+        Assert.Contains($"must have one public class implementing ICapabilityBinding, but has {bindings}.", exception.Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>Two bindings bring different versions of one library, and each uses its own.</summary>
+    [Fact]
+    public async Task Bindings_use_their_own_versions_of_a_library()
+    {
+        var bindings = new List<ICapabilityBinding>();
+        foreach (var version in (int[])[1, 2])
+        {
+            var folder = _folder.AddConsoleBinding($"binding {version}");
+            BindingAssemblies.Write(folder, "Rede.Net.Bindings.Console", bindings: 1, library: new Version(version, 0, 0, 0));
+            bindings.Add(BindingPackage.FromFolder(folder).Create());
+        }
+
+        var used = new List<string>();
+        foreach (var binding in bindings)
+        {
+            used.Add((await Assert.ThrowsAsync<InvalidOperationException>(() => binding.PerformAsync(Message("any", "")))).Message);
+        }
+
+        Assert.Equal(["library 1.0.0.0", "library 2.0.0.0"], used);
+    }
+
     private static BindingCall Message(string operation, string text) =>
         new(operation, new([KeyValuePair.Create<string, DataValue>("message", new DataObject([KeyValuePair.Create<string, DataValue>("itself", new TextValue(text))]))]));
 }

@@ -9,9 +9,15 @@ public static class RuntimeInfo
     /// <summary>The id bindings name as the runtime they target.</summary>
     public const string Id = "rede.net";
 
+    // The SDK writes "<version>+<commit>" when it builds from a Git checkout.
+    private static readonly string[] Build =
+        typeof(RuntimeInfo).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion.Split('+', 2);
+
     /// <summary>This runtime's version, without build metadata.</summary>
-    public static string Version { get; } =
-        typeof(RuntimeInfo).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion.Split('+')[0];
+    public static string Version { get; } = Build[0];
+
+    /// <summary>The commit it was built from, which tells apart builds of one version. Null outside a Git checkout.</summary>
+    public static string? Commit { get; } = Build.ElementAtOrDefault(1);
 
     /// <summary>The <c>.redebc</c> versions it runs.</summary>
     public static IReadOnlyList<int> BytecodeVersions { get; } = [0];

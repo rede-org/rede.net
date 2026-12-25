@@ -51,7 +51,7 @@ rede-net help
 | 4 | A binding can't be loaded, or doesn't fit the program or this runtime. |
 | 5 | An error in `rede-net` itself. |
 
-`version --json` prints the facts of the installed manifest under the same names: `{"id":"rede.net","version":"0.1.0","bytecodeVersions":[0],"bindingContractVersions":[0]}`.
+`version --json` prints the facts of the installed manifest under the same names, and the commit it was built from: `{"id":"rede.net","version":"0.1.0","commit":"…","bytecodeVersions":[0],"bindingContractVersions":[0]}`. `version` prints them for people.
 
 ### Installing locally
 

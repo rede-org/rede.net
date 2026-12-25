@@ -42,7 +42,7 @@ internal static class CliApp
             return args switch
             {
                 ["run", .. var rest] => RunProgram(rest, stderr),
-                ["version"] => Print(stdout, $"rede-net {RuntimeInfo.Version} (bytecode {Join(RuntimeInfo.BytecodeVersions)}, binding contract {Join(RuntimeInfo.BindingContractVersions)})"),
+                ["version"] => Print(stdout, $"rede-net {RuntimeInfo.Version} ({(RuntimeInfo.Commit is { } commit ? $"commit {commit[..Math.Min(7, commit.Length)]}, " : "")}bytecode {Join(RuntimeInfo.BytecodeVersions)}, binding contract {Join(RuntimeInfo.BindingContractVersions)})"),
                 ["version", "--json"] => Print(stdout, JsonSerializer.Serialize(new VersionInfo(), CliJsonContext.Default.VersionInfo)),
                 ["help" or "--help" or "-h"] => Print(stdout, Usage.ReplaceLineEndings("\n")),
                 [] => Misused(stderr, "No command given."),
@@ -153,11 +153,17 @@ internal static class CliApp
     private static string Join(IReadOnlyList<int> versions) => string.Join(", ", versions);
 }
 
-/// <summary>What <c>version --json</c> prints: the facts of <c>rede.runtime.json</c>, under the same names.</summary>
+/// <summary>
+/// What <c>version --json</c> prints: the facts of <c>rede.runtime.json</c>, under the same names, and the commit.
+/// </summary>
 internal sealed record VersionInfo
 {
     public string Id { get; } = RuntimeInfo.Id;
     public string Version { get; } = RuntimeInfo.Version;
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Commit { get; } = RuntimeInfo.Commit;
+
     public IReadOnlyList<int> BytecodeVersions { get; } = RuntimeInfo.BytecodeVersions;
     public IReadOnlyList<int> BindingContractVersions { get; } = RuntimeInfo.BindingContractVersions;
 }

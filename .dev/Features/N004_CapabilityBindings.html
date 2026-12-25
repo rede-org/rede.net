@@ -160,11 +160,12 @@
     <tr><td>A binding that isn't needed is left out with a warning, and isn't created</td><td><code>A_binding_for_a_capability_the_program_does_not_use_is_left_out_with_a_warning</code></td></tr>
     <tr><td>A manifest may have comments, trailing commas and unknown properties</td><td><code>A_manifest_may_have_comments_trailing_commas_and_unknown_properties</code></td></tr>
     <tr><td>A folder is refused if its manifest is unusable, or its entry is missing, outside the folder, or not an assembly</td><td><code>A_folder_without_a_usable_binding_is_refused</code></td></tr>
+    <tr><td>An entry assembly with no binding class, or with several, is refused</td><td><code>An_entry_without_exactly_one_binding_is_refused</code></td></tr>
+    <tr><td>Two bindings that bring different versions of a library each use their own</td><td><code>Bindings_use_their_own_versions_of_a_library</code></td></tr>
     <tr><td>Version ranges</td><td><code>Version_ranges_follow_the_shared_rules</code></td></tr>
     <tr><td>A real binding is loaded from a folder and called</td><td><code>Hello_world_prints_its_message</code>, in <code>RunnerTests</code></td></tr>
     <tr><td>Missing, failing and asynchronous bindings during a run</td><td>See <a href="N003_StartupAndEvaluation.html">Startup and Evaluation</a></td></tr>
   </table></div>
-  <p>Two behaviours have no test yet: keeping the libraries of different bindings apart, and refusing an entry assembly that has no binding class or several. They are in the <a href="../Issues/KnownIssues.html">known issues</a>.</p>
 </section>
 
 <section id="decisions">

@@ -63,6 +63,7 @@ rede-net help</code></pre>
 
   <h3>Version</h3>
   <p><code>version --json</code> prints the runtime's ID and version, and the versions of bytecode and of the binding contract that it accepts. They are the same facts, under the same names, as in the manifest of an installed runtime, so an installation can be checked by asking the program itself.</p>
+  <p>Both forms of <code>version</code> also give the commit that the runner was built from. Builds of one version can differ, and the commit tells them apart. The manifest leaves it out, since nothing chooses a runtime by it.</p>
 </section>
 
 <section id="rules">
@@ -94,7 +95,7 @@ rede-net help</code></pre>
 
 <section id="verification">
   <h2>Verification</h2>
-  <p>The tests are in <code>RunnerTests</code>. They start <code>rede-net</code> as a separate process, as Reder does, in folders whose names have spaces and letters outside ASCII.</p>
+  <p>The tests are in <code>RunnerTests</code>. Except for exit code 5, they start <code>rede-net</code> as a separate process, as Reder does, in folders whose names have spaces and letters outside ASCII.</p>
   <div class="scroll"><table>
     <tr><th>Behaviour</th><th>Test</th></tr>
     <tr><td>Hello world prints its message, with nothing on stderr and exit code 0</td><td><code>Hello_world_prints_its_message</code></td></tr>
@@ -105,8 +106,10 @@ rede-net help</code></pre>
     <tr><td>Exit code 4 for a binding that doesn't fit or isn't there</td><td><code>A_binding_that_cannot_be_loaded_has_its_own_exit_code</code></td></tr>
     <tr><td>Exit code 2 and the usage for incorrect commands</td><td><code>Incorrect_usage_has_its_own_exit_code</code></td></tr>
     <tr><td><code>version --json</code> gives the manifest's facts</td><td><code>Version_json_has_the_manifests_facts</code></td></tr>
+    <tr><td><code>version</code> shows the commit</td><td><code>Version_shows_the_commit_it_was_built_from</code></td></tr>
+    <tr><td>Exit code 5 for an error in <code>rede-net</code> itself</td><td><code>An_error_in_the_runner_itself_has_its_own_exit_code</code></td></tr>
+    <tr><td>The console's encoding is put back, on Windows</td><td><code>The_consoles_encoding_is_restored</code></td></tr>
   </table></div>
-  <p>Exit code 5 and restoring the console's encoding have no test, which is in the <a href="../Issues/KnownIssues.html">known issues</a>.</p>
 </section>
 
 <section id="decisions">
@@ -125,6 +128,7 @@ rede-net help</code></pre>
   <ul>
     <li>It can't pass arguments to the Rede program, and a program can't choose the exit code.</li>
     <li>A path that starts with <code>-</code> is taken for an option. Writing it as <code>./-name</code> avoids that.</li>
+    <li>A build with uncommitted changes shows the commit it started from, and a build outside a Git checkout shows none.</li>
     <li>If the process is ended from outside, the console's encoding isn't put back.</li>
   </ul>
 </section>
