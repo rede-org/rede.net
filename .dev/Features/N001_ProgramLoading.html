@@ -48,7 +48,7 @@
     <li><b>Names.</b> Each type, operation and capability is declared once.</li>
     <li><b>Data.</b> Each field has a known type and a default that suits it. No record contains itself, since its default would never end.</li>
     <li><b>Operations.</b> Parameters are contexts. Ordering names operations that exist. An external operation has no body and belongs to a capability that the module lists.</li>
-    <li><b>Bodies.</b> Each instruction finds the kind of value it needs on the stack, and nothing is left over at the end.</li>
+    <li><b>Bodies.</b> <code>input</code> names a parameter of its own operation. Each instruction finds the kind of value it needs on the stack, and nothing is left over at the end.</li>
     <li><b>Debug information.</b> It describes declarations, instructions and documents that exist.</li>
   </ul>
   <p>Validation doesn't stop at the first problem, so one refusal can list several. The exception is within a body: once the contents of the stack are unknown, the rest of that body isn't checked.</p>
@@ -77,7 +77,7 @@
   <p>The reader parses the JSON once, checks <code>format</code> and <code>bytecodeVersion</code>, and then decodes the rest into a <code>BytecodeModule</code>. A UTF-8 byte-order mark at the start is skipped. The JSON library refuses a <code>null</code> property but lets <code>null</code> through as an entry of a list, so the reader looks for those itself.</p>
 
   <h3>Following the stack without running</h3>
-  <p>To check a body, the validator goes through its instructions with a stack that holds the names of types instead of values. <code>push</code> adds a built-in type, <code>as</code> replaces it with a context after checking that the context's primary value has that type, <code>evaluate</code> removes a context, and <code>evaluateTogether</code> removes as many as it says. The interpreter later runs the same instructions on real values, and doesn't have to check them again.</p>
+  <p>To check a body, the validator goes through its instructions with a stack that holds the names of types instead of values. <code>push</code> adds a built-in type, <code>input</code> adds the type of the parameter it names, <code>as</code> replaces it with a context after checking that the context's primary value has that type, <code>evaluate</code> removes a context, and <code>evaluateTogether</code> removes as many as it says. The interpreter later runs the same instructions on real values, and doesn't have to check them again.</p>
 
   <h3>Finding records that contain themselves</h3>
   <p>The validator starts with every type and keeps removing those whose fields refer to none that are left. A type that can be removed has a default that ends. Whatever remains contains itself, or contains a type that does.</p>
@@ -106,9 +106,10 @@
     <tr><td>Hello world, as compiled by Rede.Compiler, loads without warnings</td><td><code>Hello_world_loads</code></td></tr>
     <tr><td>Unknown properties and a byte-order mark are accepted</td><td><code>Unknown_properties_metadata_order_and_a_byte_order_mark_are_accepted</code></td></tr>
     <tr><td>Other formats and versions are refused with a message that says so</td><td><code>Other_formats_and_versions_are_refused</code></td></tr>
-    <tr><td>Invalid modules are refused, in 35 variations that each name the problem</td><td><code>Invalid_modules_are_refused</code></td></tr>
+    <tr><td>Invalid modules are refused, in 37 variations that each name the problem</td><td><code>Invalid_modules_are_refused</code></td></tr>
     <tr><td>Records that contain themselves are refused, and harmless ones aren't blamed</td><td><code>Records_that_contain_themselves_are_refused</code></td></tr>
     <tr><td>Two types can't share an ID</td><td><code>Two_types_with_one_id_are_refused</code></td></tr>
+    <tr><td>An input can't be the value of <code>as</code></td><td><code>An_input_as_the_value_of_as_is_refused</code></td></tr>
     <tr><td>Startup operations with parameters are refused</td><td><code>Operations_at_startup_with_parameters_are_refused</code></td></tr>
     <tr><td>A capability's ID may contain colons, and the last one separates it from the name</td><td><code>A_capabilitys_id_may_contain_colons</code></td></tr>
     <tr><td>Ordering gives a warning</td><td><code>Ordering_is_accepted_with_a_warning</code></td></tr>

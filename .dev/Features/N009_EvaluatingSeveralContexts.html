@@ -42,7 +42,7 @@ Start :: operation when initialized?
     <figcaption>The match is exact. An operation that would leave one of the contexts unused doesn't occur.</figcaption>
   </figure>
   <ul>
-    <li><b>The order in the brackets doesn't affect what qualifies.</b> Each context goes to the parameter of its type. Contexts of the same type go to that type's parameters in the order written.</li>
+    <li><b>The order in the brackets doesn't affect what qualifies.</b> Each context goes to the parameter of its type. Contexts of the same type go to that type's parameters in the order written. An operation can also evaluate <a href="N003_StartupAndEvaluation.html#inputs">the contexts it was given</a> together.</li>
     <li><b>All of the contexts are created first,</b> in the order written, before any operation occurs.</li>
     <li><b>Everything else is as for one context:</b> waiting, order, the nesting limit, and stopping at a failure. The whole group counts as one evaluation.</li>
     <li><b>A binding</b> receives one argument for each parameter, by name. Version 0 of the <a href="N004_CapabilityBindings.html#contract">binding contract</a> allows any number.</li>
@@ -78,7 +78,7 @@ evaluateTogether 2</code></pre>
     <tr><th>What</th><th>File, under <code>src/Rede.Net.Runtime/</code></th></tr>
     <tr><td><code>EvaluateTogetherInstruction</code></td><td class="id"><code>Bytecode/BytecodeModel.cs</code></td></tr>
     <tr><td><code>ValidateBody</code>, which checks it</td><td class="id"><code>Bytecode/BytecodeValidator.cs</code></td></tr>
-    <tr><td><code>GroupKey</code>, <code>Arguments</code> and <code>Evaluate</code></td><td class="id"><code>Execution/Interpreter.cs</code></td></tr>
+    <tr><td><code>GroupKey</code>, <code>Inputs</code> and <code>Evaluate</code></td><td class="id"><code>Execution/Interpreter.cs</code></td></tr>
     <tr><td><code>EvaluationStarted</code>, and its line in a trace</td><td class="id"><code>Tracing/</code></td></tr>
   </table></div>
 </section>

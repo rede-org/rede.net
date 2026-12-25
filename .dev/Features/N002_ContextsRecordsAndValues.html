@@ -56,7 +56,7 @@
   <p>Every instance gets records of its own. Two messages created from the same declaration never hold the same <code>position</code>, and two fields of the same record type in one context don't share either. Nothing can change a record today, so a program can't tell the difference. It will matter as soon as contexts can change.</p>
 
   <h3>Values don't change</h3>
-  <p>Once created, a value stays as it is. A context lasts for the evaluation it was created for, and isn't kept anywhere afterwards.</p>
+  <p>Once created, a value stays as it is. A context lasts until the evaluation it was created for has finished, and isn't kept anywhere afterwards. Until then, the operations it was given to <a href="N003_StartupAndEvaluation.html#inputs">can evaluate it again</a>, and that is the same instance.</p>
 </section>
 
 <section id="rules">
@@ -120,7 +120,7 @@
   <ul>
     <li><code>String</code> and <code>Int</code> are the only built-in types, as in language version 0.1.</li>
     <li>A context can't be changed, kept, or found again later.</li>
-    <li>The bytecode has no instruction that reads data. An operation with a body responds to its context, but can't use the values in it. Only bindings see them.</li>
+    <li>The bytecode has no instruction that reads data. An operation with a body can evaluate the contexts it was given, but can't use the values in them. Only bindings see them.</li>
   </ul>
 </section>
 </main>

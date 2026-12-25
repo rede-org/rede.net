@@ -4,6 +4,7 @@ using Rede.Net.Bindings;
 using Rede.Net.Runtime;
 using Rede.Net.Runtime.Bindings;
 using Rede.Net.Runtime.Execution;
+using Rede.Net.Runtime.Tracing;
 using Rede.Net.Tests.Support;
 
 namespace Rede.Net.Tests;
@@ -171,6 +172,86 @@ public sealed class ExecutionTests
             + "'$app:Output Hello World' evaluates <'$app:A', '$app:B'>"
             + string.Concat(Enumerable.Repeat(" → '$app:Again' evaluates <'$app:A', '$app:B'>", 3)) + ".",
             failure!.Message);
+    }
+
+    /// <summary>S-INPUT-1, with Rede.Language's conformance case as Rede.Compiler compiled it.</summary>
+    [Fact]
+    public void Input_contexts_give_the_expected_trace()
+    {
+        var folder = Path.Combine(AppContext.BaseDirectory, "Fixtures", "input-contexts");
+
+        var (trace, failure) = _binding.Run(RedeProgram.Load(File.ReadAllBytes(Path.Combine(folder, "input-contexts.redebc"))));
+
+        Assert.Null(failure);
+        Assert.Equal(File.ReadAllText(Path.Combine(folder, "trace.txt")), trace);
+        Assert.Equal(["Hello World, from Rede!", "Success!"], _binding.Calls.Select(call => call.Arguments.GetObject("message").GetText("itself")));
+    }
+
+    /// <summary>S-INPUT-1 with S-EVAL-2: inputs evaluated together go to parameters in the order written.</summary>
+    [Fact]
+    public void Inputs_evaluated_together_go_to_parameters_in_the_order_written()
+    {
+        _binding.Run(PairProgram("b", "a"));
+
+        Assert.Equal(["2", "1"], Assert.Single(_binding.Calls).Arguments.Fields.Select(argument => ((DataObject)argument.Value).GetText("itself")));
+    }
+
+    /// <summary>S-INPUT-1: the instance that was evaluated, never a copy, however often it is used.</summary>
+    [Fact]
+    public void An_input_is_the_same_instance_every_time()
+    {
+        var program = Modules.Load(module =>
+        {
+            module.AddType(Purpose("$app:Request"));
+            module.AddOperation($$"""
+                { "id": "$app:Twice", "parameters": [{ "name": "a", "type": "{{Modules.ConsoleMessage}}" }, { "name": "r", "type": "$app:Request" }],
+                  "body": [{ "op": "input", "name": "a" }, { "op": "evaluate" }, { "op": "input", "name": "a" }, { "op": "evaluate" }] }
+                """);
+            module.ReplaceBody(Modules.EvaluateTogether(("hi", Modules.ConsoleMessage), ("", "$app:Request")));
+        });
+        var evaluations = new List<IReadOnlyList<ContextInstance>>();
+
+        new Interpreter(program, BindingSet.Create(program, [_binding.Package()]), new()
+        {
+            Trace = traceEvent =>
+            {
+                if (traceEvent is EvaluationStarted started)
+                {
+                    evaluations.Add(started.Instances);
+                }
+            },
+        }).Run();
+
+        Assert.Equal([2, 1, 1], evaluations.Select(instances => instances.Count));
+        Assert.Same(evaluations[0][0], evaluations[1][0]);
+        Assert.Same(evaluations[0][0], evaluations[2][0]);
+        Assert.Equal(["hi", "hi"], _binding.Calls.Select(call => call.Arguments.GetObject("message").GetText("itself")));
+    }
+
+    /// <summary>S-INPUT-1: in <c>evaluate &lt;a, a&gt;</c>, the one instance counts as two contexts.</summary>
+    [Fact]
+    public void One_input_evaluated_with_itself_fills_two_parameters()
+    {
+        _binding.Run(PairProgram("a", "a"));
+
+        var arguments = Assert.Single(_binding.Calls).Arguments;
+        Assert.Equal("1", arguments.GetObject("first").GetText("itself"));
+        Assert.Same(arguments.GetObject("first"), arguments.GetObject("second"));
+    }
+
+    /// <summary>S-INPUT-1 and S-TERM-1: an operation that evaluates its only input causes itself.</summary>
+    [Fact]
+    public void An_operation_that_evaluates_its_only_input_stops_at_the_limit()
+    {
+        var (_, failure) = _binding.Run(
+            Modules.Load(module => module.AddOperation($$"""
+                { "id": "$app:Repeat", "parameters": [{ "name": "a", "type": "{{Modules.ConsoleMessage}}" }],
+                  "body": [{ "op": "input", "name": "a" }, { "op": "evaluate" }] }
+                """)),
+            maxDepth: 5);
+
+        Assert.Contains("The limit of 5 nested evaluations was reached.", failure!.Message, StringComparison.Ordinal);
+        Assert.Contains("'$app:Repeat' evaluates 'rede.console:Console Message'", failure.Message, StringComparison.Ordinal);
     }
 
     /// <summary>S-INIT-1: once, even when the qualification is repeated.</summary>
@@ -344,6 +425,24 @@ public sealed class ExecutionTests
             Assert.Contains($"The limit of {maxDepth} nested evaluations was reached.", failure.Message, StringComparison.Ordinal);
         }
     }
+
+    /// <summary>
+    /// An operation is given messages "1" and "2" as inputs a and b, with a Request, and evaluates two of its inputs
+    /// together. The external operation takes two messages.
+    /// </summary>
+    private static RedeProgram PairProgram(string first, string second) => Modules.Load(module =>
+    {
+        module.AddType(Purpose("$app:Request"));
+        module["operations"]![1]!["parameters"] = JsonNode.Parse($$"""
+            [{ "name": "first", "type": "{{Modules.ConsoleMessage}}" }, { "name": "second", "type": "{{Modules.ConsoleMessage}}" }]
+            """);
+        module.AddOperation($$"""
+            { "id": "$app:Pass On",
+              "parameters": [{ "name": "a", "type": "{{Modules.ConsoleMessage}}" }, { "name": "b", "type": "{{Modules.ConsoleMessage}}" }, { "name": "r", "type": "$app:Request" }],
+              "body": [{ "op": "input", "name": "{{first}}" }, { "op": "input", "name": "{{second}}" }, { "op": "evaluateTogether", "count": 2 }] }
+            """);
+        module.ReplaceBody(Modules.EvaluateTogether(("1", Modules.ConsoleMessage), ("2", Modules.ConsoleMessage), ("", "$app:Request")));
+    });
 
     private static string Purpose(string id) =>
         $$"""{ "id": "{{id}}", "kind": "context", "fields": [{ "name": "itself", "type": "String", "isPrimary": true, "default": { "type": "String", "value": "" } }] }""";

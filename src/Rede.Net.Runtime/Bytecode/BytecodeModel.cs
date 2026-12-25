@@ -123,6 +123,7 @@ public sealed record BytecodeOrdering
 
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "op")]
 [JsonDerivedType(typeof(PushInstruction), "push")]
+[JsonDerivedType(typeof(InputInstruction), "input")]
 [JsonDerivedType(typeof(AsInstruction), "as")]
 [JsonDerivedType(typeof(EvaluateInstruction), "evaluate")]
 [JsonDerivedType(typeof(EvaluateTogetherInstruction), "evaluateTogether")]
@@ -132,6 +133,16 @@ public abstract record BytecodeInstruction;
 public sealed record PushInstruction : BytecodeInstruction
 {
     public required BytecodeValue Value { get; init; }
+}
+
+/// <summary>
+/// A parameter's name used as a value (S-INPUT-1): pushes the very instance the operation was given for it. Stack:
+/// … → …, instance.
+/// </summary>
+public sealed record InputInstruction : BytecodeInstruction
+{
+    /// <summary>The name of one of the operation's own parameters.</summary>
+    public required string Name { get; init; }
 }
 
 /// <summary><c>value as Context</c> (S-AS-1). Stack: …, value → …, instance.</summary>

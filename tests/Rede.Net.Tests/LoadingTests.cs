@@ -78,6 +78,8 @@ public sealed class LoadingTests
         { "operations/0/body", """[{ "op": "push", "value": { "type": "String", "value": "" } }, { "op": "as", "context": "rede.console:Console Message" }, { "op": "evaluateTogether", "count": 2 }]""", "'evaluateTogether' needs 2 context instances on the stack, but it has 1 value(s)." },
         { "operations/0/body", """[{ "op": "push", "value": { "type": "String", "value": "" } }, { "op": "push", "value": { "type": "String", "value": "" } }, { "op": "as", "context": "rede.console:Console Message" }, { "op": "evaluateTogether", "count": 2 }]""", "'evaluateTogether' received 'String', which is not a context." },
         { "operations/0/body/2", """{ "op": "evaluateTogether" }""", "It isn't valid Rede bytecode: " },
+        { "operations/0/body/0", """{ "op": "input", "name": "a" }""", "Operation '$app:Output Hello World', instruction 0: 'input' names 'a', which is not a parameter of the operation." },
+        { "operations/0/body/0", """{ "op": "input" }""", "It isn't valid Rede bytecode: " },
         { "debug/symbols/0/id", "\"$app:Missing\"", "The debug information of '$app:Missing' is for a symbol that isn't declared." },
         { "debug/symbols/0/id", "\"$app:Output Hello World\"", "The debug information of '$app:Output Hello World' is given more than once." },
         { "debug/symbols/1/instructions", "[null]", "maps 1 instruction(s), but the body has 3." },
@@ -126,6 +128,17 @@ public sealed class LoadingTests
         Assert.Equal(
             $"Symbol '{Modules.ConsoleMessage}' is declared more than once.",
             Refuse(Modules.HelloWorld(module => module["types"]!.AsArray().Add(module["types"]![0]!.DeepClone()))));
+
+    /// <summary>An input is a context, so it can't be the value of <c>as</c>.</summary>
+    [Fact]
+    public void An_input_as_the_value_of_as_is_refused() =>
+        Assert.Contains(
+            $"'as' received '{Modules.ConsoleMessage}', but the primary value of '{Modules.ConsoleMessage}' is 'String'.",
+            Refuse(Modules.HelloWorld(module => module.AddOperation($$"""
+                { "id": "$app:Again", "parameters": [{ "name": "a", "type": "{{Modules.ConsoleMessage}}" }],
+                  "body": [{ "op": "input", "name": "a" }, { "op": "as", "context": "{{Modules.ConsoleMessage}}" }, { "op": "evaluate" }] }
+                """))),
+            StringComparison.Ordinal);
 
     /// <summary>S-INIT-1: nothing can supply contexts at startup yet. rede-lang rejects these programs too.</summary>
     [Fact]

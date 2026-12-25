@@ -131,12 +131,13 @@ internal sealed class BytecodeValidator
             return;
         }
 
-        ValidateBody(where, operation.Body);
+        ValidateBody(where, operation);
     }
 
     /// <summary>Follows the operand stack by type. Stops at the first problem that leaves the stack unknown.</summary>
-    private void ValidateBody(string where, IReadOnlyList<BytecodeInstruction> body)
+    private void ValidateBody(string where, BytecodeOperation operation)
     {
+        var body = operation.Body;
         var stack = new Stack<string>();
         for (var index = 0; index < body.Count; index++)
         {
@@ -151,6 +152,17 @@ internal sealed class BytecodeValidator
 
                     ValidateValue(value, value.Type, at);
                     stack.Push(value.Type);
+                    break;
+
+                case InputInstruction { Name: var name }:
+                    var parameter = operation.Parameters.FirstOrDefault(parameter => parameter.Name == name);
+                    if (parameter is null)
+                    {
+                        _problems.Add($"{at}: 'input' names '{name}', which is not a parameter of the operation.");
+                        return;
+                    }
+
+                    stack.Push(parameter.Type);
                     break;
 
                 case AsInstruction { Context: var context }:

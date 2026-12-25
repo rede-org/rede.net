@@ -63,7 +63,7 @@ public sealed class Interpreter
         {
             foreach (var operation in _program.Module.Operations.Where(operation => operation.IsWhenInitialized))
             {
-                Perform(operation, OperationCause.Initialization, new([]));
+                Perform(operation, OperationCause.Initialization, []);
             }
         }
         catch (RedeRuntimeException exception)
@@ -75,22 +75,23 @@ public sealed class Interpreter
         Trace(new ProgramFinished());
     }
 
-    private void Perform(BytecodeOperation operation, OperationCause cause, DataObject arguments)
+    /// <summary>Has an operation occur. Its inputs are the instances for its parameters, in the parameters' order.</summary>
+    private void Perform(BytecodeOperation operation, OperationCause cause, IReadOnlyList<ContextInstance> inputs)
     {
         Trace(new OperationStarted(operation.Id, cause, operation.IsExternal));
         if (operation.IsExternal)
         {
-            CallBinding(operation, arguments);
+            CallBinding(operation, inputs);
         }
         else
         {
-            RunBody(operation);
+            RunBody(operation, inputs);
         }
 
         Trace(new OperationFinished(operation.Id, operation.IsExternal));
     }
 
-    private void RunBody(BytecodeOperation operation)
+    private void RunBody(BytecodeOperation operation, IReadOnlyList<ContextInstance> inputs)
     {
         // Holds DataValues and ContextInstances. Validation has checked that each instruction finds what it needs.
         var stack = new Stack<object>();
@@ -100,6 +101,10 @@ public sealed class Interpreter
             {
                 case PushInstruction push:
                     stack.Push(InstanceFactory.CreateConstant(push.Value));
+                    break;
+                case InputInstruction input:
+                    // The instance itself, never a copy (S-INPUT-1).
+                    stack.Push(inputs[operation.Parameters.TakeWhile(parameter => parameter.Name != input.Name).Count()]);
                     break;
                 case AsInstruction @as:
                     stack.Push(_instances.CreateContext(@as.Context, (DataValue)stack.Pop()));
@@ -141,7 +146,7 @@ public sealed class Interpreter
         Trace(new EvaluationStarted(instances));
         foreach (var operation in _qualifying[GroupKey(instances.Select(instance => instance.Context))])
         {
-            Perform(operation, OperationCause.Evaluation, Arguments(operation, instances));
+            Perform(operation, OperationCause.Evaluation, Inputs(operation, instances));
         }
 
         Trace(new EvaluationFinished(instances));
@@ -152,22 +157,22 @@ public sealed class Interpreter
     private static string GroupKey(IEnumerable<string> contexts) => string.Join('\n', contexts.Order(StringComparer.Ordinal));
 
     /// <summary>Gives each parameter the first instance of its type that no earlier parameter was given (S-EVAL-2).</summary>
-    private static DataObject Arguments(BytecodeOperation operation, IReadOnlyList<ContextInstance> instances)
+    private static List<ContextInstance> Inputs(BytecodeOperation operation, IReadOnlyList<ContextInstance> instances)
     {
         var unused = instances.ToList();
-        var arguments = new List<KeyValuePair<string, DataValue>>();
+        var inputs = new List<ContextInstance>();
         foreach (var parameter in operation.Parameters)
         {
             var index = unused.FindIndex(instance => instance.Context == parameter.Type);
-            arguments.Add(new(parameter.Name, unused[index].Value));
+            inputs.Add(unused[index]);
             unused.RemoveAt(index);
         }
 
-        return new(arguments);
+        return inputs;
     }
 
-    /// <summary>Has the operation's binding perform it, and waits (S-CAP-1).</summary>
-    private void CallBinding(BytecodeOperation operation, DataObject arguments)
+    /// <summary>Has the operation's binding perform it with the inputs' data, and waits (S-CAP-1).</summary>
+    private void CallBinding(BytecodeOperation operation, IReadOnlyList<ContextInstance> inputs)
     {
         var location = _evaluations.Count > 0 ? _evaluations[^1].Location : _program.LocationOf(operation.Id);
         if (!_bindings.TryGet(operation.Id, out var binding, out var bindingId))
@@ -176,7 +181,9 @@ public sealed class Interpreter
                 $"No binding performs the external operation '{operation.Id}' of capability {BindingSet.Describe(operation, _program)}.", location);
         }
 
-        var call = new BindingCall(operation.Id, arguments);
+        var call = new BindingCall(
+            operation.Id,
+            new([.. operation.Parameters.Zip(inputs, (parameter, input) => KeyValuePair.Create<string, DataValue>(parameter.Name, input.Value))]));
         Trace(new BindingCalled(bindingId, call));
         try
         {

@@ -10,7 +10,7 @@
 <main>
 <header>
   <h1>N003 · Startup and Evaluation</h1>
-  <p><span class="chip good">implemented</span> &nbsp;Carries out S-INIT-1, S-EVAL-1, S-ORD-1, S-CONC-1, S-TERM-1 and S-ERR-1</p>
+  <p><span class="chip good">implemented</span> &nbsp;Carries out S-INIT-1, S-EVAL-1, S-INPUT-1, S-ORD-1, S-CONC-1, S-TERM-1 and S-ERR-1</p>
   <p class="small"><a href="FeatureMap.html">Back to the feature map</a></p>
 </header>
 
@@ -55,6 +55,37 @@
   <p>A program can also evaluate several contexts at once, for operations that require more than one. <a href="N009_EvaluatingSeveralContexts.html">Evaluating Several Contexts Together</a> describes that. Everything else on this page applies to it too.</p>
   <p>Operations that a capability declares are selected in the same way as the program's own. If nothing qualifies, nothing happens, and that isn't an error.</p>
 
+  <h3 id="inputs">Evaluating the contexts an operation was given</h3>
+  <p>A body can evaluate its operation's input contexts, by the names of the parameters. In this program, two messages are evaluated together, and <code>Say Together</code> evaluates each of them alone:</p>
+  <pre><code>Hello :: operation when initialized?
+    evaluate &lt;"Hello World, from Rede!" as Console Message,
+        "Success!" as Console Message&gt;.
+
+Say Together :: Console Message with Console Message :
+    operation &lt;a, b&gt;?
+        evaluate a,
+        evaluate b.</code></pre>
+  <figure>
+    <svg viewBox="0 0 820 196" role="img" aria-label="Hello evaluates two messages together. Say Together is given them as a and b. It evaluates a, which is written, and then evaluates b, which is written. Each input is the same instance that Hello created.">
+      <defs><marker id="head4" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path class="headfill" d="M0 0 L8 4 L0 8 z" /></marker></defs>
+      <text class="sub" x="10" y="18">Evaluated together by Hello</text><text class="sub" x="335" y="18">Say Together's inputs</text><text class="sub" x="590" y="18">Evaluated alone, in turn</text>
+      <rect class="eval" x="10" y="30" width="240" height="56" rx="8" /><text class="mid" x="130" y="54">“Hello World, from Rede!”</text><text class="sub mid" x="130" y="73">a Console Message</text>
+      <rect class="eval" x="10" y="116" width="240" height="56" rx="8" /><text class="mid" x="130" y="140">“Success!”</text><text class="sub mid" x="130" y="159">a Console Message</text>
+      <rect class="op" x="335" y="30" width="160" height="56" rx="8" /><text class="mid" x="415" y="54" font-weight="600">a</text><text class="sub mid" x="415" y="73">the same instance</text>
+      <rect class="op" x="335" y="116" width="160" height="56" rx="8" /><text class="mid" x="415" y="140" font-weight="600">b</text><text class="sub mid" x="415" y="159">the same instance</text>
+      <rect class="ext" x="590" y="30" width="220" height="56" rx="8" /><text class="mid" x="700" y="63">Write Console Message</text>
+      <rect class="ext" x="590" y="116" width="220" height="56" rx="8" /><text class="mid" x="700" y="149">Write Console Message</text>
+      <path class="arrow" d="M250 58 H333" style="marker-end: url(#head4)" /><path class="arrow" d="M250 144 H333" style="marker-end: url(#head4)" />
+      <path class="arrow" d="M495 58 H588" style="marker-end: url(#head4)" /><path class="arrow" d="M495 144 H588" style="marker-end: url(#head4)" />
+    </svg>
+    <figcaption>The console shows “Hello World, from Rede!” and then “Success!”. Writing the first has finished before <code>b</code> is evaluated.</figcaption>
+  </figure>
+  <ul>
+    <li><b>An input is the context that was evaluated,</b> never a copy or a new one. That can't be seen in a program yet, and will matter once contexts can change.</li>
+    <li><b>It can be used any number of times,</b> or not at all, until the operation has finished. In <code>evaluate &lt;a, a&gt;</code>, the one instance counts as two contexts.</li>
+    <li><b>The usual rules apply.</b> An operation that requires one context and evaluates it therefore causes itself, until the nesting limit stops the run.</li>
+  </ul>
+
   <h3>In what order</h3>
   <p>When several operations occur for the same reason, they occur in the order the bytecode lists them. The compiler therefore chooses the order, and it is the same on every run. Rede.Compiler <a href="https://github.com/rede-org/rede-compiler/blob/main/.dev/Reference/Bytecode.md#order-of-operations">sorts operations by a hash of their IDs</a>. A program must not rely on the order, since renaming an operation or using another version of the compiler can change it.</p>
 
@@ -94,6 +125,7 @@
     <tr><th>Rule</th><th>What the runtime does</th></tr>
     <tr><td class="id">S-INIT-1</td><td>Performs every <code>when initialized</code> operation once, at startup. Refuses a program in which such an operation has parameters.</td></tr>
     <tr><td class="id">S-EVAL-1</td><td>Performs every qualifying operation once, and waits for all of them.</td></tr>
+    <tr><td class="id">S-INPUT-1</td><td>Gives a body the instances its operation was given, by parameter name.</td></tr>
     <tr><td class="id">S-ORD-1</td><td>Performs operations in the module's order. Provisional: ignores <code>before</code> and <code>after</code>, with a warning at load.</td></tr>
     <tr><td class="id">S-CONC-1</td><td>Performs one operation at a time, and waits for asynchronous bindings.</td></tr>
     <tr><td class="id">S-TERM-1</td><td>Limits how deep evaluations nest. The limit is Rede.Net's own, and programs must not rely on it.</td></tr>
@@ -109,7 +141,7 @@
   <p>What can qualify depends only on the declarations, so the interpreter works it out once, when it is created. It keeps a lookup from the contexts that are evaluated, by symbol ID, to the operations that qualify, in module order. An evaluation is then a single lookup.</p>
 
   <h3>Running a body</h3>
-  <p>A body is a list of instructions that work on a stack. The stack starts and ends empty, and each time an operation occurs it gets a stack of its own. There are four instructions so far: <code>push</code>, <code>as</code>, <code>evaluate</code>, and <code>evaluateTogether</code> for several contexts. This is the body of <code>Output Hello World</code>:</p>
+  <p>A body is a list of instructions that work on a stack. The stack starts and ends empty, and each time an operation occurs it gets a stack of its own. There are five instructions so far: <code>push</code> for a constant, <code>input</code> for one of the operation's inputs, <code>as</code>, <code>evaluate</code>, and <code>evaluateTogether</code> for several contexts. This is the body of <code>Output Hello World</code>:</p>
   <figure>
     <svg viewBox="0 0 820 128" role="img" aria-label="The stack during hello world: push adds the string, as replaces it with a Console Message instance, evaluate removes the instance.">
       <defs><marker id="head3" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path class="headfill" d="M0 0 L8 4 L0 8 z" /></marker></defs>
@@ -124,6 +156,9 @@
     </svg>
     <figcaption>The instance is taken off the stack, and then the operations it qualifies are performed before the next instruction.</figcaption>
   </figure>
+
+  <h3>Keeping the inputs</h3>
+  <p>When an operation occurs, the interpreter hands it the <code>ContextInstance</code> for each parameter, and keeps them until the operation has finished. <code>input</code> puts that object itself on the stack. A binding gets only the data of the instances, by parameter name, so <a href="N004_CapabilityBindings.html#contract">the binding contract</a> has no notion of an instance.</p>
 
   <h3>Nesting and waiting</h3>
   <p>Performing an operation and evaluating a context are methods that call each other, so waiting comes from ordinary C# calls: <code>Evaluate</code> returns only when everything it caused has returned. Everything runs on the thread that called <code>Run</code>. A binding can be asynchronous, and the interpreter blocks until its task completes.</p>
@@ -155,6 +190,12 @@
     <tr><td>Nothing qualifying isn't an error</td><td><code>An_evaluation_that_nothing_qualifies_for_does_nothing</code></td></tr>
     <tr><td>Operations with no parameters or several aren't selected</td><td><code>Operations_needing_more_than_the_evaluated_context_do_not_occur</code></td></tr>
     <tr><td>Evaluations are waited for, as in the example above</td><td><code>Evaluations_cascade_and_are_waited_for</code></td></tr>
+    <tr><td>The program with <code>Say Together</code> above, compiled by Rede.Compiler, gives the expected trace</td><td><code>Input_contexts_give_the_expected_trace</code></td></tr>
+    <tr><td>An input is the same instance every time, and evaluating it twice causes everything twice</td><td><code>An_input_is_the_same_instance_every_time</code></td></tr>
+    <tr><td><code>evaluate &lt;b, a&gt;</code> gives <code>b</code> to the first parameter</td><td><code>Inputs_evaluated_together_go_to_parameters_in_the_order_written</code></td></tr>
+    <tr><td><code>evaluate &lt;a, a&gt;</code> fills two parameters with one instance</td><td><code>One_input_evaluated_with_itself_fills_two_parameters</code></td></tr>
+    <tr><td>An operation that evaluates its only input stops at the limit, and is named</td><td><code>An_operation_that_evaluates_its_only_input_stops_at_the_limit</code></td></tr>
+    <tr><td>An input that isn't a parameter is refused</td><td><code>Invalid_modules_are_refused</code>, in <code>LoadingTests</code></td></tr>
     <tr><td>Asynchronous bindings are waited for</td><td><code>An_asynchronous_binding_is_waited_for</code></td></tr>
     <tr><td>Ordering is accepted with a warning</td><td><code>Ordering_is_accepted_with_a_warning</code>, in <code>LoadingTests</code></td></tr>
     <tr><td>A missing binding fails only when it is needed</td><td><code>An_external_operation_without_a_binding_fails_when_it_occurs</code>, <code>An_external_operation_without_a_binding_is_no_error_when_it_does_not_occur</code></td></tr>
