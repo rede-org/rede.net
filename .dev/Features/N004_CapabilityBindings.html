@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>N004: Capability Bindings</title>
+<link rel="stylesheet" href="features.css" />
+</head>
+<body>
+<main>
+<header>
+  <h1>N004 · Capability Bindings</h1>
+  <p><span class="chip good">implemented</span> &nbsp;Carries out S-CAP-1 and part of S-ERR-1, and hosts version 0 of the binding contract</p>
+  <p class="small"><a href="FeatureMap.html">Back to the feature map</a></p>
+</header>
+
+<section id="purpose">
+  <h2>Purpose</h2>
+  <p>A Rede program can't touch the outside world by itself. It declares that it uses a capability, such as the console, and the capability declares <i>external</i> operations: when they occur and what they receive, but not what they do. A binding is the C# code that does it on .NET.</p>
+  <p>This feature finds the code for each external operation, makes sure that it fits, and calls it. If you want to write a binding, <a href="#contract">the binding contract</a> below has everything it has to follow. The rest of the page describes the runtime's side.</p>
+</section>
+
+<section id="behaviour">
+  <h2>Behaviour</h2>
+  <h3>The caller chooses the bindings</h3>
+  <p>A run uses exactly the bindings it is given, each as a folder. The runtime never searches for others, not even among those that are installed. If a project says which binding it uses, that is the one that runs.</p>
+
+  <h3>Bindings are checked before any of their code is loaded</h3>
+  <figure>
+    <svg viewBox="0 0 820 196" role="img" aria-label="Loading bindings: read every manifest, check that each fits the runtime, check that each fits the program, then create the ones the program needs. The first three steps involve no binding code. A problem in any step refuses the run.">
+      <defs><marker id="head" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path class="headfill" d="M0 0 L8 4 L0 8 z" /></marker></defs>
+      <rect class="box" x="10" y="38" width="165" height="56" rx="8" /><text class="mid" x="92" y="62">Read every binding's</text><text class="mid" x="92" y="80">manifest</text>
+      <rect class="op" x="210" y="38" width="175" height="56" rx="8" /><text class="mid" x="297" y="62">Does it fit this</text><text class="mid" x="297" y="80">runtime?</text>
+      <rect class="op" x="420" y="38" width="175" height="56" rx="8" /><text class="mid" x="507" y="62">Does it fit the program</text><text class="mid" x="507" y="80">and the other bindings?</text>
+      <rect class="ext" x="640" y="38" width="170" height="56" rx="8" /><text class="mid" x="725" y="62">Create the ones the</text><text class="mid" x="725" y="80">program needs</text>
+      <path class="arrow" d="M175 66 H208" /><path class="arrow" d="M385 66 H418" /><path class="arrow" d="M595 66 H638" />
+      <text class="sub" x="10" y="20">no binding code involved</text><text class="sub" x="640" y="20">binding code is loaded</text>
+      <path d="M617 6 V108" stroke="var(--muted)" stroke-dasharray="3 4" />
+      <path class="arrow dashed" d="M92 94 V142" /><path class="arrow dashed" d="M297 94 V142" /><path class="arrow dashed" d="M507 94 V142" /><path class="arrow dashed" d="M725 94 V142" />
+      <rect class="eval" x="10" y="144" width="800" height="42" rx="8" /><text class="mid" x="410" y="170">Refused: the program doesn't start</text>
+    </svg>
+    <figcaption>Every binding has to pass every check before the code of any binding is loaded.</figcaption>
+  </figure>
+  <p>A binding describes itself in a manifest, <code>rede.binding.json</code>. From that alone, the runtime decides whether the binding fits:</p>
+  <ul>
+    <li><b>This runtime.</b> The manifest is of a known version, and names this runtime, a contract version it hosts, and in-process hosting.</li>
+    <li><b>The program.</b> The version of the capability that the program uses is in the binding's range.</li>
+    <li><b>The other bindings.</b> No two bindings perform the same operation, so it is never unclear which one is meant.</li>
+  </ul>
+  <p>One binding that doesn't fit stops the whole run before the program starts.</p>
+
+  <h3>Too many or too few</h3>
+  <p>Two situations give a warning and let the program run. A binding for a capability that the program doesn't use is left out, and its code isn't loaded. An external operation that no binding performs is reported in advance, but it is an error only if the operation actually occurs.</p>
+
+  <h3>When an external operation occurs</h3>
+  <p>The binding receives the operation's name and, for each parameter, the data of the context that fills it. For hello world:</p>
+  <pre><code>{ "operation": "rede.console:Write Console Message",
+  "arguments": { "message": { "itself": "Hello World!" } } }</code></pre>
+  <p>The binding does its work and says that it is done, or fails with a message. The program waits in the meantime, and calls never overlap. A binding returns nothing and can't evaluate contexts, so the only effect it has on the program is to let it continue or to stop it.</p>
+</section>
+
+<section id="rules">
+  <h2>Language rules</h2>
+  <div class="scroll"><table>
+    <tr><th>Rule</th><th>What the runtime does</th><th>Notes</th></tr>
+    <tr><td class="id">S-CAP-1</td><td>Selects external operations like any other, and has a binding perform them with the evaluated context's values.</td><td>A binding can't affect the program's state, as the rule says until console input is designed.</td></tr>
+    <tr><td class="id">S-ERR-1</td><td>Warns at load about external operations that have no binding. A run stops when one occurs, or when a binding fails.</td><td>Described in <a href="N003_StartupAndEvaluation.html">Startup and Evaluation</a>.</td></tr>
+  </table></div>
+</section>
+
+<section id="contract">
+  <h2>The binding contract, version 0</h2>
+  <p>The contract has the same shape in any language, so that a binding can later run in another process or on another stack. Only C# bindings inside the runtime's process are hosted so far.</p>
+
+  <h3>The call</h3>
+  <p>A binding is given the symbol ID of the operation and each parameter's context as plain data, as in the example above. A <code>String</code> is a string. A <code>Num</code> is an integer of any size. A record is a nested object. A context's primary value is named <code>itself</code>.</p>
+  <p>The binding answers by completing, or by failing with a message. There are no return values.</p>
+
+  <h3>The manifest</h3>
+  <p>A binding is a folder with a <code>rede.binding.json</code>. This is the console binding's:</p>
+  <pre><code>{
+  "schemaVersion": 1,
+  "id": "rede.net.console",
+  "version": "0.1.0",
+  "contractVersion": 0,
+  "runtime": { "id": "rede.net", "versions": "0.1.*" },
+  "capability": { "id": "rede.console", "versions": "0.1.*" },
+  "operations": ["rede.console:Write Console Message"],
+  "hosting": "in-process",
+  "entry": "Rede.Net.Bindings.Console.dll"
+}</code></pre>
+  <p>All of these are required. <code>//</code> comments, trailing commas and unknown properties are allowed. <code>versions</code> is an exact version, <code>0.1.*</code>, <code>0.*</code> or <code>*</code>, and build metadata after a <code>+</code> is ignored. Every operation has to belong to the capability that the manifest names.</p>
+
+  <h3>The code</h3>
+  <p><code>entry</code> is an assembly in the binding's folder, with exactly one public class that implements <code>ICapabilityBinding</code> and has a public constructor without parameters.</p>
+  <pre><code>public sealed class MyBinding : ICapabilityBinding
+{
+    public Task PerformAsync(BindingCall request)
+    {
+        var text = request.Arguments.GetObject("message").GetText("itself");
+        // Do it. Throw to fail: the message is shown with the place in the Rede source.
+        return Task.CompletedTask;
+    }
+}</code></pre>
+  <p>The assembly references <code>Rede.Net.Bindings</code> and doesn't ship it, because the runtime provides it. Any other assembly in the folder is the binding's own, and is kept apart from those of other bindings and of the runtime.</p>
+</section>
+
+<section id="how">
+  <h2>How it works</h2>
+  <h3>From folder to binding</h3>
+  <p><code>BindingPackage.FromFolder</code> reads a folder's manifest and returns it together with a function that creates the binding. Nothing calls that function until the checks have passed, which is how the code stays unloaded until then.</p>
+  <p><code>BindingSet.Create</code> does the checking. It takes the program and all packages, goes through every manifest, and only then creates the bindings that are needed. The result maps each external operation's symbol ID to the binding that performs it. A run uses that map for each call.</p>
+  <p>Creating a binding means loading its entry assembly, finding the one public class that implements <code>ICapabilityBinding</code>, and constructing it. The entry has to be inside the binding's own folder. Someone else's code can fail in any way at this point, so whatever goes wrong is reported as a binding that can't be loaded, with the original message.</p>
+
+  <h3>Keeping bindings apart</h3>
+  <p>Each binding is loaded in an <code>AssemblyLoadContext</code> of its own, which is .NET's way of keeping sets of assemblies separate. Two bindings can bring different versions of the same library without affecting each other or the runtime.</p>
+  <figure>
+    <svg viewBox="0 0 820 222" role="img" aria-label="The runtime and two bindings each have their own assemblies. Both bindings use the runtime's copy of the contract assembly, Rede.Net.Bindings.">
+      <rect class="box" x="10" y="10" width="800" height="92" rx="10" /><text x="26" y="32" font-weight="600">The runtime's assemblies</text>
+      <rect class="op" x="26" y="44" width="200" height="44" rx="6" /><text class="mid" x="126" y="71">Rede.Net.Runtime</text>
+      <rect class="eval" x="310" y="44" width="200" height="44" rx="6" /><text class="mid" x="410" y="71">Rede.Net.Bindings</text>
+      <text class="sub" x="526" y="71">the contract, which everyone shares</text>
+      <path class="arrow" d="M226 66 H308" />
+      <rect class="box" x="10" y="146" width="385" height="66" rx="10" /><text x="26" y="168" font-weight="600">Binding A</text>
+      <rect class="ext" x="110" y="158" width="130" height="42" rx="6" /><text class="mid" x="175" y="184">its assembly</text>
+      <rect class="ext" x="252" y="158" width="130" height="42" rx="6" /><text class="mid" x="317" y="184">a library, v1</text>
+      <rect class="box" x="425" y="146" width="385" height="66" rx="10" /><text x="441" y="168" font-weight="600">Binding B</text>
+      <rect class="ext" x="525" y="158" width="130" height="42" rx="6" /><text class="mid" x="590" y="184">its assembly</text>
+      <rect class="ext" x="667" y="158" width="130" height="42" rx="6" /><text class="mid" x="732" y="184">a library, v2</text>
+      <path class="arrow" d="M175 158 V124 H380 V90" /><path class="arrow" d="M590 158 V124 H440 V90" />
+    </svg>
+    <figcaption>Arrows point to the assembly that is used. Only the contract crosses the boundary.</figcaption>
+  </figure>
+  <p>The contract assembly is the exception. Every binding gets the runtime's copy, even if it ships one, because two copies of <code>ICapabilityBinding</code> would be two different interfaces to .NET. That assembly's version follows the contract and not the release, so a binding doesn't have to be rebuilt for each release of the runtime.</p>
+
+  <h3>Matching versions</h3>
+  <p><code>VersionRange</code> compares a version with a manifest's range as text. Reder and Rede.Language follow the same rules, so all of them agree on whether a binding fits.</p>
+
+  <h3>Where the code is</h3>
+  <div class="scroll"><table>
+    <tr><th>Type</th><th>Its part</th><th>File, under <code>src/</code></th></tr>
+    <tr><td><code>ICapabilityBinding</code>, <code>BindingCall</code></td><td>The contract in C#: what a binding implements and receives</td><td class="id"><code>Rede.Net.Bindings/ICapabilityBinding.cs</code></td></tr>
+    <tr><td><code>BindingManifest</code></td><td>What a binding declares, and reading it</td><td class="id"><code>Rede.Net.Runtime/Bindings/BindingManifest.cs</code></td></tr>
+    <tr><td><code>BindingPackage</code></td><td>Loading and creating a binding from its folder</td><td class="id"><code>Rede.Net.Runtime/Bindings/BindingPackage.cs</code></td></tr>
+    <tr><td><code>BindingSet</code></td><td>Every check, the warnings, and finding a binding by operation</td><td class="id"><code>Rede.Net.Runtime/Bindings/BindingSet.cs</code></td></tr>
+    <tr><td><code>VersionRange</code></td><td>Whether a version is in a range</td><td class="id"><code>Rede.Net.Runtime/Bindings/VersionRange.cs</code></td></tr>
+    <tr><td><code>BindingLoadException</code></td><td>A binding that was refused, with the reason</td><td class="id"><code>Rede.Net.Runtime/Bindings/BindingLoadException.cs</code></td></tr>
+  </table></div>
+  <p><a href="N003_StartupAndEvaluation.html">Startup and Evaluation</a> decides when an external operation occurs and makes the call. <a href="N002_ContextsRecordsAndValues.html">Contexts, Records and Values</a> describes the values that are passed. <a href="N005_ConsoleBinding.html">Console Binding</a> is the first binding.</p>
+</section>
+
+<section id="verification">
+  <h2>Verification</h2>
+  <p>The tests are in <code>BindingTests</code>, except where noted.</p>
+  <div class="scroll"><table>
+    <tr><th>Behaviour</th><th>Test</th></tr>
+    <tr><td>A binding that fits is accepted without warnings</td><td><code>A_binding_for_the_programs_capability_is_accepted_without_warnings</code></td></tr>
+    <tr><td>A binding that doesn't fit is refused before it is created</td><td><code>An_unsuitable_binding_is_refused_before_it_is_created</code></td></tr>
+    <tr><td>Two bindings can't perform one operation</td><td><code>Two_bindings_for_one_operation_are_refused</code></td></tr>
+    <tr><td>A binding that isn't needed is left out with a warning, and isn't created</td><td><code>A_binding_for_a_capability_the_program_does_not_use_is_left_out_with_a_warning</code></td></tr>
+    <tr><td>A manifest may have comments, trailing commas and unknown properties</td><td><code>A_manifest_may_have_comments_trailing_commas_and_unknown_properties</code></td></tr>
+    <tr><td>A folder is refused if its manifest is unusable, or its entry is missing, outside the folder, or not an assembly</td><td><code>A_folder_without_a_usable_binding_is_refused</code></td></tr>
+    <tr><td>An entry assembly with no binding class, or with several, is refused</td><td><code>An_entry_without_exactly_one_binding_is_refused</code></td></tr>
+    <tr><td>Two bindings that bring different versions of a library each use their own</td><td><code>Bindings_use_their_own_versions_of_a_library</code></td></tr>
+    <tr><td>Version ranges</td><td><code>Version_ranges_follow_the_shared_rules</code></td></tr>
+    <tr><td>A real binding is loaded from a folder and called</td><td><code>Hello_world_prints_its_message</code>, in <code>RunnerTests</code></td></tr>
+    <tr><td>Missing, failing and asynchronous bindings during a run</td><td>See <a href="N003_StartupAndEvaluation.html">Startup and Evaluation</a></td></tr>
+  </table></div>
+</section>
+
+<section id="decisions">
+  <h2>Decisions</h2>
+  <div class="scroll"><table>
+    <tr><th>Decision</th><th>Reason</th></tr>
+    <tr><td>Use only the bindings that are given</td><td>The project's choice stays authoritative, and a run doesn't depend on what else is installed.</td></tr>
+    <tr><td>Decide from the manifest, before loading code</td><td>Code that turns out not to fit never runs, and the reason can be stated clearly.</td></tr>
+    <tr><td>Refuse a binding that doesn't fit, but only warn about one that isn't needed</td><td>The first would leave the program without something it was meant to have. The second changes nothing.</td></tr>
+    <tr><td>Keep the call's data to what JSON can express</td><td>The contract can later be used by bindings in other processes or languages.</td></tr>
+    <tr><td>Load each binding separately</td><td>Bindings are written by different people, and their libraries shouldn't have to agree.</td></tr>
+  </table></div>
+</section>
+
+<section id="limitations">
+  <h2>Limitations</h2>
+  <ul>
+    <li>Bindings run inside the runtime's process, and only C# bindings are hosted. Separate load contexts prevent version conflicts, but they don't provide security: a binding can do anything the user can.</li>
+    <li>A binding can't return a value, start an evaluation or signal an event, so a capability can't provide input yet.</li>
+    <li>A binding isn't told when the program ends, so it can't clean up at that point.</li>
+    <li>A binding can be slow or never finish. There is no time limit.</li>
+  </ul>
+</section>
+</main>
+</body>
+</html>

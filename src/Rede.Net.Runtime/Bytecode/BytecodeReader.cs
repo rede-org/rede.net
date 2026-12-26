@@ -1,0 +1,102 @@
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace Rede.Net.Runtime.Bytecode;
+
+[JsonSerializable(typeof(BytecodeModule))]
+[JsonSourceGenerationOptions(
+    PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
+    AllowOutOfOrderMetadataProperties = true,
+    RespectNullableAnnotations = true)]
+internal sealed partial class BytecodeJsonContext : JsonSerializerContext;
+
+/// <summary>
+/// Decodes the version-0 (JSON) encoding of <c>.redebc</c>. Another encoding of the same model needs only another
+/// reader. Contents aren't checked here; see <see cref="BytecodeValidator"/>.
+/// </summary>
+internal static class BytecodeReader
+{
+    private const string FormatName = "redebc";
+
+    /// <exception cref="BytecodeRefusedException">The data isn't bytecode of a version this runtime runs.</exception>
+    public static BytecodeModule Read(ReadOnlyMemory<byte> utf8Json)
+    {
+        if (utf8Json.Span.StartsWith(Encoding.UTF8.Preamble))
+        {
+            utf8Json = utf8Json[Encoding.UTF8.Preamble.Length..];
+        }
+
+        try
+        {
+            using var document = JsonDocument.Parse(utf8Json);
+            CheckHeader(document.RootElement);
+            var module = document.RootElement.Deserialize(BytecodeJsonContext.Default.BytecodeModule)!;
+            CheckNoNullEntries(module);
+            return module;
+        }
+        catch (Exception exception) when (exception is JsonException or NotSupportedException)
+        {
+            throw new BytecodeRefusedException($"It isn't valid Rede bytecode: {exception.Message}");
+        }
+    }
+
+    private static void CheckHeader(JsonElement root)
+    {
+        if (root.ValueKind != JsonValueKind.Object
+            || !root.TryGetProperty("format", out var format)
+            || format.ValueKind != JsonValueKind.String
+            || format.GetString() != FormatName)
+        {
+            throw new BytecodeRefusedException($"It isn't Rede bytecode: \"format\" is not \"{FormatName}\".");
+        }
+
+        if (!root.TryGetProperty("bytecodeVersion", out var version))
+        {
+            throw new BytecodeRefusedException("It has no \"bytecodeVersion\".");
+        }
+
+        if (version.ValueKind != JsonValueKind.Number
+            || !version.TryGetInt32(out var number)
+            || !RuntimeInfo.BytecodeVersions.Contains(number))
+        {
+            throw new BytecodeRefusedException(
+                $"Its bytecode version is {version.GetRawText()}, but this runtime runs version {string.Join(", ", RuntimeInfo.BytecodeVersions)}.");
+        }
+    }
+
+    /// <summary>The serializer rejects null properties, but lets null through as an entry of a list.</summary>
+    private static void CheckNoNullEntries(BytecodeModule module)
+    {
+        Check(module.Capabilities, "capabilities");
+        Check(module.Types, "types");
+        foreach (var type in module.Types)
+        {
+            Check(type.Fields, "fields");
+        }
+
+        Check(module.Operations, "operations");
+        foreach (var operation in module.Operations)
+        {
+            Check(operation.Parameters, "parameters");
+            Check(operation.Qualifications, "qualifications");
+            Check(operation.Ordering, "ordering");
+            Check(operation.Body, "body");
+        }
+
+        if (module.Debug is { } debug)
+        {
+            Check(debug.Documents, "documents");
+            Check(debug.Symbols, "symbols");
+        }
+
+        static void Check<T>(IReadOnlyList<T> entries, string name)
+            where T : class
+        {
+            if (entries.Any(entry => entry is null))
+            {
+                throw new BytecodeRefusedException($"It isn't valid Rede bytecode: \"{name}\" has a null entry.");
+            }
+        }
+    }
+}

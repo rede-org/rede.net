@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Rede.Net.Bindings/Rede.Net.Bindings.csproj" />
+    <Project Path="src/Rede.Net.Runtime/Rede.Net.Runtime.csproj" />
+    <Project Path="src/Rede.Net.Bindings.Console/Rede.Net.Bindings.Console.csproj" />
+    <Project Path="src/Rede.Net.Cli/Rede.Net.Cli.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Rede.Net.Tests/Rede.Net.Tests.csproj" />
+  </Folder>
+</Solution>

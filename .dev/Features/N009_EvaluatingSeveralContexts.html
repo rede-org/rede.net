@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>N009: Evaluating Several Contexts Together</title>
+<link rel="stylesheet" href="features.css" />
+</head>
+<body>
+<main>
+<header>
+  <h1>N009 · Evaluating Several Contexts Together</h1>
+  <p><span class="chip good">implemented</span> &nbsp;Carries out S-EVAL-2</p>
+  <p class="small"><a href="FeatureMap.html">Back to the feature map</a></p>
+</header>
+
+<section id="purpose">
+  <h2>Purpose</h2>
+  <p>An operation can require more than one context. Evaluating a single context never makes it occur, because that supplies only one. With <code>evaluate &lt;a, b&gt;</code>, a program evaluates several contexts at once, and the operations that require exactly those contexts occur.</p>
+  <p>This extends <a href="N003_StartupAndEvaluation.html">Startup and Evaluation</a>. Rede.Language calls the feature <a href="https://github.com/rede-org/rede-language/blob/main/.dev/Features/L007_SeveralContexts.html">L007</a>.</p>
+</section>
+
+<section id="behaviour">
+  <h2>Behaviour</h2>
+  <pre><code>Greet Visitor :: greets a Visitor with a Console Message : operation &lt;visitor, greeting&gt;?
+    evaluate "Greeted a visitor." as Console Message.
+
+Start :: operation when initialized?
+    evaluate &lt;"Welcome!" as Console Message, "Ada" as Visitor&gt;.</code></pre>
+  <p>This prints “Greeted a visitor.” The console doesn't show “Welcome!”, because <code>Write Console Message</code> requires a message alone.</p>
+  <p>An operation qualifies when it requires the same types of context as were evaluated, and as many of each. It must also have no qualifications, as for a single context.</p>
+  <figure>
+    <svg viewBox="0 0 820 190" role="img" aria-label="A Console Message and a Visitor are evaluated together. Greet Visitor requires both and occurs. Write Console Message requires only one of them and does not occur.">
+      <defs><marker id="head" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path class="headfill" d="M0 0 L8 4 L0 8 z" /></marker></defs>
+      <text class="sub" x="10" y="18">Evaluated together</text><text class="sub" x="470" y="18">Operations</text>
+      <rect class="eval" x="10" y="30" width="270" height="56" rx="8" /><text class="mid" x="145" y="54">“Welcome!”</text><text class="sub mid" x="145" y="73">a Console Message</text>
+      <rect class="eval" x="10" y="112" width="270" height="56" rx="8" /><text class="mid" x="145" y="136">“Ada”</text><text class="sub mid" x="145" y="155">a Visitor</text>
+      <rect class="op" x="470" y="30" width="340" height="56" rx="8" /><text class="mid" x="640" y="54" font-weight="600">Greet Visitor</text><text class="sub mid" x="640" y="73">requires both, so it occurs</text>
+      <rect class="box dashed" x="470" y="112" width="340" height="56" rx="8" /><text class="mid" x="640" y="136">Write Console Message</text><text class="sub mid" x="640" y="155">requires only one of them, so it doesn't</text>
+      <path class="arrow" d="M280 52 H468" /><path class="arrow" d="M280 140 H374 V68 H468" />
+    </svg>
+    <figcaption>The match is exact. An operation that would leave one of the contexts unused doesn't occur.</figcaption>
+  </figure>
+  <ul>
+    <li><b>The order in the brackets doesn't affect what qualifies.</b> Each context goes to the parameter of its type. Contexts of the same type go to that type's parameters in the order written. An operation can also evaluate <a href="N003_StartupAndEvaluation.html#inputs">the contexts it was given</a> together.</li>
+    <li><b>All of the contexts are created first,</b> in the order written, before any operation occurs.</li>
+    <li><b>Everything else is as for one context:</b> waiting, order, the nesting limit, and stopping at a failure. The whole group counts as one evaluation.</li>
+    <li><b>A binding</b> receives one argument for each parameter, by name. Version 0 of the <a href="N004_CapabilityBindings.html#contract">binding contract</a> allows any number.</li>
+  </ul>
+</section>
+
+<section id="rules">
+  <h2>Language rules</h2>
+  <div class="scroll"><table>
+    <tr><th>Rule</th><th>What the runtime does</th></tr>
+    <tr><td class="id">S-EVAL-2</td><td>Performs every operation that requires exactly the evaluated contexts, once, and gives each context to the right parameter.</td></tr>
+    <tr><td class="id">S-EVAL-1</td><td>Treats one context as a group of one, so both rules share one way of selecting operations.</td></tr>
+  </table></div>
+</section>
+
+<section id="how">
+  <h2>How it works</h2>
+  <p>The bytecode creates the contexts one after another, and then evaluates them with one instruction. For the example above:</p>
+  <pre><code>push String "Welcome!"
+as rede.console:Console Message
+push String "Ada"
+as $app:Visitor
+evaluateTogether 2</code></pre>
+  <ul>
+    <li><b>Validation</b> checks that the count is at least two, and that the stack has that many values, all of them contexts.</li>
+    <li><b>Selecting.</b> The interpreter's lookup is keyed by the symbol IDs of all the contexts that an operation requires, sorted. The IDs of the evaluated contexts, sorted, give the same key exactly when the types and their numbers match. The lookup is made once, when the interpreter is created.</li>
+    <li><b>Giving out the contexts.</b> For each operation, the interpreter goes through the parameters in order, and gives each one the first unused context of its type.</li>
+    <li><b>Tracing and errors</b> name every context of the group, in the order written.</li>
+  </ul>
+
+  <h3>Where the code is</h3>
+  <div class="scroll"><table>
+    <tr><th>What</th><th>File, under <code>src/Rede.Net.Runtime/</code></th></tr>
+    <tr><td><code>EvaluateTogetherInstruction</code></td><td class="id"><code>Bytecode/BytecodeModel.cs</code></td></tr>
+    <tr><td><code>ValidateBody</code>, which checks it</td><td class="id"><code>Bytecode/BytecodeValidator.cs</code></td></tr>
+    <tr><td><code>GroupKey</code>, <code>Inputs</code> and <code>Evaluate</code></td><td class="id"><code>Execution/Interpreter.cs</code></td></tr>
+    <tr><td><code>EvaluationStarted</code>, and its line in a trace</td><td class="id"><code>Tracing/</code></td></tr>
+  </table></div>
+</section>
+
+<section id="verification">
+  <h2>Verification</h2>
+  <p>The tests are in <code>ExecutionTests</code>, except where noted.</p>
+  <div class="scroll"><table>
+    <tr><th>Behaviour</th><th>Test</th></tr>
+    <tr><td>Rede.Language's <code>several-contexts</code> example, compiled by Rede.Compiler, gives the expected trace</td><td><code>Several_contexts_give_the_expected_trace</code></td></tr>
+    <tr><td>Only operations that require the same types, and as many of each, occur, whatever the order</td><td><code>Contexts_evaluated_together_qualify_only_operations_that_require_exactly_them</code></td></tr>
+    <tr><td>Each context goes to the right parameter, and a binding receives them all</td><td><code>Contexts_evaluated_together_go_to_the_parameters_of_their_types</code></td></tr>
+    <tr><td>A group counts as one evaluation, and errors name all of it</td><td><code>Endless_evaluations_of_several_contexts_name_them_all</code></td></tr>
+    <tr><td>Wrong counts, and values that aren't contexts, are refused</td><td><code>Invalid_modules_are_refused</code>, in <code>LoadingTests</code></td></tr>
+  </table></div>
+  <p>Rede.Language doesn't specify a trace for this example. The expected one was checked by hand against S-EVAL-2.</p>
+</section>
+
+<section id="decisions">
+  <h2>Decisions</h2>
+  <div class="scroll"><table>
+    <tr><th>Decision</th><th>Reason</th></tr>
+    <tr><td>Select one context and several in the same way</td><td>The rules differ only in how many contexts there are, so there is one piece of code to get right.</td></tr>
+    <tr><td>Count a group as one evaluation toward the nesting limit</td><td>The limit is about how deep evaluations go, not how much each one evaluates.</td></tr>
+  </table></div>
+</section>
+
+<section id="limitations">
+  <h2>Limitations</h2>
+  <ul>
+    <li>A group exists only for the evaluation. The language has no way yet to name, store or pass one.</li>
+    <li>Runtimes built before this feature refuse a program that uses it, though they have the same version number. The commit that <code>rede-net version</code> shows <a href="N007_Runner.html">tells them apart</a>.</li>
+  </ul>
+</section>
+</main>
+</body>
+</html>

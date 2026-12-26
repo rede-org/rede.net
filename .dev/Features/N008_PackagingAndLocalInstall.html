@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>N008: Packaging and Local Install</title>
+<link rel="stylesheet" href="features.css" />
+</head>
+<body>
+<main>
+<header>
+  <h1>N008 · Packaging and Local Install</h1>
+  <p><span class="chip good">implemented</span> &nbsp;Puts the runtime, the console binding and the console capability where Reder looks</p>
+  <p class="small"><a href="FeatureMap.html">Back to the feature map</a></p>
+</header>
+
+<section id="purpose">
+  <h2>Purpose</h2>
+  <p>Reder doesn't contain a runtime. It looks in a known folder for runtimes, bindings and capabilities, and offers what it finds there. This feature turns what this repository builds into packages of that kind, and installs them on the machine it is built on.</p>
+  <p>It is for development. Publishing releases that others can download is a later step.</p>
+</section>
+
+<section id="behaviour">
+  <h2>Behaviour</h2>
+  <p>One command builds, checks and installs everything:</p>
+  <pre><code>./eng/install-local.ps1</code></pre>
+
+  <h3>What is installed</h3>
+  <p>There are three packages. Each is a folder named after its ID and version, with a manifest that says what it is. On Windows they go under <code>%LOCALAPPDATA%\Rede\</code>, and elsewhere under <code>~/.local/share/rede/</code>.</p>
+  <pre><code>Rede\
+  runtimes\rede.net\0.1.0\             rede.runtime.json, and the runner
+  bindings\rede.net.console\0.1.0\     rede.binding.json, and the binding's assembly
+  capabilities\rede.console\0.1.0\     rede.capability.json, and its declarations in Rede</code></pre>
+  <p>Reder needs all three to run hello world: the capability to check the program, the runtime to run it, and the binding to print. The runner is a single program that includes .NET, so nothing else has to be installed.</p>
+
+  <h3>Nothing is installed unless it works</h3>
+  <figure>
+    <svg viewBox="0 0 820 176" role="img" aria-label="The script publishes into a staging folder, writes the runtime's manifest, checks that hello world runs, and then installs each package. If any step before that fails, the script stops and nothing is installed.">
+      <defs><marker id="head" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path class="headfill" d="M0 0 L8 4 L0 8 z" /></marker></defs>
+      <rect class="box" x="10" y="20" width="170" height="56" rx="8" /><text class="mid" x="95" y="44">Build into a</text><text class="mid" x="95" y="62">staging folder</text>
+      <rect class="op" x="220" y="20" width="170" height="56" rx="8" /><text class="mid" x="305" y="44">Write the runtime's</text><text class="mid" x="305" y="62">manifest</text>
+      <rect class="op" x="430" y="20" width="170" height="56" rx="8" /><text class="mid" x="515" y="44">Run hello world from</text><text class="mid" x="515" y="62">the staged packages</text>
+      <rect class="ext" x="640" y="20" width="170" height="56" rx="8" /><text class="mid" x="725" y="53">Install each package</text>
+      <path class="arrow" d="M180 48 H218" /><path class="arrow" d="M390 48 H428" /><path class="arrow" d="M600 48 H638" />
+      <path class="arrow dashed" d="M95 76 V120" /><path class="arrow dashed" d="M305 76 V120" /><path class="arrow dashed" d="M515 76 V120" />
+      <rect class="eval" x="10" y="122" width="590" height="42" rx="8" /><text class="mid" x="305" y="148">Stop, and leave what is installed as it is</text>
+    </svg>
+    <figcaption>The packages are used the way Reder will use them before they replace anything.</figcaption>
+  </figure>
+
+  <h3>Installing again</h3>
+  <p>Installing replaces only the same version of the same package. Other versions stay beside it. If a program is still running from the version being replaced, Windows doesn't allow it, and the script says to close the program and try again.</p>
+
+  <h3>Options</h3>
+  <div class="scroll"><table>
+    <tr><th>Option</th><th>Use</th></tr>
+    <tr><td class="id"><code>-InstallRoot</code></td><td>Installs somewhere else, for example to look at the result.</td></tr>
+    <tr><td><code>-Rid</code></td><td>The platform to build for, such as <code>linux-x64</code>. On Windows it defaults to the machine's own, and elsewhere it is required.</td></tr>
+  </table></div>
+</section>
+
+<section id="rules">
+  <h2>Language rules</h2>
+  <p>None apply. The folders and manifests are agreed with Reder, as described below.</p>
+</section>
+
+<section id="how">
+  <h2>How it works</h2>
+  <h3>Manifests</h3>
+  <p>The binding's and the capability's manifests are files in this repository. The runtime's manifest is written by the script, from what the newly built runner answers to <code>version --json</code>. The versions in the manifest are therefore the ones the program really has. The manifest adds what only the build knows: the platform, and the command Reder starts.</p>
+  <pre><code>"run": {
+  "command": "rede-net.exe",
+  "arguments": ["run", "{program}", "{bindings...}"]
+}</code></pre>
+  <p>Reder fills in the path of the bytecode and the folders of the chosen bindings. It needs no knowledge of its own about <code>rede-net</code>, so another runtime can describe itself in the same way.</p>
+
+  <h3>What Reder accepts</h3>
+  <p>Reder lists what is installed by reading manifests only. It never runs anything to find out. It shows a package as damaged if:</p>
+  <ul>
+    <li>the manifest is missing, isn't valid JSON, lacks a fact, or has a <code>schemaVersion</code> other than 1;</li>
+    <li>the ID and version aren't exactly the names of the package's folders, including upper and lower case;</li>
+    <li>the command of a runtime, or a source file of a capability, is missing or outside the package's folder.</li>
+  </ul>
+  <p>Comments, trailing commas and unknown properties are allowed. Platforms are .NET runtime identifiers, such as <code>win-x64</code>. An installed version isn't supposed to change, so a build that differs gets a new version, except during development.</p>
+
+  <h3>Replacing a package</h3>
+  <p>Reder may look at the folders at any moment, and should never see half a package. The script copies the new package beside its final place, under the version's name with <code>.incoming</code> added. It then renames the old folder out of the way, renames the new one into place, and deletes the old one. Renaming a folder happens at once, or not at all.</p>
+
+  <h3>The runner as a single file</h3>
+  <p>The runner is published self-contained, which means that .NET is part of it. It can't be trimmed or compiled ahead of time, because it loads the assemblies of bindings that aren't known when it is built.</p>
+
+  <h3>Where the code is</h3>
+  <div class="scroll"><table>
+    <tr><th>What</th><th>Its part</th><th>File</th></tr>
+    <tr><td>Install script</td><td>All of the steps above</td><td class="id"><code>eng/install-local.ps1</code></td></tr>
+    <tr><td>Version</td><td>The version of everything built here</td><td class="id"><code>Directory.Build.props</code></td></tr>
+    <tr><td>Binding manifest</td><td>Installed with the console binding</td><td class="id"><code>src/Rede.Net.Bindings.Console/rede.binding.json</code></td></tr>
+    <tr><td>Capability package</td><td>Installed as it is</td><td class="id"><code>capabilities/console/</code></td></tr>
+  </table></div>
+  <p>It packages the <a href="N007_Runner.html">runner</a> and the <a href="N005_ConsoleBinding.html">console binding</a>. <a href="N004_CapabilityBindings.html">Capability Bindings</a> describes what the runtime reads in a binding's manifest.</p>
+</section>
+
+<section id="verification">
+  <h2>Verification</h2>
+  <p>The script checks its own result each time it runs. It stops if the runner doesn't start, or if hello world doesn't print exactly <code>Hello World!</code> with the staged runner and binding. Two tests cover the facts that go into the manifests:</p>
+  <div class="scroll"><table>
+    <tr><th>Behaviour</th><th>Test</th></tr>
+    <tr><td><code>version --json</code> gives the facts the runtime's manifest needs</td><td><code>Version_json_has_the_manifests_facts</code>, in <code>RunnerTests</code></td></tr>
+    <tr><td>The console binding's manifest matches its assembly and version</td><td><code>The_console_bindings_manifest_matches_its_assembly</code>, in <code>BindingTests</code></td></tr>
+  </table></div>
+  <p>No automated test covers the installation itself, or replacing an installed package.</p>
+</section>
+
+<section id="decisions">
+  <h2>Decisions</h2>
+  <div class="scroll"><table>
+    <tr><th>Decision</th><th>Reason</th></tr>
+    <tr><td>Include .NET in the runner</td><td>Reder checks only that the runtime's folder is there, so the runtime has to bring everything it needs.</td></tr>
+    <tr><td>Write the runtime's manifest from the runner's own answer</td><td>The two can't disagree.</td></tr>
+    <tr><td>Install the capability from this repository</td><td>It is a stand-in without a home of its own, and Reder doesn't offer the binding without it.</td></tr>
+    <tr><td>Rename folders into place</td><td>Reder never reads a package that is only partly copied.</td></tr>
+  </table></div>
+</section>
+
+<section id="limitations">
+  <h2>Limitations</h2>
+  <ul>
+    <li>The script runs what it has built, so it can only install for a platform that the machine can run.</li>
+    <li>While a version is being replaced, there is a brief moment between the two renames when it isn't there.</li>
+    <li>There is no uninstall. Removing a package means deleting its folder.</li>
+    <li>The binding's version is written in its manifest by hand. A test fails if it differs from the runtime's.</li>
+  </ul>
+</section>
+</main>
+</body>
+</html>

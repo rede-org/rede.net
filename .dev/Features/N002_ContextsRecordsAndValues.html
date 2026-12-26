@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>N002: Contexts, Records and Values</title>
+<link rel="stylesheet" href="features.css" />
+</head>
+<body>
+<main>
+<header>
+  <h1>N002 · Contexts, Records and Values</h1>
+  <p><span class="chip good">implemented</span> &nbsp;Carries out S-STATE-1, S-AS-1 and part of S-MODEL-1</p>
+  <p class="small"><a href="FeatureMap.html">Back to the feature map</a></p>
+</header>
+
+<section id="purpose">
+  <h2>Purpose</h2>
+  <p>This feature is the data of a running program. It defines what a value is, and how a plain value such as <code>"Hello World!"</code> becomes a context that operations can respond to.</p>
+  <p>Rede has no null and no half-finished instances. Whenever something is created, all of its data has a value from the first moment. This feature is what guarantees that.</p>
+</section>
+
+<section id="behaviour">
+  <h2>Behaviour</h2>
+  <h3>Kinds of values</h3>
+  <div class="scroll"><table>
+    <tr><th>Value</th><th>What it holds</th></tr>
+    <tr><td><code>String</code></td><td>Text.</td></tr>
+    <tr><td><code>Num</code></td><td>A whole number of any size. The language doesn't fix a range yet, so nothing is ever cut off.</td></tr>
+    <tr><td>Record</td><td>Named values that belong together, in the order they are declared. A record can hold other records.</td></tr>
+    <tr><td>Context</td><td>Named values too, but it can be evaluated. A context is never inside a record or another context.</td></tr>
+  </table></div>
+
+  <h3>Turning a value into a context</h3>
+  <p><code>as</code> creates a new instance of a context around a value. The value becomes the context's primary value, which is named <code>itself</code>. Everything else in the context gets its default.</p>
+  <p>Suppose that <code>Console Message</code> had two more pieces of data: a <code>label</code> whose stand-in is “note”, and a <code>position</code>, which is a record of two numbers. This is what <code>"Hello World!" as Console Message</code> would create:</p>
+  <figure>
+    <svg viewBox="0 0 820 226" role="img" aria-label="A string becomes the primary value of a new Console Message. Its label comes from the field's default, and its position is a new record whose x and y come from their own defaults.">
+      <defs><marker id="head" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path class="headfill" d="M0 0 L8 4 L0 8 z" /></marker></defs>
+      <rect class="box" x="10" y="42" width="150" height="40" rx="8" /><text class="mid" x="85" y="67">“Hello World!”</text>
+      <path class="arrow" d="M160 62 H268" /><text class="sub mid" x="213" y="54">as</text>
+      <rect class="eval" x="270" y="8" width="300" height="208" rx="10" /><text x="290" y="30" font-weight="600">a new Console Message</text>
+      <rect class="box" x="290" y="42" width="260" height="40" rx="6" /><text x="302" y="67">itself: “Hello World!”</text>
+      <rect class="box" x="290" y="90" width="260" height="40" rx="6" /><text x="302" y="115">label: “note”</text>
+      <rect class="box" x="290" y="138" width="260" height="66" rx="6" /><text x="302" y="160">position:</text>
+      <rect class="op" x="370" y="148" width="80" height="44" rx="6" /><text class="mid" x="410" y="175">x: 0</text>
+      <rect class="op" x="458" y="148" width="80" height="44" rx="6" /><text class="mid" x="498" y="175">y: 0</text>
+      <text class="sub" x="590" y="67">the value given</text>
+      <text class="sub" x="590" y="115">the stand-in, as its default</text>
+      <text class="sub" x="590" y="168">a new record, with each value</text><text class="sub" x="590" y="184">at its own default</text>
+    </svg>
+    <figcaption>Where each value of a new context comes from.</figcaption>
+  </figure>
+
+  <h3>Nothing is shared</h3>
+  <p>Every instance gets records of its own. Two messages created from the same declaration never hold the same <code>position</code>, and two fields of the same record type in one context don't share either. Nothing can change a record today, so a program can't tell the difference. It will matter as soon as contexts can change.</p>
+
+  <h3>Values don't change</h3>
+  <p>Once created, a value stays as it is. A context lasts until the evaluation it was created for has finished, and isn't kept anywhere afterwards. Until then, the operations it was given to <a href="N003_StartupAndEvaluation.html#inputs">can evaluate it again</a>, and that is the same instance.</p>
+</section>
+
+<section id="rules">
+  <h2>Language rules</h2>
+  <div class="scroll"><table>
+    <tr><th>Rule</th><th>What the runtime does</th><th>Notes</th></tr>
+    <tr><td class="id">S-STATE-1</td><td>Gives every value of a new instance its default, going into records as deep as they go.</td><td></td></tr>
+    <tr><td class="id">S-AS-1</td><td>Creates a new instance each time, with the given primary value.</td><td>Provisional: an instance isn't kept after its evaluation. The language leaves open how long it lives.</td></tr>
+    <tr><td class="id">S-MODEL-1</td><td>Keeps contexts and records apart: only contexts are evaluated, and only records are nested.</td><td>Contexts can't change, so no evaluation happens in response to a change.</td></tr>
+  </table></div>
+</section>
+
+<section id="how">
+  <h2>How it works</h2>
+  <p>Values are <code>DataValue</code>s: a <code>TextValue</code>, an <code>IntegerValue</code>, or a <code>DataObject</code> with named values. They live in <code>Rede.Net.Bindings</code> because they are also what a binding receives. Their shape is kept to what JSON can express, so that the same values can later be sent to a binding in another process.</p>
+  <p>A <code>ContextInstance</code> is a <code>DataObject</code> together with the symbol ID of its context. The ID is what an evaluation uses to find the operations that respond. A record needs no such type at run time. It is a <code>DataObject</code> inside another one, which leaves no way to evaluate it.</p>
+
+  <h3>Creating an instance</h3>
+  <p><code>InstanceFactory</code> goes through the fields of the type in order, and takes the first of these that applies:</p>
+  <ol>
+    <li>the value given to <code>as</code>, if the field is the primary one;</li>
+    <li>the default that the bytecode states for the field;</li>
+    <li>a new instance of the field's record type, created in the same way.</li>
+  </ol>
+  <p>The third step repeats for records within records. It always ends, because loading has refused any record that contains itself. The compiler has already worked out which default applies to each field, so the runtime doesn't need to know whether it was a stand-in or the type's own.</p>
+  <p>The language sets no limit on how deep records can be nested, so the instances in progress are kept in a list instead of in nested calls, which could overflow the stack.</p>
+
+  <h3>An instance is itself, not its values</h3>
+  <p>Values that are equal are interchangeable, but two contexts with equal values are still two contexts. <code>ContextInstance</code> is therefore a class that is equal only to itself and has no way to be copied. That keeps <a href="N003_StartupAndEvaluation.html#inputs">inputs</a> the same instance, and will matter more once contexts can change.</p>
+
+  <h3>Where the code is</h3>
+  <div class="scroll"><table>
+    <tr><th>Type</th><th>Its part</th><th>File, under <code>src/</code></th></tr>
+    <tr><td><code>DataValue</code>, <code>TextValue</code>, <code>IntegerValue</code>, <code>DataObject</code></td><td>Values, and reading them by name and type</td><td class="id"><code>Rede.Net.Bindings/DataValue.cs</code></td></tr>
+    <tr><td><code>InstanceFactory</code></td><td>Creating constants, contexts and records</td><td class="id"><code>Rede.Net.Runtime/Execution/InstanceFactory.cs</code></td></tr>
+    <tr><td><code>ContextInstance</code></td><td>A context that can be evaluated</td><td class="id"><code>Rede.Net.Runtime/Execution/InstanceFactory.cs</code></td></tr>
+  </table></div>
+  <p>It relies on <a href="N001_ProgramLoading.html">Program Loading</a> for types that are consistent. <a href="N003_StartupAndEvaluation.html">Startup and Evaluation</a> creates and evaluates the instances, and <a href="N004_CapabilityBindings.html">Capability Bindings</a> hands their values to bindings.</p>
+</section>
+
+<section id="verification">
+  <h2>Verification</h2>
+  <div class="scroll"><table>
+    <tr><th>Behaviour</th><th>Test</th></tr>
+    <tr><td><code>as</code> sets the primary value, other values get their defaults, records within records are new each time, and a 30-digit <code>Num</code> survives</td><td><code>As_gives_other_values_their_defaults_and_new_records</code>, in <code>ExecutionTests</code></td></tr>
+    <tr><td>Records can be nested 20,000 deep</td><td><code>Records_can_be_nested_very_deeply</code>, in <code>ExecutionTests</code></td></tr>
+    <tr><td>Every kind of value reaches a binding and the trace</td><td><code>Traces_show_every_kind_of_value</code>, in <code>ExecutionTests</code></td></tr>
+    <tr><td>Evaluating anything but a context, wrong defaults and wrong primary values are refused</td><td><code>Invalid_modules_are_refused</code>, in <code>LoadingTests</code></td></tr>
+    <tr><td>Records without a finite default are refused</td><td><code>Records_that_contain_themselves_are_refused</code>, in <code>LoadingTests</code></td></tr>
+  </table></div>
+</section>
+
+<section id="decisions">
+  <h2>Decisions</h2>
+  <div class="scroll"><table>
+    <tr><th>Decision</th><th>Reason</th></tr>
+    <tr><td>Integers of any size</td><td>The language hasn't fixed a range. Choosing one here would silently cut off numbers that another runtime keeps.</td></tr>
+    <tr><td>One set of value types for the interpreter and for bindings</td><td>Values reach a binding without being converted.</td></tr>
+    <tr><td>Values that can't change</td><td>A binding can't alter the program's state through the values it receives.</td></tr>
+    <tr><td>New records for each instance, though sharing them would be invisible today</td><td>S-STATE-1 asks for new instances, and shared ones would become a fault once contexts can change.</td></tr>
+  </table></div>
+</section>
+
+<section id="limitations">
+  <h2>Limitations</h2>
+  <ul>
+    <li><code>String</code> and <code>Num</code> are the only built-in types, as in language version 0.1.</li>
+    <li>A context can't be changed, kept, or found again later.</li>
+    <li>The bytecode has no instruction that reads data. An operation with a body can evaluate the contexts it was given, but can't use the values in them. Only bindings see them.</li>
+  </ul>
+</section>
+</main>
+</body>
+</html>

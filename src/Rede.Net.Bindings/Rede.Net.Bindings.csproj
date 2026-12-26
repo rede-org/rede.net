@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The runtime-binding contract in C#: all that a binding references. Its assembly version follows the contract
+    version, not the release, so a binding loads in every release of the runtime that accepts its contract version.
+  -->
+  <PropertyGroup>
+    <RootNamespace>Rede.Net.Bindings</RootNamespace>
+    <AssemblyVersion>0.0.0.0</AssemblyVersion>
+  </PropertyGroup>
+
+</Project>

@@ -1,0 +1,11 @@
+{
+  // Capability package metadata. The package's Rede declarations live in the files listed under "sources".
+  // A local stand-in for an externally provided capability (real capabilities are imported in Reder).
+  // Rename the id/version freely (they are opaque to the language); keep hello-world/rede.project.json in sync.
+  "schemaVersion": 1,
+  "id": "rede.console",
+  "version": "0.1.0",
+  "languageVersion": "0.1",
+  "description": "Console output capability used by the conformance tests.",
+  "sources": ["console.rede"]
+}

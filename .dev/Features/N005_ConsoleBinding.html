@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>N005: Console Binding</title>
+<link rel="stylesheet" href="features.css" />
+</head>
+<body>
+<main>
+<header>
+  <h1>N005 · Console Binding</h1>
+  <p><span class="chip good">implemented</span> &nbsp;Performs the operation of the stand-in <code>rede.console</code> capability</p>
+  <p class="small"><a href="FeatureMap.html">Back to the feature map</a></p>
+</header>
+
+<section id="purpose">
+  <h2>Purpose</h2>
+  <p>The console binding is how a Rede program prints text. It is the first binding, and the one that makes hello world visible. It is also the smallest complete example of a binding, for anyone who wants to write another.</p>
+  <p>The capability it serves, <code>rede.console</code>, is a stand-in from Rede.Language's conformance tests. The real console capability hasn't been designed yet, and this binding will change along with it.</p>
+</section>
+
+<section id="behaviour">
+  <h2>Behaviour</h2>
+  <p>The capability declares one context and one external operation:</p>
+  <pre><code>Console Message :: a String of text to show in the console : context.
+Write Console Message :: writes a Console Message to the console : operation &lt;message&gt;.</code></pre>
+  <p>Whenever a program evaluates a <code>Console Message</code>, the binding writes its text to standard output, followed by a line break.</p>
+  <figure>
+    <svg viewBox="0 0 820 92" role="img" aria-label="Evaluating a Console Message performs Write Console Message, which the console binding performs by writing the text and a line break to standard output.">
+      <defs><marker id="head" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path class="headfill" d="M0 0 L8 4 L0 8 z" /></marker></defs>
+      <rect class="eval" x="10" y="16" width="235" height="58" rx="8" /><text class="mid" x="127" y="41">evaluate “Hello World!”</text><text class="mid" x="127" y="59">as Console Message</text>
+      <rect class="op" x="290" y="16" width="190" height="58" rx="8" /><text class="mid" x="385" y="50">Write Console Message</text>
+      <rect class="ext" x="525" y="16" width="120" height="58" rx="8" /><text class="mid" x="585" y="41">Console</text><text class="mid" x="585" y="59">binding</text>
+      <rect class="box" x="690" y="16" width="120" height="58" rx="8" /><text class="mid" x="750" y="41">Hello World!</text><text class="sub mid" x="750" y="60">on stdout</text>
+      <path class="arrow" d="M245 45 H288" /><path class="arrow" d="M480 45 H523" /><path class="arrow" d="M645 45 H688" />
+    </svg>
+    <figcaption>From an evaluation in Rede to a line on the console.</figcaption>
+  </figure>
+  <ul>
+    <li><b>Text is written as it is.</b> It is encoded as UTF-8, so accents, other scripts and emoji come out as written. Nothing is trimmed, wrapped or coloured.</li>
+    <li><b>Every message is a line.</b> The line break is always <code>\n</code>, on every operating system. An empty message gives an empty line.</li>
+    <li><b>Lines appear at once.</b> The program continues only after the text has been handed to the operating system, so lines appear in the order the program wrote them, and earlier ones aren't lost if the program is stopped.</li>
+  </ul>
+</section>
+
+<section id="rules">
+  <h2>Language rules</h2>
+  <p>The binding carries out no rule itself. It is what S-CAP-1 calls the target's binding: the language says when <code>Write Console Message</code> occurs and what it receives, and the binding supplies what it does.</p>
+</section>
+
+<section id="how">
+  <h2>How it works</h2>
+  <p><code>ConsoleBinding</code> implements <code>ICapabilityBinding</code>. For each call it checks that the operation is the one it knows, takes the text from the argument <code>message</code> and its primary value <code>itself</code>, and writes the bytes to a stream and flushes it.</p>
+  <p>It writes to the standard output stream directly instead of using <code>Console.WriteLine</code>. That way the bytes are the same whatever the console's encoding and the system's line break are. On Windows, a console also has to be told to read UTF-8, which the <a href="N007_Runner.html">runner</a> does.</p>
+  <p>The runtime creates the binding through the constructor without parameters, which opens standard output. A second constructor takes any stream, and the tests use it.</p>
+
+  <h3>The binding's folder</h3>
+  <p>The project's build output is a complete binding folder that <code>rede-net run</code> can be given directly. It has the assembly and its manifest, <code>rede.binding.json</code>, which says that the binding is for <code>rede.net</code> 0.1.* and <code>rede.console</code> 0.1.*. The contract assembly isn't copied there, because the runtime provides it.</p>
+
+  <h3>Where the code is</h3>
+  <div class="scroll"><table>
+    <tr><th>What</th><th>Its part</th><th>File</th></tr>
+    <tr><td><code>ConsoleBinding</code></td><td>The binding</td><td class="id"><code>src/Rede.Net.Bindings.Console/ConsoleBinding.cs</code></td></tr>
+    <tr><td>Manifest</td><td>What the binding declares</td><td class="id"><code>src/Rede.Net.Bindings.Console/rede.binding.json</code></td></tr>
+    <tr><td>Capability</td><td>The stand-in's declarations in Rede</td><td class="id"><code>capabilities/console/console.rede</code></td></tr>
+  </table></div>
+  <p><a href="N004_CapabilityBindings.html">Capability Bindings</a> describes how the runtime loads and calls it, and <a href="N008_PackagingAndLocalInstall.html">Packaging and Local Install</a> how it is installed.</p>
+</section>
+
+<section id="verification">
+  <h2>Verification</h2>
+  <div class="scroll"><table>
+    <tr><th>Behaviour</th><th>Test</th></tr>
+    <tr><td>Plain, international and empty text is written as one UTF-8 line</td><td><code>The_console_binding_writes_the_message_as_a_line</code>, in <code>BindingTests</code></td></tr>
+    <tr><td>An operation it doesn't know is an error</td><td><code>The_console_binding_refuses_other_operations</code>, in <code>BindingTests</code></td></tr>
+    <tr><td>The manifest matches the assembly, and its version matches the runtime's</td><td><code>The_console_bindings_manifest_matches_its_assembly</code>, in <code>BindingTests</code></td></tr>
+    <tr><td>Hello world prints its message through the runner, with nothing else on stdout</td><td><code>Hello_world_prints_its_message</code>, in <code>RunnerTests</code></td></tr>
+    <tr><td>International text arrives intact through the runner</td><td><code>Output_is_utf_8</code>, in <code>RunnerTests</code></td></tr>
+  </table></div>
+</section>
+
+<section id="decisions">
+  <h2>Decisions</h2>
+  <div class="scroll"><table>
+    <tr><th>Decision</th><th>Reason</th></tr>
+    <tr><td>Always UTF-8 with <code>\n</code></td><td>A program's output is the same on every machine, so it can be compared and piped.</td></tr>
+    <tr><td>Flush after each message</td><td>Reder can end the program at any moment, without a chance to write what is left.</td></tr>
+    <tr><td>Refuse operations it doesn't know</td><td>The runtime calls it only for what its manifest declares. An unknown operation means that the two have drifted apart, and ignoring it would hide that.</td></tr>
+  </table></div>
+</section>
+
+<section id="limitations">
+  <h2>Limitations</h2>
+  <ul>
+    <li>It only writes whole lines to standard output. It can't write part of a line or to standard error, and it can't read input.</li>
+    <li>The capability is a stand-in, so its ID, context and operation may all change.</li>
+  </ul>
+</section>
+</main>
+</body>
+</html>

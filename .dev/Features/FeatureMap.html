@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Rede.Net: Feature Map</title>
+<link rel="stylesheet" href="features.css" />
+</head>
+<body>
+<main class="wide">
+<header>
+  <h1>Rede.Net: Feature Map</h1>
+  <p>What the runtime and its bindings do, and how much of Rede they support. Each feature has a page that describes it as it is now.</p>
+  <p class="small">Current as of 2026-12-25: runtime 0.1.0, bytecode version 0, language 0.1. What is wrong now is in the <a href="../Issues/KnownIssues.html">known issues</a>.</p>
+</header>
+
+<section id="features">
+  <h2>Features</h2>
+  <p>A feature is a set of functionality that is best understood together. Its ID links to its page.</p>
+  <div class="scroll"><table>
+    <tr><th>ID</th><th>Feature</th><th>Stage</th><th>Summary</th></tr>
+    <tr><td class="id"><a href="N001_ProgramLoading.html">N001</a></td><td>Program Loading</td><td><span class="chip good">implemented</span></td><td>Reads a <code>.redebc</code> module and validates it. A module that is unreadable, has another version or is invalid never runs, and every validation problem is named.</td></tr>
+    <tr><td class="id"><a href="N002_ContextsRecordsAndValues.html">N002</a></td><td>Contexts, Records and Values</td><td><span class="chip good">implemented</span></td><td>Creates context instances with <code>as</code>, and gives every other data value its default. Integers can be of any size.</td></tr>
+    <tr><td class="id"><a href="N003_StartupAndEvaluation.html">N003</a></td><td>Startup and Evaluation</td><td><span class="chip good">implemented</span></td><td>Performs what occurs when the application starts, then whatever each evaluation causes, one operation at a time. An operation can evaluate the contexts it was given.</td></tr>
+    <tr><td class="id"><a href="N004_CapabilityBindings.html">N004</a></td><td>Capability Bindings</td><td><span class="chip good">implemented</span></td><td>Loads the C# bindings a run is given, checks them against the runtime and the program, and calls them to perform external operations.</td></tr>
+    <tr><td class="id"><a href="N005_ConsoleBinding.html">N005</a></td><td>Console Binding</td><td><span class="chip good">implemented</span></td><td>Performs <code>Write Console Message</code> of the stand-in <code>rede.console</code> capability by writing the message to stdout as a line.</td></tr>
+    <tr><td class="id"><a href="N006_Tracing.html">N006</a></td><td>Tracing</td><td><span class="chip good">implemented</span></td><td>Reports what happens during a run as nested events, and writes them as text. Two runs of a program give the same trace.</td></tr>
+    <tr><td class="id"><a href="N007_Runner.html">N007</a></td><td>Runner</td><td><span class="chip good">implemented</span></td><td><code>rede-net</code>, the command line program: runs bytecode with the bindings it is given, and reports how the run ended through its exit code.</td></tr>
+    <tr><td class="id"><a href="N008_PackagingAndLocalInstall.html">N008</a></td><td>Packaging and Local Install</td><td><span class="chip good">implemented</span></td><td>Builds the runtime, the console binding and the console capability as packages, and installs them where Reder looks.</td></tr>
+    <tr><td class="id"><a href="N009_EvaluatingSeveralContexts.html">N009</a></td><td>Evaluating Several Contexts Together</td><td><span class="chip good">implemented</span></td><td>Performs <code>evaluate &lt;a, b&gt;</code>: the operations that require exactly those contexts occur, and each context goes to the right parameter.</td></tr>
+  </table></div>
+</section>
+
+<section id="language">
+  <h2>Language support</h2>
+  <p>Every rule in Rede.Language's <a href="https://github.com/rede-org/rede-language/blob/main/.dev/Language/Semantics.md">Execution Semantics</a> as of 2026-12-24, and what the runtime does about it.</p>
+  <div class="scroll"><table>
+    <tr><th>Rule</th><th>About</th><th>Support</th><th>Notes</th><th>Feature</th></tr>
+    <tr><td class="id">S-MODEL-1</td><td>Contexts and records</td><td><span class="chip good">supported</span></td><td>Nothing can change a context after it is created. The language hasn't decided how that will work.</td><td><a href="N002_ContextsRecordsAndValues.html">N002</a></td></tr>
+    <tr><td class="id">S-STATE-1</td><td>Every data value has a default</td><td><span class="chip good">supported</span></td><td></td><td><a href="N002_ContextsRecordsAndValues.html">N002</a></td></tr>
+    <tr><td class="id">S-INIT-1</td><td><code>when initialized</code></td><td><span class="chip good">supported</span></td><td>An operation at startup that requires contexts is refused, as <code>rede-lang</code> does too. Starting with contexts is planned in the language.</td><td><a href="N003_StartupAndEvaluation.html">N003</a></td></tr>
+    <tr><td class="id">S-EVAL-1</td><td>Evaluating a context</td><td><span class="chip good">supported</span></td><td></td><td><a href="N003_StartupAndEvaluation.html">N003</a></td></tr>
+    <tr><td class="id">S-EVAL-2</td><td>Evaluating several contexts together</td><td><span class="chip good">supported</span></td><td></td><td><a href="N009_EvaluatingSeveralContexts.html">N009</a></td></tr>
+    <tr><td class="id">S-AS-1</td><td><code>as</code>: a value as a context</td><td><span class="chip good">supported</span></td><td></td><td><a href="N002_ContextsRecordsAndValues.html">N002</a></td></tr>
+    <tr><td class="id">S-INPUT-1</td><td>An operation's input contexts</td><td><span class="chip good">supported</span></td><td>An operation can evaluate its inputs. Reading their data isn't in the language yet.</td><td><a href="N003_StartupAndEvaluation.html">N003</a></td></tr>
+    <tr><td class="id">S-CAP-1</td><td>External operations</td><td><span class="chip good">supported</span></td><td>A binding can't affect a program's state, as the rule says for now.</td><td><a href="N004_CapabilityBindings.html">N004</a></td></tr>
+    <tr><td class="id">S-ORD-1</td><td>Order among operations</td><td><span class="chip good">supported</span></td><td>Operations occur in the order the bytecode lists them, so the compiler chooses it. It sorts them by a hash of their IDs.</td><td><a href="N003_StartupAndEvaluation.html">N003</a></td></tr>
+    <tr><td class="id">S-CONC-1</td><td>One operation at a time</td><td><span class="chip good">supported</span></td><td></td><td><a href="N003_StartupAndEvaluation.html">N003</a></td></tr>
+    <tr><td class="id">S-TERM-1</td><td>Evaluations that never end</td><td><span class="chip good">supported</span></td><td>The limit is 1000 nested evaluations, unless <code>--max-depth</code> says otherwise.</td><td><a href="N003_StartupAndEvaluation.html">N003</a></td></tr>
+    <tr><td class="id">S-ERR-1</td><td>A binding that fails or is missing</td><td><span class="chip good">supported</span></td><td></td><td><a href="N003_StartupAndEvaluation.html">N003</a></td></tr>
+  </table></div>
+</section>
+
+<section id="provisional">
+  <h2>Provisional behaviour</h2>
+  <p>What Rede.Net does where the Execution Semantics leave something undecided. <b>None of this is a language rule, and programs must not rely on it.</b> A row goes away when the language decides.</p>
+  <div class="scroll"><table>
+    <tr><th>Undecided</th><th>What Rede.Net does</th><th>Feature</th></tr>
+    <tr><td>What stated orders (<code>before</code>, <code>after</code>) do. The bytecode can carry them, though Rede source can't state them yet (S-ORD-1).</td><td>Ignores them, with a warning at load.</td><td><a href="N001_ProgramLoading.html">N001</a></td></tr>
+    <tr><td>How long an instance lives after the statement that created it, and everything that caused (S-AS-1)</td><td>Doesn't keep it.</td><td><a href="N002_ContextsRecordsAndValues.html">N002</a></td></tr>
+  </table></div>
+</section>
+
+<section id="later">
+  <h2>Later</h2>
+  <p>Work that is expected but not in design yet. Each item gets an ID and a page when its design starts.</p>
+  <ul>
+    <li><b>Stated orders and starting with contexts.</b> Rede.Language plans <code>before</code> and <code>after</code> (L005), and contexts supplied when the application starts (L009). Both need support here once their rules exist.</li>
+    <li><b>The real console capability.</b> It replaces the stand-in, and may include input, which today's binding contract has no way to provide.</li>
+    <li><b>More of the binding contract.</b> Return values, bindings that evaluate contexts, and bindings that run in another process or on another stack.</li>
+    <li><b>New forms of bytecode.</b> Rede.Compiler plans a compact binary encoding, and units that are compiled separately and linked at load.</li>
+    <li><b>Translating bytecode to C#</b> as an alternative to interpreting it.</li>
+    <li><b>Published releases</b> of the runtime and its bindings, for Reder to download and install.</li>
+  </ul>
+</section>
+
+<section id="conventions">
+  <h2>How this folder works</h2>
+  <h3>Stages</h3>
+  <div class="scroll"><table>
+    <tr><th>Stage</th><th>Meaning</th></tr>
+    <tr><td>In design</td><td>Being specified. The page may have open questions.</td></tr>
+    <tr><td>Planned</td><td>Fully specified, and not built yet.</td></tr>
+    <tr><td>Implemented</td><td>Built and tested. The page has no open questions about Rede.Net's own design.</td></tr>
+    <tr><td>Replaced</td><td>Another feature took its place. The page stays, and links to that feature.</td></tr>
+  </table></div>
+  <h3>Pages</h3>
+  <ul>
+    <li>A feature gets the next <code>N###</code> ID when its design starts, and keeps it. The number doesn't say what the feature depends on. Its page is <code>N###_Name.html</code>.</li>
+    <li>A page covers, in this order: purpose, behaviour, language rules, how it works, verification, decisions, and limitations. It can add a section where it defines something that others follow, such as a contract.</li>
+    <li>A page begins as the plan. When the feature is built, the page is rewritten to describe what was built, and it is rewritten again whenever that changes. Git keeps the earlier versions.</li>
+    <li>A change to what the runtime supports also updates the tables above.</li>
+    <li>A feature is something the runtime does or will do. Something it does wrong goes in the <a href="../Issues/KnownIssues.html">known issues</a> until it is fixed.</li>
+    <li>Diagrams are inline SVG styled by <a href="features.css">features.css</a>, so they work offline and in both themes.</li>
+  </ul>
+  <h3>What is decided elsewhere</h3>
+  <ul>
+    <li>What Rede programs mean and do is decided by Rede.Language, in its <a href="https://github.com/rede-org/rede-language/blob/main/.dev/Language/Semantics.md">Execution Semantics</a>.</li>
+    <li>The <code>.redebc</code> format is decided by Rede.Compiler, in its <a href="https://github.com/rede-org/rede-compiler/blob/main/.dev/Reference/Bytecode.md">bytecode reference</a>.</li>
+    <li>Everything else about the runtime and its bindings is decided here, and these pages are its source of truth. <a href="N004_CapabilityBindings.html#contract">The binding contract</a> is part of N004.</li>
+  </ul>
+  <p>Hand-offs between the Rede projects are working notes. They go in <code>.dev/Handoffs/</code>, which Git ignores, and whatever lasts is written into these pages.</p>
+</section>
+</main>
+</body>
+</html>

@@ -1,0 +1,193 @@
+using System.Diagnostics.CodeAnalysis;
+using System.Text.Json.Serialization;
+
+namespace Rede.Net.Runtime.Bytecode;
+
+// The .redebc model, as Rede.Compiler's .dev/Reference/Bytecode.md specifies it. Everything is referred to by symbol id,
+// "<origin>:<name>", such as "rede.console:Console Message".
+//
+// Optional properties with a default use { get; set; } = default: the JSON source generator assigns the type's default
+// to absent init-only properties, discarding the initializer.
+
+/// <summary>A compiled Rede program: the root of a <c>.redebc</c> file.</summary>
+public sealed record BytecodeModule
+{
+    public required int IrVersion { get; init; }
+    public required string LanguageVersion { get; init; }
+    public IReadOnlyList<BytecodeCapability> Capabilities { get; set; } = [];
+    public IReadOnlyList<BytecodeType> Types { get; set; } = [];
+    public IReadOnlyList<BytecodeOperation> Operations { get; set; } = [];
+
+    /// <summary>Maps the module back to source. Absent when compiled without debug information.</summary>
+    public BytecodeDebug? Debug { get; init; }
+}
+
+/// <summary>A capability the program uses.</summary>
+public sealed record BytecodeCapability
+{
+    public required string Id { get; init; }
+    public required string Version { get; init; }
+}
+
+[JsonConverter(typeof(JsonStringEnumConverter<BytecodeTypeKind>))]
+public enum BytecodeTypeKind
+{
+    [JsonStringEnumMemberName("context")] Context,
+    [JsonStringEnumMemberName("record")] Record,
+}
+
+/// <summary>A context (evaluable state) or a record (plain data).</summary>
+public sealed record BytecodeType
+{
+    public required string Id { get; init; }
+    public required BytecodeTypeKind Kind { get; init; }
+    public IReadOnlyList<BytecodeField> Fields { get; set; } = [];
+}
+
+/// <summary>A data value of a context or record.</summary>
+public sealed record BytecodeField
+{
+    public required string Name { get; init; }
+
+    /// <summary>A built-in type (<see cref="BuiltInTypes"/>) or a record's symbol id.</summary>
+    public required string Type { get; init; }
+
+    public bool IsPrimary { get; set; }
+
+    /// <summary>The effective default. Absent for a record type, meaning that record's own default instance.</summary>
+    public BytecodeValue? Default { get; init; }
+}
+
+/// <summary>A constant of a built-in type, in canonical text form.</summary>
+public sealed record BytecodeValue
+{
+    public required string Type { get; init; }
+    public required string Value { get; init; }
+}
+
+/// <summary>The built-in types of language version 0.1.</summary>
+public static class BuiltInTypes
+{
+    public const string Num = "Num";
+
+    [SuppressMessage("Naming", "CA1720", Justification = "The Rede type's name.")]
+    public const string String = "String";
+
+    public static bool IsBuiltIn(string type) => type is Num or String;
+}
+
+public sealed record BytecodeOperation
+{
+    public required string Id { get; init; }
+
+    /// <summary>The contexts the operation requires, in declaration order.</summary>
+    public IReadOnlyList<BytecodeParameter> Parameters { get; set; } = [];
+
+    public IReadOnlyList<BytecodeQualification> Qualifications { get; set; } = [];
+    public IReadOnlyList<BytecodeOrdering> Ordering { get; set; } = [];
+
+    /// <summary>True when a binding performs the operation (S-CAP-1).</summary>
+    public bool IsExternal { get; set; }
+
+    /// <summary>Instructions, run in order on an operand stack that is empty at the start and the end.</summary>
+    public IReadOnlyList<BytecodeInstruction> Body { get; set; } = [];
+
+    /// <summary>Whether the operation occurs when the application starts (S-INIT-1).</summary>
+    [JsonIgnore]
+    public bool IsWhenInitialized => Qualifications.Any(qualification => qualification is WhenInitializedQualification);
+}
+
+public sealed record BytecodeParameter
+{
+    public required string Name { get; init; }
+
+    /// <summary>A context's symbol id.</summary>
+    public required string Type { get; init; }
+}
+
+[JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
+[JsonDerivedType(typeof(WhenInitializedQualification), "whenInitialized")]
+public abstract record BytecodeQualification;
+
+/// <summary><c>when initialized</c> (S-INIT-1).</summary>
+public sealed record WhenInitializedQualification : BytecodeQualification;
+
+public sealed record BytecodeOrdering
+{
+    /// <summary><c>before</c> or <c>after</c>.</summary>
+    public required string Relation { get; init; }
+
+    public required string Operation { get; init; }
+}
+
+[JsonPolymorphic(TypeDiscriminatorPropertyName = "op")]
+[JsonDerivedType(typeof(PushInstruction), "push")]
+[JsonDerivedType(typeof(InputInstruction), "input")]
+[JsonDerivedType(typeof(AsInstruction), "as")]
+[JsonDerivedType(typeof(EvaluateInstruction), "evaluate")]
+[JsonDerivedType(typeof(EvaluateTogetherInstruction), "evaluateTogether")]
+public abstract record BytecodeInstruction;
+
+/// <summary>Pushes a constant. Stack: … → …, value.</summary>
+public sealed record PushInstruction : BytecodeInstruction
+{
+    public required BytecodeValue Value { get; init; }
+}
+
+/// <summary>
+/// A parameter's name used as a value (S-INPUT-1): pushes the very instance the operation was given for it. Stack:
+/// … → …, instance.
+/// </summary>
+public sealed record InputInstruction : BytecodeInstruction
+{
+    /// <summary>The name of one of the operation's own parameters.</summary>
+    public required string Name { get; init; }
+}
+
+/// <summary><c>value as Context</c> (S-AS-1). Stack: …, value → …, instance.</summary>
+public sealed record AsInstruction : BytecodeInstruction
+{
+    public required string Context { get; init; }
+}
+
+/// <summary><c>evaluate</c> (S-EVAL-1). Stack: …, instance → ….</summary>
+public sealed record EvaluateInstruction : BytecodeInstruction;
+
+/// <summary>
+/// <c>evaluate &lt;a, b&gt;</c> (S-EVAL-2). The instances were pushed in the order written. Stack: …, instance 1, …,
+/// instance n → ….
+/// </summary>
+public sealed record EvaluateTogetherInstruction : BytecodeInstruction
+{
+    /// <summary>How many contexts are evaluated together: at least 2.</summary>
+    public required int Count { get; init; }
+}
+
+/// <summary>Maps declarations and instructions to source. Never changes behavior.</summary>
+public sealed record BytecodeDebug
+{
+    public IReadOnlyList<BytecodeDocument> Documents { get; set; } = [];
+    public IReadOnlyList<BytecodeSymbol> Symbols { get; set; } = [];
+}
+
+public sealed record BytecodeDocument
+{
+    public required string Path { get; init; }
+}
+
+public sealed record BytecodeSymbol
+{
+    public required string Id { get; init; }
+    public BytecodeLocation? Location { get; init; }
+
+    /// <summary>Each body instruction's location, by index; null where there is none.</summary>
+    public IReadOnlyList<BytecodeLocation?> Instructions { get; set; } = [];
+}
+
+/// <summary>Where something starts in a document: 1-based, with columns in UTF-16 code units.</summary>
+public sealed record BytecodeLocation
+{
+    public required int Document { get; init; }
+    public required int StartLine { get; init; }
+    public required int StartColumn { get; init; }
+}

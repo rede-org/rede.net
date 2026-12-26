@@ -1,0 +1,176 @@
+using System.Text;
+using System.Text.Json.Nodes;
+using Rede.Net.Runtime;
+using Rede.Net.Runtime.Bytecode;
+using Rede.Net.Tests.Support;
+
+namespace Rede.Net.Tests;
+
+/// <summary>Reading and validating <c>.redebc</c>: what is accepted, and what is refused and why.</summary>
+public sealed class LoadingTests
+{
+    [Fact]
+    public void Hello_world_loads()
+    {
+        var program = RedeProgram.Load(File.ReadAllBytes(Modules.HelloWorldPath));
+
+        Assert.Equal([Modules.OutputHelloWorld, Modules.WriteConsoleMessage], program.Module.Operations.Select(operation => operation.Id));
+        Assert.Empty(program.Warnings);
+    }
+
+    [Fact]
+    public void Unknown_properties_metadata_order_and_a_byte_order_mark_are_accepted()
+    {
+        var bytecode = Modules.HelloWorld(module =>
+        {
+            module["future"] = new JsonArray(null, 1);
+            module["types"]![0]!["future"] = "x";
+            // "op" after the other properties.
+            module.Body()[1] = JsonNode.Parse($$"""{ "context": "{{Modules.ConsoleMessage}}", "future": {}, "op": "as" }""");
+        });
+
+        RedeProgram.Load(bytecode);
+        RedeProgram.Load((byte[])[.. Encoding.UTF8.Preamble, .. bytecode]);
+    }
+
+    [Theory]
+    [InlineData("""{ "format": "redebc", "bytecodeVersion": 1 }""", "Its bytecode version is 1, but this runtime runs version 0.")]
+    [InlineData("""{ "format": "redebc", "bytecodeVersion": "0" }""", "Its bytecode version is \"0\", but this runtime runs version 0.")]
+    [InlineData("""{ "format": "redebc" }""", "It has no \"bytecodeVersion\".")]
+    [InlineData("""{ "format": "other", "bytecodeVersion": 0 }""", "It isn't Rede bytecode: \"format\" is not \"redebc\".")]
+    [InlineData("[]", "It isn't Rede bytecode: \"format\" is not \"redebc\".")]
+    [InlineData("", "It isn't valid Rede bytecode: ")]
+    [InlineData("""{ "format": "redebc", "bytecodeVersion": 0 }""", "It isn't valid Rede bytecode: ")]
+    public void Other_formats_and_versions_are_refused(string bytecode, string problem) =>
+        Assert.StartsWith(problem, Refuse(Encoding.UTF8.GetBytes(bytecode)), StringComparison.Ordinal);
+
+    public static TheoryData<string, string, string> InvalidModules => new()
+    {
+        // path to replace, its new JSON, the problem
+        { "capabilities", """[{ "id": "rede.console", "version": "0.1.0" }, { "id": "rede.console", "version": "0.2.0" }]""", "Capability 'rede.console' is listed more than once." },
+        { "capabilities", "[]", "Operation 'rede.console:Write Console Message' is external, but comes from no capability of the module." },
+        { "capabilities", "[null]", "\"capabilities\" has a null entry." },
+        { "capabilities", "null", "It isn't valid Rede bytecode: " },
+        { "types/0/id", "\"rede.console:Other\"", "Operation '$app:Output Hello World', instruction 1: 'as' names 'rede.console:Console Message', which is not a context." },
+        { "types/0/id", "\"$app:Output Hello World\"", "Symbol '$app:Output Hello World' is declared more than once." },
+        { "types/0/kind", "\"record\"", "parameter 'message' has type 'rede.console:Console Message', which is not a context." },
+        { "types/0/kind", "\"behavior\"", "It isn't valid Rede bytecode: " },
+        { "types/0/fields/0/isPrimary", "false", "'as' names 'rede.console:Console Message', which has no primary value." },
+        { "types/0/fields/0/default", "null", "Field 'itself' of 'rede.console:Console Message' has type String but no default." },
+        { "types/0/fields/0/default/type", "\"Num\"", "the value has type 'Num', not String." },
+        { "types/0/fields/0/type", "\"$app:Missing\"", "has type '$app:Missing', which is neither a built-in type nor a record." },
+        { "types/0/fields/0/type", "\"Int\"", "has type 'Int', which is neither a built-in type nor a record." },
+        { "types/0/fields/0", """{ "name": "itself", "type": "Num", "isPrimary": true, "default": { "type": "Num", "value": "1.5" } }""", "'1.5' is not a Num." },
+        { "types/0/fields/0", """{ "name": "itself", "type": "Num", "isPrimary": true, "default": { "type": "Num", "value": "0" } }""", "'as' received 'String', but the primary value of 'rede.console:Console Message' is 'Num'." },
+        { "operations/1/id", "\"rede.console:Console Message\"", "Symbol 'rede.console:Console Message' is declared more than once." },
+        { "operations/1/body", """[{ "op": "evaluate" }]""", "is external, so it can't have a body." },
+        { "operations/1/parameters/0/type", "\"String\"", "parameter 'message' has type 'String', which is not a context." },
+        { "operations/0/ordering", """[{ "relation": "during", "operation": "$app:Missing" }]""", "ordering relation 'during' is neither 'before' nor 'after'." },
+        { "operations/0/ordering", """[{ "relation": "before", "operation": "$app:Missing" }]""", "is ordered against '$app:Missing', which is not an operation." },
+        { "operations/0/qualifications", """[{ "kind": "whenever" }]""", "It isn't valid Rede bytecode: " },
+        { "operations/0/body/0/op", "\"pull\"", "It isn't valid Rede bytecode: " },
+        { "operations/0/body/0/value/type", "\"Float\"", "'push' has type 'Float', which is not a built-in type." },
+        { "operations/0/body/1/context", "\"$app:Missing\"", "'as' names '$app:Missing', which is not a context." },
+        { "operations/0/body", """[{ "op": "as", "context": "rede.console:Console Message" }]""", "'as' needs a value on the stack." },
+        { "operations/0/body", """[{ "op": "evaluate" }]""", "'evaluate' needs a context instance on the stack." },
+        { "operations/0/body", """[{ "op": "push", "value": { "type": "String", "value": "" } }, { "op": "evaluate" }]""", "'evaluate' received 'String', which is not a context." },
+        { "operations/0/body", """[{ "op": "push", "value": { "type": "String", "value": "" } }]""", "the body leaves 1 value(s) on the stack." },
+        { "operations/0/body", """[{ "op": "push", "value": { "type": "String", "value": "" } }, { "op": "as", "context": "rede.console:Console Message" }, { "op": "evaluateTogether", "count": 1 }]""", "'evaluateTogether' has count 1, but needs at least 2." },
+        { "operations/0/body", """[{ "op": "push", "value": { "type": "String", "value": "" } }, { "op": "as", "context": "rede.console:Console Message" }, { "op": "evaluateTogether", "count": 2 }]""", "'evaluateTogether' needs 2 context instances on the stack, but it has 1 value(s)." },
+        { "operations/0/body", """[{ "op": "push", "value": { "type": "String", "value": "" } }, { "op": "push", "value": { "type": "String", "value": "" } }, { "op": "as", "context": "rede.console:Console Message" }, { "op": "evaluateTogether", "count": 2 }]""", "'evaluateTogether' received 'String', which is not a context." },
+        { "operations/0/body/2", """{ "op": "evaluateTogether" }""", "It isn't valid Rede bytecode: " },
+        { "operations/0/body/0", """{ "op": "input", "name": "a" }""", "Operation '$app:Output Hello World', instruction 0: 'input' names 'a', which is not a parameter of the operation." },
+        { "operations/0/body/0", """{ "op": "input" }""", "It isn't valid Rede bytecode: " },
+        { "debug/symbols/0/id", "\"$app:Missing\"", "The debug information of '$app:Missing' is for a symbol that isn't declared." },
+        { "debug/symbols/0/id", "\"$app:Output Hello World\"", "The debug information of '$app:Output Hello World' is given more than once." },
+        { "debug/symbols/1/instructions", "[null]", "maps 1 instruction(s), but the body has 3." },
+        { "debug/symbols/1/location/document", "2", "refers to document 2, which doesn't exist." },
+    };
+
+    [Theory]
+    [MemberData(nameof(InvalidModules))]
+    public void Invalid_modules_are_refused(string path, string json, string problem)
+    {
+        var refused = Refuse(Modules.HelloWorld(module =>
+        {
+            var steps = path.Split('/');
+            var parent = steps[..^1].Aggregate(module, (node, step) => (int.TryParse(step, out var index) ? node[index] : node[step])!);
+            var value = JsonNode.Parse(json);
+            if (int.TryParse(steps[^1], out var last))
+            {
+                parent[last] = value;
+            }
+            else
+            {
+                parent[steps[^1]] = value;
+            }
+        }));
+
+        Assert.Contains(problem, refused, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Records_that_contain_themselves_are_refused()
+    {
+        var refused = Refuse(Modules.HelloWorld(module =>
+        {
+            module.AddType("""{ "id": "$app:A", "kind": "record", "fields": [{ "name": "b", "type": "$app:B" }] }""");
+            module.AddType("""{ "id": "$app:B", "kind": "record", "fields": [{ "name": "a", "type": "$app:A" }] }""");
+            module.AddType("""{ "id": "$app:C", "kind": "record", "fields": [] }""");
+        }));
+
+        Assert.Contains("Type '$app:A' has no finite default instance", refused, StringComparison.Ordinal);
+        Assert.Contains("Type '$app:B' has no finite default instance", refused, StringComparison.Ordinal);
+        Assert.DoesNotContain("$app:C", refused, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Two_types_with_one_id_are_refused() =>
+        Assert.Equal(
+            $"Symbol '{Modules.ConsoleMessage}' is declared more than once.",
+            Refuse(Modules.HelloWorld(module => module["types"]!.AsArray().Add(module["types"]![0]!.DeepClone()))));
+
+    /// <summary>An input is a context, so it can't be the value of <c>as</c>.</summary>
+    [Fact]
+    public void An_input_as_the_value_of_as_is_refused() =>
+        Assert.Contains(
+            $"'as' received '{Modules.ConsoleMessage}', but the primary value of '{Modules.ConsoleMessage}' is 'String'.",
+            Refuse(Modules.HelloWorld(module => module.AddOperation($$"""
+                { "id": "$app:Again", "parameters": [{ "name": "a", "type": "{{Modules.ConsoleMessage}}" }],
+                  "body": [{ "op": "input", "name": "a" }, { "op": "as", "context": "{{Modules.ConsoleMessage}}" }, { "op": "evaluate" }] }
+                """))),
+            StringComparison.Ordinal);
+
+    /// <summary>S-INIT-1: nothing can supply contexts at startup yet. rede-lang rejects these programs too.</summary>
+    [Fact]
+    public void Operations_at_startup_with_parameters_are_refused() =>
+        Assert.Contains(
+            "'$app:Output Hello World' occurs when initialized but has parameters",
+            Refuse(Modules.HelloWorld(module => module["operations"]![0]!["parameters"] = module["operations"]![1]!["parameters"]!.DeepClone())),
+            StringComparison.Ordinal);
+
+    /// <summary>The last colon separates a symbol id's origin from its name, since package ids may have colons of their own.</summary>
+    [Fact]
+    public void A_capabilitys_id_may_contain_colons()
+    {
+        var program = Modules.Load(module =>
+        {
+            module["capabilities"]!.AsArray().Add(JsonNode.Parse("""{ "id": "npm:files", "version": "1.0.0" }"""));
+            module.AddOperation("""{ "id": "npm:files:Delete", "isExternal": true }""");
+        });
+
+        Assert.Equal("npm:files", SymbolIds.OriginOf(program.Module.Operations[^1].Id));
+    }
+
+    [Fact]
+    public void Ordering_is_accepted_with_a_warning()
+    {
+        var program = Modules.Load(module => module["operations"]![0]!["ordering"] =
+            JsonNode.Parse($$"""[{ "relation": "before", "operation": "{{Modules.WriteConsoleMessage}}" }]"""));
+
+        Assert.Contains("ordering of operation '$app:Output Hello World' is ignored", Assert.Single(program.Warnings), StringComparison.Ordinal);
+    }
+
+    private static string Refuse(byte[] bytecode) =>
+        string.Join("\n", Assert.Throws<BytecodeRefusedException>(() => RedeProgram.Load(bytecode)).Problems);
+}

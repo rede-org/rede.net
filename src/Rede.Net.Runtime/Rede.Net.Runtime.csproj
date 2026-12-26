@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The runtime: loads and validates .redebc, hosts bindings, interprets, and traces. It implements the documented
+    format (Rede.Compiler's .dev/Reference/Bytecode.md) itself, so this repository builds without the others.
+  -->
+  <PropertyGroup>
+    <RootNamespace>Rede.Net.Runtime</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Rede.Net.Bindings/Rede.Net.Bindings.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Rede.Net.Tests" />
+  </ItemGroup>
+
+</Project>

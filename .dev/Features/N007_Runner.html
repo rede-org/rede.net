@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>N007: Runner</title>
+<link rel="stylesheet" href="features.css" />
+</head>
+<body>
+<main>
+<header>
+  <h1>N007 · Runner</h1>
+  <p><span class="chip good">implemented</span> &nbsp;Provides <code>rede-net</code>, the command line program</p>
+  <p class="small"><a href="FeatureMap.html">Back to the feature map</a></p>
+</header>
+
+<section id="purpose">
+  <h2>Purpose</h2>
+  <p>The runtime is a library, and <code>rede-net</code> is the program around it. It is how people run bytecode from a terminal, and how Reder runs a project. It has no knowledge of its own about Rede: it reads the arguments, puts the other features together, and reports how the run went.</p>
+</section>
+
+<section id="behaviour">
+  <h2>Behaviour</h2>
+  <pre><code>rede-net run &lt;program.redebc&gt; [&lt;binding folder&gt;...] [--trace] [--max-depth &lt;n&gt;]
+rede-net version [--json]
+rede-net help</code></pre>
+
+  <h3>Running a program</h3>
+  <p>The first path is the program, and every path after it is the folder of a binding. A run goes through the steps below, and the exit code says how far it got.</p>
+  <figure>
+    <svg viewBox="0 0 820 186" role="img" aria-label="Steps of a run and their exit codes: read the arguments, 2 on incorrect usage; load the program, 3 when refused; load the bindings, 4 when one can't be used; run, 1 when the program fails; otherwise 0.">
+      <defs><marker id="head" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path class="headfill" d="M0 0 L8 4 L0 8 z" /></marker></defs>
+      <rect class="op" x="10" y="20" width="150" height="56" rx="8" /><text class="mid" x="85" y="53">Read the arguments</text>
+      <rect class="op" x="195" y="20" width="150" height="56" rx="8" /><text class="mid" x="270" y="53">Load the program</text>
+      <rect class="op" x="380" y="20" width="150" height="56" rx="8" /><text class="mid" x="455" y="53">Load the bindings</text>
+      <rect class="op" x="565" y="20" width="110" height="56" rx="8" /><text class="mid" x="620" y="53">Run</text>
+      <rect class="ext" x="710" y="20" width="100" height="56" rx="8" /><text class="mid" x="760" y="44" font-weight="600">0</text><text class="sub mid" x="760" y="63">normal end</text>
+      <path class="arrow" d="M160 48 H193" /><path class="arrow" d="M345 48 H378" /><path class="arrow" d="M530 48 H563" /><path class="arrow" d="M675 48 H708" />
+      <path class="arrow dashed" d="M85 76 V122" /><path class="arrow dashed" d="M270 76 V122" /><path class="arrow dashed" d="M455 76 V122" /><path class="arrow dashed" d="M620 76 V122" />
+      <rect class="eval" x="10" y="124" width="150" height="52" rx="8" /><text class="mid" x="85" y="146" font-weight="600">2</text><text class="sub mid" x="85" y="165">incorrect usage</text>
+      <rect class="eval" x="195" y="124" width="150" height="52" rx="8" /><text class="mid" x="270" y="146" font-weight="600">3</text><text class="sub mid" x="270" y="165">bytecode refused</text>
+      <rect class="eval" x="380" y="124" width="150" height="52" rx="8" /><text class="mid" x="455" y="146" font-weight="600">4</text><text class="sub mid" x="455" y="165">binding can't be used</text>
+      <rect class="eval" x="560" y="124" width="120" height="52" rx="8" /><text class="mid" x="620" y="146" font-weight="600">1</text><text class="sub mid" x="620" y="165">program failed</text>
+    </svg>
+    <figcaption>Exit code 5, not shown, means an error in <code>rede-net</code> itself, at any step.</figcaption>
+  </figure>
+  <p>A file that can't be read counts as refused bytecode. After an incorrect command, the usage is shown.</p>
+
+  <h3>What goes where</h3>
+  <div class="scroll"><table>
+    <tr><th>Stream</th><th>During <code>run</code></th></tr>
+    <tr><td>stdout</td><td>Only what the program's bindings write.</td></tr>
+    <tr><td>stderr</td><td>Warnings before the program starts, the trace if it was asked for, and errors.</td></tr>
+  </table></div>
+  <p>This keeps a program's output clean enough to pipe into another program. Both streams are UTF-8 with <code>\n</code> as the line break. When the bytecode has debug information, an error in the program starts with its place in the Rede source, in a form that many tools recognise:</p>
+  <pre><code>main.rede(5,9): error: No binding performs the external operation …</code></pre>
+
+  <h3>Options</h3>
+  <ul>
+    <li><code>--trace</code> writes what happens to stderr. See <a href="N006_Tracing.html">Tracing</a>.</li>
+    <li><code>--max-depth</code> sets how deep evaluations may nest, 1000 by default. See <a href="N003_StartupAndEvaluation.html">Startup and Evaluation</a>.</li>
+  </ul>
+
+  <h3>Version</h3>
+  <p><code>version --json</code> prints the runtime's ID and version, and the versions of bytecode and of the binding contract that it accepts. They are the same facts, under the same names, as in the manifest of an installed runtime, so an installation can be checked by asking the program itself.</p>
+  <p>Both forms of <code>version</code> also give the commit that the runner was built from. Builds of one version can differ, and the commit tells them apart. The manifest leaves it out, since nothing chooses a runtime by it.</p>
+</section>
+
+<section id="rules">
+  <h2>Language rules</h2>
+  <p>The runner carries out no rule. Its arguments, streams and exit codes are agreed with Reder, which starts the runner in a console window of its own, shows the exit code, and ends the process when the user presses Stop.</p>
+</section>
+
+<section id="how">
+  <h2>How it works</h2>
+  <p><code>CliApp.Run</code> takes the arguments and two writers, and returns the exit code. For <code>run</code>, it loads the program with <code>RedeProgram.Load</code>, creates the <code>BindingSet</code>, prints the warnings of both, and hands them to an <code>Interpreter</code>.</p>
+  <p>Each feature below it reports failure with an exception of its own type: <code>BytecodeRefusedException</code>, <code>BindingLoadException</code> or <code>RedeRuntimeException</code>. The runner turns each type into one exit code in a single place. Any other exception is a mistake in <code>rede-net</code>, and is printed in full with exit code 5.</p>
+
+  <h3>The console's encoding</h3>
+  <p>Bindings write UTF-8 bytes, and a Windows console shows them correctly only when it is set to UTF-8. <code>Program</code> sets that before the run. The setting belongs to the console and not to the process, so it is put back at the end. Otherwise it would affect whatever the user runs next in the same window.</p>
+
+  <h3>Being replaced and being stopped</h3>
+  <p>The bytecode file is read whole and closed before the program starts, so that a new build can replace it during a run. Reder stops a program by ending the process without notice. The runner holds nothing that would be left behind, and starts no other processes.</p>
+
+  <h3>Where the code is</h3>
+  <div class="scroll"><table>
+    <tr><th>Type</th><th>Its part</th><th>File, under <code>src/</code></th></tr>
+    <tr><td><code>CliApp</code></td><td>Commands, options, messages and exit codes</td><td class="id"><code>Rede.Net.Cli/CliApp.cs</code></td></tr>
+    <tr><td><code>Program</code></td><td>The streams and the console's encoding</td><td class="id"><code>Rede.Net.Cli/Program.cs</code></td></tr>
+    <tr><td><code>VersionInfo</code></td><td>What <code>version --json</code> prints</td><td class="id"><code>Rede.Net.Cli/CliApp.cs</code></td></tr>
+    <tr><td><code>RuntimeInfo</code></td><td>The facts behind it</td><td class="id"><code>Rede.Net.Runtime/RuntimeInfo.cs</code></td></tr>
+  </table></div>
+  <p>It puts <a href="N001_ProgramLoading.html">Program Loading</a>, <a href="N004_CapabilityBindings.html">Capability Bindings</a> and <a href="N003_StartupAndEvaluation.html">Startup and Evaluation</a> together, and <a href="N008_PackagingAndLocalInstall.html">Packaging and Local Install</a> installs it.</p>
+</section>
+
+<section id="verification">
+  <h2>Verification</h2>
+  <p>The tests are in <code>RunnerTests</code>. Except for exit code 5, they start <code>rede-net</code> as a separate process, as Reder does, in folders whose names have spaces and letters outside ASCII.</p>
+  <div class="scroll"><table>
+    <tr><th>Behaviour</th><th>Test</th></tr>
+    <tr><td>Hello world prints its message, with nothing on stderr and exit code 0</td><td><code>Hello_world_prints_its_message</code></td></tr>
+    <tr><td>Output is UTF-8, and paths can have any letters</td><td><code>Output_is_utf_8</code></td></tr>
+    <tr><td>A trace goes to stderr</td><td><code>A_trace_goes_to_stderr</code></td></tr>
+    <tr><td>A missing binding gives a warning, then an error with its place in the source, and exit code 1</td><td><code>Without_the_binding_the_run_fails_naming_the_operation_and_the_source</code></td></tr>
+    <tr><td>Exit code 3 for refused or missing bytecode</td><td><code>Refused_bytecode_has_its_own_exit_code</code></td></tr>
+    <tr><td>Exit code 4 for a binding that doesn't fit or isn't there</td><td><code>A_binding_that_cannot_be_loaded_has_its_own_exit_code</code></td></tr>
+    <tr><td>Exit code 2 and the usage for incorrect commands</td><td><code>Incorrect_usage_has_its_own_exit_code</code></td></tr>
+    <tr><td><code>version --json</code> gives the manifest's facts</td><td><code>Version_json_has_the_manifests_facts</code></td></tr>
+    <tr><td><code>version</code> shows the commit</td><td><code>Version_shows_the_commit_it_was_built_from</code></td></tr>
+    <tr><td>Exit code 5 for an error in <code>rede-net</code> itself</td><td><code>An_error_in_the_runner_itself_has_its_own_exit_code</code></td></tr>
+    <tr><td>The console's encoding is put back, on Windows</td><td><code>The_consoles_encoding_is_restored</code></td></tr>
+  </table></div>
+</section>
+
+<section id="decisions">
+  <h2>Decisions</h2>
+  <div class="scroll"><table>
+    <tr><th>Decision</th><th>Reason</th></tr>
+    <tr><td>A separate exit code for each kind of failure</td><td>Reder shows the code, and a script can tell a bad build from a program that failed. The codes are a contract, so existing ones shouldn't change meaning.</td></tr>
+    <tr><td>Only the program writes to stdout</td><td>Its output can be used by other programs.</td></tr>
+    <tr><td>Never pause at the end</td><td>Reder keeps its own window open, and a pause would block scripts.</td></tr>
+    <tr><td>Bindings only from the command line</td><td>What runs is exactly what the caller chose. See <a href="N004_CapabilityBindings.html">Capability Bindings</a>.</td></tr>
+  </table></div>
+</section>
+
+<section id="limitations">
+  <h2>Limitations</h2>
+  <ul>
+    <li>It can't pass arguments to the Rede program, and a program can't choose the exit code.</li>
+    <li>A path that starts with <code>-</code> is taken for an option. Writing it as <code>./-name</code> avoids that.</li>
+    <li>A build with uncommitted changes shows the commit it started from, and a build outside a Git checkout shows none.</li>
+    <li>If the process is ended from outside, the console's encoding isn't put back.</li>
+  </ul>
+</section>
+</main>
+</body>
+</html>
