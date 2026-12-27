@@ -1,0 +1,16 @@
+start
+  perform $app:Hello                                    (when initialized)
+    evaluate <rede.console:Console Message { itself: "Hello World, from Rede!" }, rede.console:Console Message { itself: "Success!" }>
+      perform $app:Say Together
+        evaluate rede.console:Console Message { itself: "Hello World, from Rede!" }
+          perform rede.console:Write Console Message    (external → binding)
+            binding received message = { itself: "Hello World, from Rede!" }
+        evaluate finished
+        evaluate rede.console:Console Message { itself: "Success!" }
+          perform rede.console:Write Console Message    (external → binding)
+            binding received message = { itself: "Success!" }
+        evaluate finished
+      $app:Say Together finished
+    evaluate finished
+  $app:Hello finished
+end

@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- rede-net, the runner. Installed as a self-contained single file (eng/install-local.ps1). It loads bindings'
+       assemblies at run time, so it can be neither trimmed nor compiled with Native AOT. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>rede-net</AssemblyName>
+    <RootNamespace>Rede.Net.Cli</RootNamespace>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Rede.Net.Runtime/Rede.Net.Runtime.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Rede.Net.Tests" />
+  </ItemGroup>
+
+</Project>

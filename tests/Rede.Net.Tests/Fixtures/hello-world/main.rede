@@ -1,0 +1,5 @@
+`The simplest "Hello World!", from "A General Introduction to Contextual Programming", 3.1.`
+
+Output Hello World ::
+    operation when initialized?
+        evaluate "Hello World!" as Console Message.

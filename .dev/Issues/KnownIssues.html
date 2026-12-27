@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Rede.Net: Known Issues</title>
+<link rel="stylesheet" href="../Features/features.css" />
+</head>
+<body>
+<main>
+<header>
+  <h1>Rede.Net: Known Issues</h1>
+  <p>What is wrong now and needs work.</p>
+  <p class="small">Current as of 2026-12-25. Abilities that are missing are features, in the <a href="../Features/FeatureMap.html">feature map</a>.</p>
+</header>
+
+<section id="issues">
+  <h2>Issues</h2>
+  <div class="scroll"><table>
+    <tr><th>Issue</th><th>Severity</th><th>Feature</th></tr>
+    <tr><td><b>The test suite doesn't cover the install script.</b><br>The script checks its own packages by running hello world, but only when someone runs it.</td><td>Low</td><td><a href="../Features/N008_PackagingAndLocalInstall.html">N008</a></td></tr>
+  </table></div>
+</section>
+
+<section id="conventions">
+  <h2>Conventions</h2>
+  <p>These follow the ones in Rede.Language.</p>
+  <ul>
+    <li><b>Only what is wrong now.</b> When an issue is fixed, its entry is removed, and the feature's page describes the correct behaviour.</li>
+    <li><b>The project at fault lists the issue,</b> whoever found it.</li>
+    <li><b>Severity:</b> High when a correct program is refused or does the wrong thing. Medium when a result or message is wrong or misleading and there is a way around it. Low for everything else.</li>
+  </ul>
+</section>
+</main>
+</body>
+</html>

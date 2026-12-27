@@ -1,0 +1,7 @@
+`STAND-IN for the conformance tests only. The real console capability (its name, contexts and
+ operations) is not decided and will be provided from outside the language.`
+
+Console Message :: a String of text to show in the console : context.
+
+`An external operation: declared here with its parameter, implemented per target by a binding.`
+Write Console Message :: writes a Console Message to the console : operation <message>.

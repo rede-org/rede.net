@@ -1,0 +1,11 @@
+P:System.DateTime.Now;Runs must be deterministic: no clocks
+P:System.DateTime.UtcNow;Runs must be deterministic: no clocks
+P:System.DateTime.Today;Runs must be deterministic: no clocks
+P:System.DateTimeOffset.Now;Runs must be deterministic: no clocks
+P:System.DateTimeOffset.UtcNow;Runs must be deterministic: no clocks
+M:System.Guid.NewGuid;Runs must be deterministic: no random identifiers
+M:System.Guid.CreateVersion7;Runs must be deterministic: no random identifiers
+T:System.Random;Runs must be deterministic: no random numbers
+P:System.Environment.NewLine;Output must be identical on every OS: write "\n"
+P:System.Environment.TickCount;Runs must be deterministic: no clocks
+P:System.Environment.TickCount64;Runs must be deterministic: no clocks

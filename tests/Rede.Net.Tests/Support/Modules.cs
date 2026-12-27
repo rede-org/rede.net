@@ -1,0 +1,62 @@
+using System.Text;
+using System.Text.Json.Nodes;
+using Rede.Net.Runtime;
+
+namespace Rede.Net.Tests.Support;
+
+/// <summary>Bytecode for tests: hello world as Rede.Compiler compiled it, and edits of it.</summary>
+internal static class Modules
+{
+    public const string ConsoleMessage = "rede.console:Console Message";
+    public const string WriteConsoleMessage = "rede.console:Write Console Message";
+    public const string OutputHelloWorld = "$app:Output Hello World";
+
+    public static string HelloWorldPath { get; } = Path.Combine(AppContext.BaseDirectory, "Fixtures", "hello-world", "hello.redebc");
+
+    public static string HelloWorldTrace() =>
+        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "hello-world", "trace.txt"));
+
+    /// <summary>Hello world, after <paramref name="edit"/> has changed its JSON.</summary>
+    public static byte[] HelloWorld(Action<JsonNode>? edit = null)
+    {
+        var module = JsonNode.Parse(File.ReadAllBytes(HelloWorldPath))!;
+        edit?.Invoke(module);
+        return Encoding.UTF8.GetBytes(module.ToJsonString());
+    }
+
+    public static RedeProgram Load(Action<JsonNode>? edit = null) => RedeProgram.Load(HelloWorld(edit));
+
+    /// <summary>Hello world's body: its three instructions.</summary>
+    public static JsonArray Body(this JsonNode module) => module["operations"]![0]!["body"]!.AsArray();
+
+    public static void AddType(this JsonNode module, string json) => module["types"]!.AsArray().Add(JsonNode.Parse(json));
+
+    public static void AddOperation(this JsonNode module, string json) => module["operations"]!.AsArray().Add(JsonNode.Parse(json));
+
+    /// <summary>Adds an application operation that takes a context and evaluates each text given as another.</summary>
+    public static void AddReaction(this JsonNode module, string id, string context, params (string Text, string Context)[] evaluations) =>
+        module.AddOperation($$"""
+            {
+              "id": "{{id}}",
+              "parameters": [{ "name": "it", "type": "{{context}}" }],
+              "body": [{{string.Join(", ", evaluations.Select(evaluation => Evaluate(evaluation.Text, evaluation.Context)))}}]
+            }
+            """);
+
+    /// <summary>Replaces hello world's body, dropping the debug section that described it.</summary>
+    public static void ReplaceBody(this JsonNode module, params string[] instructions)
+    {
+        module["operations"]![0]!["body"] = JsonNode.Parse($"[{string.Join(", ", instructions)}]");
+        module.AsObject().Remove("debug");
+    }
+
+    /// <summary>The instructions of <c>evaluate "text" as Context</c>.</summary>
+    public static string Evaluate(string text, string context) =>
+        $$"""{ "op": "push", "value": { "type": "String", "value": "{{text}}" } }, { "op": "as", "context": "{{context}}" }, { "op": "evaluate" }""";
+
+    /// <summary>The instructions of <c>evaluate &lt;"text" as Context, …&gt;</c>.</summary>
+    public static string EvaluateTogether(params (string Text, string Context)[] contexts) =>
+        string.Concat(contexts.Select(context =>
+            $$"""{ "op": "push", "value": { "type": "String", "value": "{{context.Text}}" } }, { "op": "as", "context": "{{context.Context}}" }, """))
+        + $$"""{ "op": "evaluateTogether", "count": {{contexts.Length}} }""";
+}

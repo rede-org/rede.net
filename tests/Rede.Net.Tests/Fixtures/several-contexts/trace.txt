@@ -1,0 +1,16 @@
+start
+  perform $app:Start                                    (when initialized)
+    evaluate <rede.console:Console Message { itself: "Welcome!" }, $app:Visitor { itself: "Ada" }>
+      perform $app:Greet Visitor
+        evaluate rede.console:Console Message { itself: "Greeted a visitor." }
+          perform rede.console:Write Console Message    (external → binding)
+            binding received message = { itself: "Greeted a visitor." }
+        evaluate finished
+      $app:Greet Visitor finished
+    evaluate finished
+    evaluate rede.console:Console Message { itself: "Done." }
+      perform rede.console:Write Console Message        (external → binding)
+        binding received message = { itself: "Done." }
+    evaluate finished
+  $app:Start finished
+end
