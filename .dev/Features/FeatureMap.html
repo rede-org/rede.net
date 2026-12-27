@@ -83,7 +83,12 @@
   </ol>
   <p>Both steps need:</p>
   <ul>
-    <li><b>A build entry in <code>rede.runtime.json</code>.</b> It says that the runtime can build, and with which command, as <code>run</code> does for running. Hosts will read it, so its shape has to be agreed before any of this is built.</li>
+    <li><b>A build entry in <code>rede.runtime.json</code>.</b> It says that the runtime can build, and with which command, as <code>run</code> does for running. It is optional, and a runtime without it can't build. For packaging it looks like this:
+      <pre><code>"build": {
+  "command": "rede-net.exe",
+  "arguments": ["build", "{program}", "{bindings...}", "--output", "{output}"]
+}</code></pre>
+      The host fills in the output folder, and the other placeholders as for <code>run</code>. What generated C# adds to it isn't decided yet.</li>
     <li><b>Errors and exit codes like the runner's.</b> An error starts with its place in the Rede source when it has one. Today only errors during a run do. Refused bytecode and unsuitable bindings are reported without a place. An executable reports its own errors in the same way.</li>
     <li><b>A way for a binding's manifest to say that it needs a console.</b> The build uses it to mark a Windows executable as a console program or a windowed one. Generated C# does that with the project's output type, <code>Exe</code> or <code>WinExe</code>. Packaging has no project to build, so it has to set the mark in its copy of the runner. macOS and Linux have no such mark, so there the package has to ask for a terminal. A host can use the same declaration to decide whether a run gets a console window.</li>
   </ul>
