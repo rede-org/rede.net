@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Builds the runtime and the console binding, and installs them with the console capability where Reder looks.
+    Builds the runtime and the console binding, and installs them with the console capability in the shared Rede folder.
 
 .DESCRIPTION
     1. Publishes rede-net as a self-contained single file, and the console binding.
@@ -12,7 +12,7 @@
            runtimes/rede.net/<version>/            rede.runtime.json and the runner
            bindings/rede.net.console/<version>/    rede.binding.json and the binding's assembly
            capabilities/rede.console/<version>/    rede.capability.json and its declarations (a stand-in)
-       Reder may look at any moment, so each is copied beside its final place and then renamed.
+       A tool may read these folders at any moment, so each is copied beside its final place and then renamed.
 
     Works in Windows PowerShell 5.1 and PowerShell 7.
 

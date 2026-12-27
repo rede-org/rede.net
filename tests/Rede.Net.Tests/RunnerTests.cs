@@ -7,7 +7,7 @@ using Rede.Net.Tests.Support;
 
 namespace Rede.Net.Tests;
 
-/// <summary><c>rede-net</c> as its own process, the way Reder and people start it.</summary>
+/// <summary><c>rede-net</c> as its own process, the way people and other tools start it.</summary>
 public sealed class RunnerTests : IDisposable
 {
     private readonly TemporaryFolder _folder = new();

@@ -1,6 +1,6 @@
 {
   // Capability package metadata. The package's Rede declarations live in the files listed under "sources".
-  // A local stand-in for an externally provided capability (real capabilities are imported in Reder).
+  // A local stand-in for an externally provided capability.
   // Rename the id/version freely (they are opaque to the language); keep hello-world/rede.project.json in sync.
   "schemaVersion": 1,
   "id": "rede.console",

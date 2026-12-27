@@ -134,7 +134,7 @@
   <p>The contract assembly is the exception. Every binding gets the runtime's copy, even if it ships one, because two copies of <code>ICapabilityBinding</code> would be two different interfaces to .NET. That assembly's version follows the contract and not the release, so a binding doesn't have to be rebuilt for each release of the runtime.</p>
 
   <h3>Matching versions</h3>
-  <p><code>VersionRange</code> compares a version with a manifest's range as text. Reder and Rede.Language follow the same rules, so all of them agree on whether a binding fits.</p>
+  <p><code>VersionRange</code> compares a version with a manifest's range as text. The rules are Rede.Language's. Any tool that follows them too, as Reder does, agrees with the runtime on whether a binding fits.</p>
 
   <h3>Where the code is</h3>
   <div class="scroll"><table>

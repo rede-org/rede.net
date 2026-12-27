@@ -10,13 +10,13 @@
 <main>
 <header>
   <h1>N008 · Packaging and Local Install</h1>
-  <p><span class="chip good">implemented</span> &nbsp;Puts the runtime, the console binding and the console capability where Reder looks</p>
+  <p><span class="chip good">implemented</span> &nbsp;Puts the runtime, the console binding and the console capability in the shared Rede folder</p>
   <p class="small"><a href="FeatureMap.html">Back to the feature map</a></p>
 </header>
 
 <section id="purpose">
   <h2>Purpose</h2>
-  <p>Reder doesn't contain a runtime. It looks in a known folder for runtimes, bindings and capabilities, and offers what it finds there. This feature turns what this repository builds into packages of that kind, and installs them on the machine it is built on.</p>
+  <p>Tools that run Rede programs don't need a runtime of their own. Runtimes, bindings and capabilities go in a known folder, the shared Rede folder, where any tool can find them. Reder is one tool that does, and offers what it finds there. This feature turns what this repository builds into packages of that kind, and installs them on the machine it is built on.</p>
   <p>It is for development. Publishing releases that others can download is a later step.</p>
 </section>
 
@@ -31,7 +31,7 @@
   runtimes\rede.net\0.1.0\             rede.runtime.json, and the runner
   bindings\rede.net.console\0.1.0\     rede.binding.json, and the binding's assembly
   capabilities\rede.console\0.1.0\     rede.capability.json, and its declarations in Rede</code></pre>
-  <p>Reder needs all three to run hello world: the capability to check the program, the runtime to run it, and the binding to print. The runner is a single program that includes .NET, so nothing else has to be installed.</p>
+  <p>Going from source to a running hello world takes all three: the capability to check the program, the runtime to run it, and the binding to print. The runner is a single program that includes .NET, so nothing else has to be installed.</p>
 
   <h3>Nothing is installed unless it works</h3>
   <figure>
@@ -45,7 +45,7 @@
       <path class="arrow dashed" d="M95 76 V120" /><path class="arrow dashed" d="M305 76 V120" /><path class="arrow dashed" d="M515 76 V120" />
       <rect class="eval" x="10" y="122" width="590" height="42" rx="8" /><text class="mid" x="305" y="148">Stop, and leave what is installed as it is</text>
     </svg>
-    <figcaption>The packages are used the way Reder will use them before they replace anything.</figcaption>
+    <figcaption>The packages are used the way other tools will use them before they replace anything.</figcaption>
   </figure>
 
   <h3>Installing again</h3>
@@ -61,21 +61,21 @@
 
 <section id="rules">
   <h2>Language rules</h2>
-  <p>None apply. The folders and manifests are agreed with Reder, as described below.</p>
+  <p>None apply. The folders and manifests are a contract with any tool that reads them, as described below.</p>
 </section>
 
 <section id="how">
   <h2>How it works</h2>
   <h3>Manifests</h3>
-  <p>The binding's and the capability's manifests are files in this repository. The runtime's manifest is written by the script, from what the newly built runner answers to <code>version --json</code>. The versions in the manifest are therefore the ones the program really has. The manifest adds what only the build knows: the platform, and the command Reder starts.</p>
+  <p>The binding's and the capability's manifests are files in this repository. The runtime's manifest is written by the script, from what the newly built runner answers to <code>version --json</code>. The versions in the manifest are therefore the ones the program really has. The manifest adds what only the build knows: the platform, and the command that starts the runtime.</p>
   <pre><code>"run": {
   "command": "rede-net.exe",
   "arguments": ["run", "{program}", "{bindings...}"]
 }</code></pre>
-  <p>Reder fills in the path of the bytecode and the folders of the chosen bindings. It needs no knowledge of its own about <code>rede-net</code>, so another runtime can describe itself in the same way.</p>
+  <p>The tool that starts the runtime fills in the path of the bytecode and the folders of the chosen bindings. It needs no knowledge of its own about <code>rede-net</code>, so another runtime can describe itself in the same way.</p>
 
-  <h3>What Reder accepts</h3>
-  <p>Reder lists what is installed by reading manifests only. It never runs anything to find out. It shows a package as damaged if:</p>
+  <h3>What makes a package valid</h3>
+  <p>A tool can list what is installed by reading manifests only, without running anything. Reder works this way. A package counts as damaged if:</p>
   <ul>
     <li>the manifest is missing, isn't valid JSON, lacks a fact, or has a <code>schemaVersion</code> other than 1;</li>
     <li>the ID and version aren't exactly the names of the package's folders, including upper and lower case;</li>
@@ -84,7 +84,7 @@
   <p>Comments, trailing commas and unknown properties are allowed. Platforms are .NET runtime identifiers, such as <code>win-x64</code>. An installed version isn't supposed to change, so a build that differs gets a new version, except during development.</p>
 
   <h3>Replacing a package</h3>
-  <p>Reder may look at the folders at any moment, and should never see half a package. The script copies the new package beside its final place, under the version's name with <code>.incoming</code> added. It then renames the old folder out of the way, renames the new one into place, and deletes the old one. Renaming a folder happens at once, or not at all.</p>
+  <p>A tool may look at the folders at any moment, and should never see half a package. The script copies the new package beside its final place, under the version's name with <code>.incoming</code> added. It then renames the old folder out of the way, renames the new one into place, and deletes the old one. Renaming a folder happens at once, or not at all.</p>
 
   <h3>The runner as a single file</h3>
   <p>The runner is published self-contained, which means that .NET is part of it. It can't be trimmed or compiled ahead of time, because it loads the assemblies of bindings that aren't known when it is built.</p>
@@ -115,10 +115,10 @@
   <h2>Decisions</h2>
   <div class="scroll"><table>
     <tr><th>Decision</th><th>Reason</th></tr>
-    <tr><td>Include .NET in the runner</td><td>Reder checks only that the runtime's folder is there, so the runtime has to bring everything it needs.</td></tr>
+    <tr><td>Include .NET in the runner</td><td>A manifest has no way to say that .NET has to be installed, so a tool can't check for it. The runtime has to bring everything it needs.</td></tr>
     <tr><td>Write the runtime's manifest from the runner's own answer</td><td>The two can't disagree.</td></tr>
-    <tr><td>Install the capability from this repository</td><td>It is a stand-in without a home of its own, and Reder doesn't offer the binding without it.</td></tr>
-    <tr><td>Rename folders into place</td><td>Reder never reads a package that is only partly copied.</td></tr>
+    <tr><td>Install the capability from this repository</td><td>It is a stand-in without a home of its own, and a program that uses the binding can't be checked without it.</td></tr>
+    <tr><td>Rename folders into place</td><td>A tool never reads a package that is only partly copied.</td></tr>
   </table></div>
 </section>
 

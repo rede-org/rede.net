@@ -85,7 +85,7 @@ Write Console Message :: writes a Console Message to the console : operation &lt
   <div class="scroll"><table>
     <tr><th>Decision</th><th>Reason</th></tr>
     <tr><td>Always UTF-8 with <code>\n</code></td><td>A program's output is the same on every machine, so it can be compared and piped.</td></tr>
-    <tr><td>Flush after each message</td><td>Reder can end the program at any moment, without a chance to write what is left.</td></tr>
+    <tr><td>Flush after each message</td><td>Whatever started the program can end it at any moment, without a chance to write what is left.</td></tr>
     <tr><td>Refuse operations it doesn't know</td><td>The runtime calls it only for what its manifest declares. An unknown operation means that the two have drifted apart, and ignoring it would hide that.</td></tr>
   </table></div>
 </section>
