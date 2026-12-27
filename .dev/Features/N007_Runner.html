@@ -16,7 +16,7 @@
 
 <section id="purpose">
   <h2>Purpose</h2>
-  <p>The runtime is a library, and <code>rede-net</code> is the program around it. It is how people run bytecode from a terminal, and how Reder runs a project. It has no knowledge of its own about Rede: it reads the arguments, puts the other features together, and reports how the run went.</p>
+  <p>The runtime is a library, and <code>rede-net</code> is the program around it. It is how people run bytecode from a terminal, and how other tools, such as Reder, run a program. It has no knowledge of its own about Rede: it reads the arguments, puts the other features together, and reports how the run went.</p>
 </section>
 
 <section id="behaviour">
@@ -68,7 +68,7 @@ rede-net help</code></pre>
 
 <section id="rules">
   <h2>Language rules</h2>
-  <p>The runner carries out no rule. Its arguments, streams and exit codes are agreed with Reder, which starts the runner in a console window of its own, shows the exit code, and ends the process when the user presses Stop.</p>
+  <p>The runner carries out no rule. Its arguments, streams and exit codes are a contract with whatever starts it, whether a person, a script or another tool. Reder is one example: it starts the runner in a console window of its own, shows the exit code, and ends the process when the user presses Stop.</p>
 </section>
 
 <section id="how">
@@ -80,7 +80,7 @@ rede-net help</code></pre>
   <p>Bindings write UTF-8 bytes, and a Windows console shows them correctly only when it is set to UTF-8. <code>Program</code> sets that before the run. The setting belongs to the console and not to the process, so it is put back at the end. Otherwise it would affect whatever the user runs next in the same window.</p>
 
   <h3>Being replaced and being stopped</h3>
-  <p>The bytecode file is read whole and closed before the program starts, so that a new build can replace it during a run. Reder stops a program by ending the process without notice. The runner holds nothing that would be left behind, and starts no other processes.</p>
+  <p>The bytecode file is read whole and closed before the program starts, so that a new build can replace it during a run. A tool may stop a program by ending the process without notice. The runner holds nothing that would be left behind, and starts no other processes.</p>
 
   <h3>Where the code is</h3>
   <div class="scroll"><table>
@@ -95,7 +95,7 @@ rede-net help</code></pre>
 
 <section id="verification">
   <h2>Verification</h2>
-  <p>The tests are in <code>RunnerTests</code>. Except for exit code 5, they start <code>rede-net</code> as a separate process, as Reder does, in folders whose names have spaces and letters outside ASCII.</p>
+  <p>The tests are in <code>RunnerTests</code>. Except for exit code 5, they start <code>rede-net</code> as a separate process, as other tools do, in folders whose names have spaces and letters outside ASCII.</p>
   <div class="scroll"><table>
     <tr><th>Behaviour</th><th>Test</th></tr>
     <tr><td>Hello world prints its message, with nothing on stderr and exit code 0</td><td><code>Hello_world_prints_its_message</code></td></tr>
@@ -116,9 +116,9 @@ rede-net help</code></pre>
   <h2>Decisions</h2>
   <div class="scroll"><table>
     <tr><th>Decision</th><th>Reason</th></tr>
-    <tr><td>A separate exit code for each kind of failure</td><td>Reder shows the code, and a script can tell a bad build from a program that failed. The codes are a contract, so existing ones shouldn't change meaning.</td></tr>
+    <tr><td>A separate exit code for each kind of failure</td><td>A tool can show the code, and a script can tell a bad build from a program that failed. The codes are a contract, so existing ones shouldn't change meaning.</td></tr>
     <tr><td>Only the program writes to stdout</td><td>Its output can be used by other programs.</td></tr>
-    <tr><td>Never pause at the end</td><td>Reder keeps its own window open, and a pause would block scripts.</td></tr>
+    <tr><td>Never pause at the end</td><td>A pause would block scripts and other tools. A tool that shows the output in a window can keep that window open itself.</td></tr>
     <tr><td>Bindings only from the command line</td><td>What runs is exactly what the caller chose. See <a href="N004_CapabilityBindings.html">Capability Bindings</a>.</td></tr>
   </table></div>
 </section>

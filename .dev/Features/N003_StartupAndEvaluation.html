@@ -209,7 +209,7 @@ Say Together :: Console Message with Console Message :
   <h2>Decisions</h2>
   <div class="scroll"><table>
     <tr><th>Decision</th><th>Reason</th></tr>
-    <tr><td>Keep to the module's order</td><td>The order is then decided once, by the compiler, and every runtime that does the same agrees. Reder can show it without running the program.</td></tr>
+    <tr><td>Keep to the module's order</td><td>The order is then decided once, by the compiler, and every runtime that does the same agrees. A tool can show it without running the program.</td></tr>
     <tr><td>Refuse <code>when initialized</code> operations with parameters</td><td>Nothing can supply contexts at startup yet. Refusing the program shows the problem before anything has happened.</td></tr>
     <tr><td>Limit how deep evaluations nest</td><td>S-TERM-1 allows a limit. Without one, evaluations that keep causing each other would overflow the stack, which ends the process with no useful error.</td></tr>
     <tr><td>Warn about a missing binding at load, and fail only if the operation occurs</td><td>A program may never reach that operation in a given run.</td></tr>

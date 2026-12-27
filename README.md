@@ -15,7 +15,7 @@ Rede.Net is the .NET runtime for Rede. It runs the bytecode (`.redebc`) that [Re
 | [Rede.Language](https://github.com/rede-org/rede-language) | Defines Rede, and checks and analyzes programs |
 | [Rede.Compiler](https://github.com/rede-org/rede-compiler) | Compiles analyzed programs to bytecode |
 | Rede.Net | Runs bytecode on .NET |
-| [Reder](https://github.com/lstertz/Reder) | The development environment that brings them together |
+| [Reder](https://github.com/lstertz/Reder) | A development environment for Rede, and one example of a tool that uses all three |
 
 ## Features
 
@@ -59,7 +59,7 @@ rede-net help
 ./eng/install-local.ps1
 ```
 
-This builds and checks three packages, then installs them where Reder looks: `%LOCALAPPDATA%\Rede\` (other OSes: `~/.local/share/rede/`).
+This builds and checks three packages, then installs them in the shared Rede folder: `%LOCALAPPDATA%\Rede\` (other OSes: `~/.local/share/rede/`). Any tool can find them there; Reder is one that does.
 
 | Folder | Contents |
 |---|---|

@@ -107,7 +107,7 @@ end</code></pre>
   <h2>Decisions</h2>
   <div class="scroll"><table>
     <tr><th>Decision</th><th>Reason</th></tr>
-    <tr><td>Report events, and format them elsewhere</td><td>Another tool can use what happened without reading text. Showing a run in Reder is one possible use.</td></tr>
+    <tr><td>Report events, and format them elsewhere</td><td>Another tool can use what happened without reading text. Showing a run in a development environment is one possible use.</td></tr>
     <tr><td>Report each event as it happens</td><td>A trace is useful up to the moment a run fails or is stopped.</td></tr>
     <tr><td>Leave out times and durations</td><td>They differ between runs, and traces could no longer be compared.</td></tr>
     <tr><td>Enforce this in the build</td><td>One clock added by accident would be hard to notice in a review.</td></tr>

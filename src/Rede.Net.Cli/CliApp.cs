@@ -11,7 +11,7 @@ namespace Rede.Net.Cli;
 
 /// <summary>
 /// <c>rede-net</c>: runs bytecode. While a program runs, stdout carries only what its bindings write there; warnings,
-/// errors and traces go to stderr. Reder reports the exit codes, so they are a contract.
+/// errors and traces go to stderr. Tools and scripts rely on the exit codes, so they are a contract.
 /// </summary>
 internal static class CliApp
 {

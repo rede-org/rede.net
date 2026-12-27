@@ -26,7 +26,7 @@
     <tr><td class="id"><a href="N005_ConsoleBinding.html">N005</a></td><td>Console Binding</td><td><span class="chip good">implemented</span></td><td>Performs <code>Write Console Message</code> of the stand-in <code>rede.console</code> capability by writing the message to stdout as a line.</td></tr>
     <tr><td class="id"><a href="N006_Tracing.html">N006</a></td><td>Tracing</td><td><span class="chip good">implemented</span></td><td>Reports what happens during a run as nested events, and writes them as text. Two runs of a program give the same trace.</td></tr>
     <tr><td class="id"><a href="N007_Runner.html">N007</a></td><td>Runner</td><td><span class="chip good">implemented</span></td><td><code>rede-net</code>, the command line program: runs bytecode with the bindings it is given, and reports how the run ended through its exit code.</td></tr>
-    <tr><td class="id"><a href="N008_PackagingAndLocalInstall.html">N008</a></td><td>Packaging and Local Install</td><td><span class="chip good">implemented</span></td><td>Builds the runtime, the console binding and the console capability as packages, and installs them where Reder looks.</td></tr>
+    <tr><td class="id"><a href="N008_PackagingAndLocalInstall.html">N008</a></td><td>Packaging and Local Install</td><td><span class="chip good">implemented</span></td><td>Builds the runtime, the console binding and the console capability as packages, and installs them in the shared Rede folder, where tools can find them.</td></tr>
     <tr><td class="id"><a href="N009_EvaluatingSeveralContexts.html">N009</a></td><td>Evaluating Several Contexts Together</td><td><span class="chip good">implemented</span></td><td>Performs <code>evaluate &lt;a, b&gt;</code>: the operations that require exactly those contexts occur, and each context goes to the right parameter.</td></tr>
   </table></div>
 </section>
@@ -70,7 +70,7 @@
     <li><b>More of the binding contract.</b> Return values, bindings that evaluate contexts, and bindings that run in another process or on another stack.</li>
     <li><b>New forms of bytecode.</b> Rede.Compiler plans a compact binary encoding, and units that are compiled separately and linked at load.</li>
     <li><b>Translating bytecode to C#</b> as an alternative to interpreting it.</li>
-    <li><b>Published releases</b> of the runtime and its bindings, for Reder to download and install.</li>
+    <li><b>Published releases</b> of the runtime and its bindings, for people and tools to download and install.</li>
   </ul>
 </section>
 
