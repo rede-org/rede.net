@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>N011: Reading and Changing Data</title>
+<link rel="stylesheet" href="features.css" />
+</head>
+<body>
+<main>
+<header>
+  <h1>N011 · Reading and Changing Data</h1>
+  <p><span class="chip none">planned</span> &nbsp;Will carry out S-DATA-1, S-DATA-2 and S-DATA-3, for L014 and L015</p>
+  <p class="small">Part of <a href="FeatureMap.html#v020">version 0.2.0</a>. Nothing on this page is built yet. <a href="FeatureMap.html">Back to the feature map</a></p>
+</header>
+
+<section id="purpose">
+  <h2>Purpose</h2>
+  <p>In language 0.1, an operation could evaluate a context but not look inside it. In 0.2 it can read a context's data and change them. That is how an operation moves the program's state forward, and how it hands a result back to whatever evaluated it.</p>
+  <p>This changes the most in the runtime. Until now, nothing in a running program could change. Rede.Language describes the two parts as <a href="https://github.com/rede-org/rede-language/blob/main/.dev/Features/L014_ReadingData.html">L014</a> and <a href="https://github.com/rede-org/rede-language/blob/main/.dev/Features/L015_ChangingData.html">L015</a>.</p>
+</section>
+
+<section id="behaviour">
+  <h2>Behaviour</h2>
+  <pre><code>Total Order :: works out the total of an Order : operation &lt;order&gt;?
+    order(total) is order(quantity) * order(price).</code></pre>
+  <ul>
+    <li><b>Reading gives the data as they are at that moment.</b> A context or record that stands for a number or text gives its primary value.</li>
+    <li><b>A change is made to the context itself.</b> Whoever evaluated the <code>Order</code> can read its <code>total</code> afterwards, and so can every operation that is given it later.</li>
+    <li><b>Contexts are shared, and everything else is copied.</b> After <code>segment(start) is other(start)</code>, changing one of the two points leaves the other as it was.</li>
+    <li><b>Several changes in one statement</b> are worked out together, and then set from left to right. Two values can be swapped that way.</li>
+    <li><b>A change makes nothing occur.</b> Only <code>evaluate</code> does.</li>
+  </ul>
+  <p>A binding still can't change a context. It receives the data as they were when it was called.</p>
+</section>
+
+<section id="rules">
+  <h2>Language rules</h2>
+  <div class="scroll"><table>
+    <tr><th>Rule</th><th>What the runtime will do</th></tr>
+    <tr><td class="id">S-DATA-1</td><td>Read a field from a context or record, as it is when the instruction runs.</td></tr>
+    <tr><td class="id">S-DATA-2</td><td>Set data inside the context itself, after every value in the statement has been worked out.</td></tr>
+    <tr><td class="id">S-DATA-3</td><td>Behave as if records, numbers and text were copied wherever they are given, and share contexts.</td></tr>
+    <tr><td class="id">S-INPUT-1</td><td>Keep giving operations the instance itself. This is the first time that a program can tell.</td></tr>
+  </table></div>
+</section>
+
+<section id="how">
+  <h2>How it works</h2>
+  <h3>Contexts change, values don't</h3>
+  <p><code>DataValue</code>s stay unchangeable, as they are today. The only thing that can change is which data a <code>ContextInstance</code> holds. A change builds new data and gives them to the context:</p>
+
+  <figure>
+    <svg viewBox="0 0 820 236" role="img" aria-label="Before the change, the Segment context holds data with start and finish. After segment(finish)(x) is 5, the same context holds new data: a new finish, and the same start as before. Whoever still has the old data sees no change.">
+      <defs><marker id="head" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path class="headfill" d="M0 0 L8 4 L0 8 z" /></marker></defs>
+      <rect class="eval" x="10" y="90" width="170" height="56" rx="8" /><text class="mid" x="95" y="114" font-weight="600">the Segment</text><text class="sub mid" x="95" y="133">one context, shared</text>
+      <text class="sub" x="290" y="18">Data before</text>
+      <rect class="box dashed" x="290" y="28" width="200" height="56" rx="8" /><text class="mid" x="390" y="52">start, finish</text><text class="sub mid" x="390" y="71">kept by a trace or binding</text>
+      <text class="sub" x="290" y="222">Data after</text>
+      <rect class="op" x="290" y="150" width="200" height="56" rx="8" /><text class="mid" x="390" y="174">start, finish</text><text class="sub mid" x="390" y="193">new</text>
+      <rect class="box" x="610" y="8" width="200" height="46" rx="8" /><text class="mid" x="710" y="36">finish: x: 2, y: 0</text>
+      <rect class="box" x="610" y="92" width="200" height="46" rx="8" /><text class="mid" x="710" y="120">start: x: 1, y: 1</text>
+      <rect class="op" x="610" y="176" width="200" height="46" rx="8" /><text class="mid" x="710" y="204">finish: x: 5, y: 0</text>
+      <path class="arrow dashed" d="M180 106 H230 V56 H288" /><text class="sub" x="196" y="46">until then</text>
+      <path class="arrow" d="M180 130 H230 V178 H288" /><text class="sub" x="196" y="196">from then on</text>
+      <path class="arrow" d="M490 46 H550 V31 H608" /><path class="arrow" d="M490 66 H550 V106 H608" />
+      <path class="arrow" d="M490 168 H550 V124 H608" /><path class="arrow" d="M490 190 H550 V199 H608" />
+    </svg>
+    <figcaption>What <code>segment(finish)(x) is 5</code> does. Only the blue parts are new.</figcaption>
+  </figure>
+  <p>This gives the language's rules without any copying of records:</p>
+  <ul>
+    <li><b>S-DATA-3 needs no code.</b> A record that is read, named, given or set can be the same object everywhere, because nobody can change it. The rule allows this, since a program can't tell.</li>
+    <li><b>Bindings and traces are safe.</b> What they were given stays as it was, even if a binding keeps it or works asynchronously.</li>
+    <li><b>Everyone with the context sees the change,</b> since they all hold the one <code>ContextInstance</code>.</li>
+  </ul>
+
+  <h3>In the bytecode</h3>
+  <div class="scroll"><table>
+    <tr><th>Instruction</th><th>What the interpreter does</th></tr>
+    <tr><td class="id"><code>read</code></td><td>Takes a context or record from the stack and gives one of its fields. Each step into the data is one instruction.</td></tr>
+    <tr><td class="id"><code>change</code></td><td>Takes a value for each place, and then sets the places from the first to the last. A place is a name and a path, such as <code>segment</code> and <code>finish</code>, <code>x</code>.</td></tr>
+  </table></div>
+  <p>To set a place, the interpreter goes down the path, and then back up, making new data for each level with one field replaced. Each place starts from the data that the one before it left. Records can be nested deeper than calls can be, so this is a loop and not recursion, as elsewhere in the runtime.</p>
+  <p>The name of a place is one of the operation's inputs, or a name that it gave. The second needs <a href="N014_NewInstancesAndNamedValues.html">New Instances and Named Values</a>, which is built after this.</p>
+
+  <h3>Trace events need data of their own</h3>
+  <p><code>EvaluationStarted</code> holds the <code>ContextInstance</code> today. A tool that keeps the event and looks at it later would then see data from after a change. The events will hold the context's ID and its data at that moment instead.</p>
+  <p>A change is a new event, and a line in the trace: <code>change order(total) to 15</code>.</p>
+
+  <h3>Where the code will be</h3>
+  <div class="scroll"><table>
+    <tr><th>What</th><th>File, under <code>src/Rede.Net.Runtime/</code></th></tr>
+    <tr><td>Data that a context can replace</td><td><code>Execution/InstanceFactory.cs</code></td></tr>
+    <tr><td><code>read</code> and <code>change</code></td><td><code>Execution/Interpreter.cs</code></td></tr>
+    <tr><td>The instructions, and checking places and types</td><td><code>Bytecode/</code></td></tr>
+    <tr><td>Events with data of their own, and the new one</td><td><code>Tracing/</code></td></tr>
+  </table></div>
+</section>
+
+<section id="verification">
+  <h2>Verification</h2>
+  <p>What the tests have to show:</p>
+  <ul>
+    <li>Rede.Compiler's <code>reading-data</code> and <code>changing-data</code> examples give the expected traces, with an operation at startup added.</li>
+    <li>The operation that evaluated a context sees the change afterwards, and so does the next operation given that context.</li>
+    <li>In <code>evaluate &lt;a, a&gt;</code>, a change through one parameter shows through the other.</li>
+    <li>A record copied from one context to another, or read before a change, keeps its values.</li>
+    <li>Two records can be swapped. Setting a record and then a value inside it, in one statement, does both in order.</li>
+    <li>A binding that keeps its arguments never sees a later change, and neither does a kept trace event.</li>
+    <li>A value inside records nested 20,000 deep can be changed.</li>
+    <li>Places that don't exist, and values of the wrong type, are refused.</li>
+  </ul>
+</section>
+
+<section id="decisions">
+  <h2>Decisions</h2>
+  <div class="scroll"><table>
+    <tr><th>Decision</th><th>Reason</th></tr>
+    <tr><td>Replace a context's data instead of changing them in place</td><td>Copying then can't be forgotten anywhere, and bindings and traces need no copies of their own. A change costs a little more, in proportion to the fields along its path.</td></tr>
+    <tr><td>Build reading first, and changing after arithmetic and conditions</td><td>Those only need reading, and Rede.Compiler's example for changing uses both. It is also the order that Rede.Language suggests.</td></tr>
+    <tr><td>Show changes in the trace</td><td>They are now part of why something happened.</td></tr>
+  </table></div>
+</section>
+
+<section id="limitations">
+  <h2>Limitations</h2>
+  <ul>
+    <li>When two operations respond to one context and one changes it, what the other sees depends on their order. The order is the same on every run, but a program can't state it yet (S-ORD-1).</li>
+    <li>Nothing can react to a change.</li>
+  </ul>
+</section>
+</main>
+</body>
+</html>

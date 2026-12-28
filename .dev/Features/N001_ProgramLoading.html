@@ -138,6 +138,21 @@
     <li>The whole module is held in memory.</li>
   </ul>
 </section>
+<section id="v020">
+  <h2>Changes in 0.2.0</h2>
+  <p><span class="chip none">planned</span> &nbsp;Loading learns the new parts of the format. Its steps stay as they are, and so does the bytecode version, 0. The rest of this page describes the runtime as it is now.</p>
+  <div class="scroll"><table>
+    <tr><th>From</th><th>What changes here</th></tr>
+    <tr><td class="id"><a href="N010_NumbersAndArithmetic.html">N010</a></td><td>A <code>Num</code> can have decimals, and is accepted only in its shortest form. <code>as</code> can name a record. <code>operator</code> and <code>negative</code> are new.</td></tr>
+    <tr><td class="id"><a href="N011_ReadingAndChangingData.html">N011</a></td><td><code>read</code> and <code>change</code> are new. Following the stack now has to look up the types of fields and places.</td></tr>
+    <tr><td class="id"><a href="N012_TextFromValues.html">N012</a></td><td><code>convert</code> and <code>text</code> are new.</td></tr>
+    <tr><td class="id"><a href="N013_Conditions.html">N013</a></td><td>Conditions are a new qualification. Their instructions are followed like a body, and have to leave two values that can be compared. The debug information can have places for them.</td></tr>
+    <tr><td class="id"><a href="N014_NewInstancesAndNamedValues.html">N014</a></td><td><code>new</code>, <code>name</code> and <code>named</code> are new. A body's names are followed along with its stack.</td></tr>
+    <tr><td class="id"><a href="N015_StartingWithContexts.html">N015</a></td><td>Operations at startup may have parameters, but no two of one type. The step that checks for open rules then has only stated orders left to warn about.</td></tr>
+  </table></div>
+  <p>Bytecode that has something unknown is refused today with a message from the JSON library, such as <code>Read unrecognized type discriminator id 'read'</code>. Since newer bytecode can still have version 0, the message should say that the program needs a newer runtime, and name the language version it was written in. This belongs to the first step.</p>
+  <p class="small"><a href="FeatureMap.html#v020">All of version 0.2.0</a></p>
+</section>
 </main>
 </body>
 </html>

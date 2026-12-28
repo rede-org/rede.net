@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>N013: Conditions</title>
+<link rel="stylesheet" href="features.css" />
+</head>
+<body>
+<main>
+<header>
+  <h1>N013 · Conditions</h1>
+  <p><span class="chip none">planned</span> &nbsp;Will carry out S-WHEN-1, for L010</p>
+  <p class="small">Part of <a href="FeatureMap.html#v020">version 0.2.0</a>. Nothing on this page is built yet. <a href="FeatureMap.html">Back to the feature map</a></p>
+</header>
+
+<section id="purpose">
+  <h2>Purpose</h2>
+  <p>An operation can say for which values of its contexts it occurs, as in <code>when count &gt; 0</code>. Several operations can then respond to the same context in different cases, and an operation that causes itself can stop.</p>
+  <p>This extends how <a href="N003_StartupAndEvaluation.html">Startup and Evaluation</a> selects operations. Rede.Language calls the feature <a href="https://github.com/rede-org/rede-language/blob/main/.dev/Features/L010_Conditions.html">L010</a>.</p>
+</section>
+
+<section id="behaviour">
+  <h2>Behaviour</h2>
+  <pre><code>Count Down :: counts down a Count : operation &lt;count&gt; when count &gt; 0?
+    evaluate count to Console Message,
+    evaluate count - 1.
+
+Finish :: ends a Count : operation &lt;count&gt; when count = 0?
+    evaluate "Done!" as Console Message.</code></pre>
+  <ul>
+    <li><b>Every condition has to hold.</b> They can stand beside <code>when initialized</code>, and on a capability's external operations.</li>
+    <li><b>A condition is checked when the operation's turn comes,</b> not when the context is evaluated. If an earlier operation changed the context, the condition sees the change.</li>
+    <li><b>Numbers are compared by value.</b> Texts are equal only if every stored character is the same.</li>
+    <li><b>Dividing by zero in a condition</b> means that the operation doesn't occur, even with <code>not</code>. That isn't an error.</li>
+    <li><b>Nothing occurring isn't an error</b> either.</li>
+  </ul>
+  <p>A trace shows each operation that was passed over, with the values that were compared:</p>
+  <pre><code>evaluate $app:Count { itself: 0 }
+  skip $app:Count Down                                  (0 &gt; 0 doesn't hold)
+  perform $app:Finish</code></pre>
+</section>
+
+<section id="rules">
+  <h2>Language rules</h2>
+  <div class="scroll"><table>
+    <tr><th>Rule</th><th>What the runtime will do</th></tr>
+    <tr><td class="id">S-WHEN-1</td><td>Check an operation's conditions at its turn, with the data as they are then.</td></tr>
+    <tr><td class="id">S-EVAL-1, S-EVAL-2</td><td>Select by the contexts first, as today, and then by the conditions.</td></tr>
+    <tr><td class="id">S-INIT-1</td><td>Check conditions at startup in the same way.</td></tr>
+  </table></div>
+</section>
+
+<section id="how">
+  <h2>How it works</h2>
+  <p>What an operation requires never changes during a run, so the interpreter keeps its lookup from contexts to operations. Today the lookup leaves out every operation that has a qualification. It will leave out only those that are <code>when initialized</code>, and conditions are checked in the loop, just before each operation would be performed.</p>
+  <p>A condition in the bytecode has a comparison, whether it is negated, and the instructions that work out its two values. They run like a body, with the operation's inputs and a stack of their own, and leave the left and the right value. Loading refuses instructions there that evaluate, change or name anything, so checking a condition can't have an effect.</p>
+  <p>Conditions are checked in order, and the first that doesn't hold settles it. A program can't tell, because they have no effects.</p>
+  <p>Arithmetic reports a division by zero in one way, and whoever runs the instructions decides what it means: a body stops the program, and a condition doesn't hold.</p>
+  <div class="scroll"><table>
+    <tr><th>What</th><th>File, under <code>src/Rede.Net.Runtime/</code></th></tr>
+    <tr><td>Running a list of instructions, shared by bodies and conditions</td><td><code>Execution/Interpreter.cs</code></td></tr>
+    <tr><td>The qualification, its comparisons, and checking them</td><td><code>Bytecode/</code></td></tr>
+    <tr><td>Places of conditions in the source</td><td><code>Bytecode/BytecodeModel.cs</code>, as <code>conditions</code> in the debug information</td></tr>
+    <tr><td>The event for an operation that was passed over, and its line</td><td><code>Tracing/</code></td></tr>
+  </table></div>
+</section>
+
+<section id="verification">
+  <h2>Verification</h2>
+  <p>What the tests have to show:</p>
+  <ul>
+    <li>Rede.Compiler's <code>conditions</code> example gives the expected trace. It has an operation at startup, so it runs as it is.</li>
+    <li>Each comparison, with and without <code>not</code>, for values that are less, equal and greater.</li>
+    <li>If the first of two operations sets a count to zero, the second, with <code>when count &gt; 0</code>, doesn't occur.</li>
+    <li>Dividing by zero prevents the operation, with and without <code>not</code>, and the program goes on.</li>
+    <li>The letter é stored in two different ways isn't equal.</li>
+    <li>Conditions on external operations and beside <code>when initialized</code> work.</li>
+    <li>Unknown comparisons, wrong numbers of values, and instructions that aren't allowed are refused.</li>
+  </ul>
+</section>
+
+<section id="decisions">
+  <h2>Decisions</h2>
+  <div class="scroll"><table>
+    <tr><th>Decision</th><th>Reason</th></tr>
+    <tr><td>Show operations that were passed over in the trace</td><td>Why something didn't happen is as hard to see in the source as why it did. Programs without conditions keep the traces they have.</td></tr>
+    <tr><td>Show the compared values, not the source</td><td>The bytecode has the instructions but not the text of a condition, and the values are what explains the result.</td></tr>
+  </table></div>
+</section>
+
+<section id="limitations">
+  <h2>Limitations</h2>
+  <ul>
+    <li>Counting nests. Each step of <code>Count Down</code> waits for the next, so counting down from 1000 or more reaches <a href="N003_StartupAndEvaluation.html">the nesting limit</a>, unless <code>--max-depth</code> is higher. The language plans another way to repeat something.</li>
+    <li>The order of operations can decide what occurs, and a program can't state it yet.</li>
+  </ul>
+</section>
+</main>
+</body>
+</html>
