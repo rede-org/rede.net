@@ -19,7 +19,7 @@ Rede.Net is the .NET runtime for Rede. It runs the bytecode (`.redebc`) that [Re
 
 ## Features
 
-The [feature map](.dev/Features/FeatureMap.html) is the source of truth for what the runtime does. It lists every feature, which of Rede's rules are supported, and what the runtime does where the language leaves a question open. Each feature has a page on what it does, how it works and why. What is wrong now is in the [known issues](.dev/Issues/KnownIssues.html). The [contract for writing a binding](.dev/Features/N004_CapabilityBindings.html) is there too.
+The [feature map](.dev/Features/FeatureMap.html) is the source of truth for what the runtime does. It lists every feature, which of Rede's rules are supported, and what the runtime does where the language leaves a question open. Each feature has a page on what it does, how it works and why. What is wrong now is in the [known issues](.dev/Issues/KnownIssues.html). The contracts for [writing a binding](.dev/Features/N004_CapabilityBindings.html) and for [tools that run Rede programs](.dev/Features/N008_PackagingAndLocalInstall.html) are there too.
 
 The pages are HTML. GitHub shows only their source, so clone the repository and open them in a browser.
 
