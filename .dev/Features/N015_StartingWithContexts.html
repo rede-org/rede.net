@@ -10,63 +10,117 @@
 <main>
 <header>
   <h1>N015 · Starting with Contexts</h1>
-  <p><span class="chip none">planned</span> &nbsp;Will carry out S-INIT-2 for a program that is started without contexts, for L009</p>
+  <p><span class="chip part">in design</span> &nbsp;Will carry out S-INIT-2, for L009, and add to the contract with tools</p>
   <p class="small">Part of <a href="FeatureMap.html#v020">version 0.2.0</a>. Nothing on this page is built yet. <a href="FeatureMap.html">Back to the feature map</a></p>
 </header>
 
 <section id="purpose">
   <h2>Purpose</h2>
-  <p>In language 0.2, an operation that is <code>when initialized</code> can require contexts. It then occurs only if the application was started with them. Today, the runtime refuses such a program.</p>
-  <p>In 0.2.0, the runtime accepts these programs, but nothing outside a program can give it contexts. Every context comes from the program's own code, or from a capability that it uses. Rede.Language calls the feature <a href="https://github.com/rede-org/rede-language/blob/main/.dev/Features/L009_StartingWithContexts.html">L009</a>.</p>
+  <p>In language 0.2, an operation that is <code>when initialized</code> can require contexts. It then occurs only if the application was started with them. Rede.Language calls the feature <a href="https://github.com/rede-org/rede-language/blob/main/.dev/Features/L009_StartingWithContexts.html">L009</a>, and leaves it to each runtime how the contexts are given. Today, the runtime refuses such a program.</p>
+  <p>The project, or a capability it uses, defines the contexts. Whoever starts the program gives their values, so that keys and addresses don't have to be in the source and can differ for each run. A development environment such as Reder does that with a startup argument. A build could put the values into an executable instead, which is <a href="FeatureMap.html#standalone">later work</a>.</p>
 </section>
 
 <section id="behaviour">
   <h2>Behaviour</h2>
-  <h3>Operations that require contexts at startup</h3>
-  <pre><code>Settings :: a String to greet with : context greeting["Hello"].
+  <h3>What occurs</h3>
+  <pre><code>Production :: context.
+Settings :: a String to greet with : context greeting["Hello"].
 
 Greet :: greets as the Settings say : operation &lt;settings&gt; when initialized?
     evaluate settings(greeting) as Console Message.</code></pre>
-  <p>The program loads and runs, and <code>Greet</code> doesn't occur, because no <code>Settings</code> were given. The language says that this isn't an error. Since it can be surprising, a warning at load names the operation:</p>
-  <pre><code>warning: Operation '$app:Greet' won't occur: it requires contexts at startup, and this runtime starts programs without any.</code></pre>
-  <p>Evaluating <code>Settings</code> later doesn't make <code>Greet</code> occur either, since <code>when initialized</code> holds only at startup.</p>
+  <ul>
+    <li>An operation that is <code>when initialized</code> occurs once if every context it requires was given and its <a href="N013_Conditions.html">conditions</a> hold. It makes no difference if more were given.</li>
+    <li>Operations that require the same context get the same one, and see each other's changes.</li>
+    <li>Giving a context doesn't evaluate it.</li>
+    <li>An operation whose contexts weren't given doesn't occur. That isn't an error, and there is no warning, since the program may be meant to be started in several ways. <a href="N006_Tracing.html">A trace</a> says why: <code>skip $app:Greet ($app:Settings wasn't given)</code>.</li>
+  </ul>
 
-  <h3 id="own">Contexts for startup that the project defines</h3>
-  <p>A project can already give itself what it needs. One operation at startup makes the context and evaluates it, and the others respond to it:</p>
-  <pre><code>Production :: a String for the address and a String for the key : context address, key.
+  <h3 id="file">Giving the contexts</h3>
+  <p>The runner gets an option that names a JSON file:</p>
+  <pre><code>rede-net run &lt;program.redebc&gt; [&lt;binding folder&gt;...] [--contexts &lt;file.json&gt;]</code></pre>
+  <pre><code>{
+  "$app:Settings": { "greeting": "Good morning" },
+  "$app:Production": {}
+}</code></pre>
+  <ul>
+    <li>Each property is a context, by symbol ID. Any context in the program can be given, including a capability's, and each at most once.</li>
+    <li>Its value has the data to set, in the shape that <a href="N004_CapabilityBindings.html#contract">bindings receive</a>. The primary value is named <code>itself</code>, and a record is a nested object.</li>
+    <li>Data that are left out have their defaults, inside records too.</li>
+    <li>A <code>Num</code> is a JSON number without an exponent, and every digit is kept. A <code>String</code> is a JSON string.</li>
+    <li>Comments and trailing commas are allowed, as in manifests.</li>
+  </ul>
 
-Start :: operation when initialized?
-    evaluate Production [address["https://example.com"]].
-
-Connect :: connects as Production says : operation &lt;production&gt;?
-    evaluate "Connecting to \(production(address))." as Console Message.</code></pre>
-  <p>This uses only <a href="N014_NewInstancesAndNamedValues.html">new instances</a> and evaluation, so it needs nothing from this feature. <code>Connect</code> isn't <code>when initialized</code>. A capability's contexts can be made and evaluated in the same way, as <code>Console Message</code> is.</p>
+  <h3>When something is wrong</h3>
+  <p>The file is checked before any binding is loaded and before anything occurs. The run is refused if a context isn't in the program, data don't exist or have the wrong type, or something is given twice. Every problem is named, and the exit code is 6, which is new:</p>
+  <pre><code>error: The contexts can't be used. '$app:Settings' has no data named 'greting'.</code></pre>
 </section>
 
 <section id="rules">
   <h2>Language rules</h2>
   <div class="scroll"><table>
     <tr><th>Rule</th><th>What the runtime will do</th></tr>
+    <tr><td class="id">S-INIT-2</td><td>Check what was given, and then perform every operation at startup that has what it requires.</td></tr>
     <tr><td class="id">S-INIT-1</td><td>Stop refusing <code>when initialized</code> operations that have parameters.</td></tr>
-    <tr><td class="id">S-INIT-2</td><td>Follow it for an application that is started without contexts. Giving some isn't supported.</td></tr>
+    <tr><td class="id">S-DATA-3</td><td>Give operations that require the same context the same instance.</td></tr>
+  </table></div>
+</section>
+
+<section id="tools">
+  <h2>What changes for tools</h2>
+  <p>This adds to <a href="N008_PackagingAndLocalInstall.html#contract">the contract with tools</a>. A new optional entry in <code>rede.runtime.json</code> says how to give the contexts:</p>
+  <pre><code>"run": {
+  "command": "rede-net.exe",
+  "arguments": ["run", "{program}", "{bindings...}"],
+  "contextArguments": ["--contexts", "{contexts}"]
+}</code></pre>
+  <ul>
+    <li>A tool that has contexts to give adds these arguments after the others. <code>{contexts}</code> becomes the full path of a file that the tool wrote.</li>
+    <li>Without contexts, the tool leaves them out, and a program starts exactly as it does today.</li>
+    <li>A runtime without the entry can't be given contexts.</li>
+    <li>The file is read whole and closed before the program starts, as the bytecode is. The tool can then replace or delete it.</li>
+  </ul>
+  <p>It is an entry of its own because <code>{contexts}</code> among the existing <code>arguments</code> would break tools that don't know it. Reder passes any argument it doesn't recognise as it is written, so the runner would look for a file called <code>{contexts}</code>. Reder ignores properties it doesn't know, so the separate entry does no harm there. Both were checked in its source on 2026-12-28.</p>
+</section>
+
+<section id="open">
+  <h2>Open question</h2>
+  <p><b>Does the startup argument belong in 0.2.0, and is its form right?</b> It is agreed that a runner gives the values as a startup argument. The option, the file and the manifest entry on this page are a proposal. Including them in 0.2.0 is recommended, because without them the language's rule S-INIT-2 is only half supported, and tools have nothing to build on. If they come later, 0.2.0 still accepts these programs, and the operations don't occur.</p>
+  <p>The other ways that were considered:</p>
+  <div class="scroll"><table>
+    <tr><th>Way</th><th>Why not</th></tr>
+    <tr><td class="id">Values as arguments, such as <code>--with Settings.greeting=Hi</code></td><td>Records, line breaks and quotation marks are hard to pass. Other programs on the computer can see arguments, and settings may include secrets.</td></tr>
+    <tr><td class="id">Standard input</td><td>The console capability will probably need it for the user's input.</td></tr>
+    <tr><td class="id">A fixed file name in the project's folder</td><td>What a run was started with would depend on where it started, and not on what the caller chose.</td></tr>
   </table></div>
 </section>
 
 <section id="how">
   <h2>How it works</h2>
-  <p>Loading stops refusing these operations, and refuses only one that requires two contexts of the same type, as the bytecode format says. <code>Run</code> passes over every operation at startup that has parameters. Evaluations never select one, even when the contexts match.</p>
-  <p>The changes are in <code>RedeProgram.cs</code>, <code>Bytecode/BytecodeValidator.cs</code> and <code>Execution/Interpreter.cs</code>, under <code>src/Rede.Net.Runtime/</code>. The runner, its arguments and the runtime's manifest don't change.</p>
+  <p>A reader turns the file into data, and checks it against the program's types. JSON libraries usually let a property appear twice and keep the last, so the reader has to look for that itself. Numbers are read from their text, because a JSON library's own number types would lose digits.</p>
+  <p>The instances are then created in the same way as <a href="N014_NewInstancesAndNamedValues.html">new instances</a>, with defaults for the rest. <code>Interpreter.Run</code> receives them. For each operation at startup, in the module's order, it looks for the context of each parameter's type, and passes over the operation if one is missing.</p>
+  <p>Loading stops refusing these operations, and refuses only one that requires two contexts of the same type. Evaluations never select them, even when their contexts match, because <code>when initialized</code> holds only at startup.</p>
+  <p>In a trace, each context that was given has a line after <code>start</code>, such as <code>given $app:Settings { greeting: "Good morning" }</code>.</p>
+  <div class="scroll"><table>
+    <tr><th>What</th><th>File</th></tr>
+    <tr><td>Reading and checking the file</td><td><code>src/Rede.Net.Runtime/Execution/StartingContexts.cs</code>, new</td></tr>
+    <tr><td>Selecting at startup</td><td><code>src/Rede.Net.Runtime/Execution/Interpreter.cs</code></td></tr>
+    <tr><td>What is refused at load</td><td><code>src/Rede.Net.Runtime/RedeProgram.cs</code>, and the validator</td></tr>
+    <tr><td>The option and the exit code</td><td><code>src/Rede.Net.Cli/CliApp.cs</code></td></tr>
+    <tr><td>The manifest entry</td><td><code>eng/install-local.ps1</code></td></tr>
+  </table></div>
 </section>
 
 <section id="verification">
   <h2>Verification</h2>
   <p>What the tests have to show:</p>
   <ul>
-    <li>Rede.Compiler's <code>starting-with-contexts</code> example loads with a warning for each of its three operations at startup, and none of them occurs.</li>
-    <li>Operations at startup that require nothing still occur beside them.</li>
-    <li>Evaluating a context doesn't cause an operation that is <code>when initialized</code>.</li>
-    <li>A program that makes and evaluates its own context at startup, as above, performs the operations that require it.</li>
-    <li>An operation at startup that requires two contexts of one type is refused.</li>
+    <li>Rede.Compiler's <code>starting-with-contexts</code> example, started with nothing, with <code>Settings</code>, with <code>Production</code>, and with both, performs the right operations each time, and never gives a warning.</li>
+    <li>A trace names each operation at startup that was passed over, and the contexts that weren't given.</li>
+    <li>Two operations that require the same context share it, and the second sees what the first changed.</li>
+    <li>Defaults fill in what isn't given, inside records too, and a number with more digits than .NET's own types keep arrives intact.</li>
+    <li>Each kind of mistake is refused with exit code 6, before a binding's code is loaded.</li>
+    <li>The file can be deleted while the program runs, and its path can have spaces and any letters.</li>
+    <li>Without the option, every program behaves as before.</li>
   </ul>
 </section>
 
@@ -74,17 +128,18 @@ Connect :: connects as Production says : operation &lt;production&gt;?
   <h2>Decisions</h2>
   <div class="scroll"><table>
     <tr><th>Decision</th><th>Reason</th></tr>
-    <tr><td>No way for a tool to give contexts</td><td>Contexts belong to the project's code and to capabilities. A tool shouldn't add any of its own.</td></tr>
-    <tr><td>Accept the program instead of refusing it</td><td>It is valid in language 0.2, and its other operations can run.</td></tr>
-    <tr><td>Warn at load</td><td>Otherwise nothing would show why an operation never occurs.</td></tr>
+    <tr><td>Name contexts by symbol ID</td><td>A program and its capabilities can't have the same ID, and every tool that has the IR or the bytecode knows them.</td></tr>
+    <tr><td>A new exit code</td><td>None of the existing ones fits, and they shouldn't change meaning. Tools rely only on 0 for a normal end.</td></tr>
+    <tr><td>No warning about operations whose contexts weren't given</td><td>A runner is expected to give what a run needs. Leaving a context out is also how a caller chooses, for example between <code>Production</code> and a test.</td></tr>
+    <tr><td>No warning about contexts that no operation at startup requires</td><td>The language allows giving more than is needed, so that one set of contexts can suit several programs or versions.</td></tr>
   </table></div>
 </section>
 
 <section id="limitations">
   <h2>Limitations</h2>
   <ul>
-    <li>An operation that requires contexts at startup can't occur yet. Rede.Language expects whoever starts the application to give the values, and it isn't decided how that will happen.</li>
-    <li>Until then, a value such as a production key has to be written in the project's source, and which contexts are used can't be chosen for each run.</li>
+    <li>Someone who forgets the option gets a hint only in a trace. The operations that require contexts just don't occur, as the language says.</li>
+    <li>A tool that gives secrets this way writes them to a file. It should delete the file when the run ends.</li>
   </ul>
 </section>
 </main>
