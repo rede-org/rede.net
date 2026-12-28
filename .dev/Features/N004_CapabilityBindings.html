@@ -76,7 +76,7 @@
   <p>A binding is given the symbol ID of the operation and each parameter's context as plain data, as in the example above. A <code>String</code> is a string. A <code>Num</code> is an integer of any size. A record is a nested object. A context's primary value is named <code>itself</code>.</p>
   <p>The binding answers by completing, or by failing with a message. There are no return values.</p>
 
-  <h3>The manifest</h3>
+  <h3 id="manifest">The manifest</h3>
   <p>A binding is a folder with a <code>rede.binding.json</code>. This is the console binding's:</p>
   <pre><code>{
   "schemaVersion": 1,
@@ -90,6 +90,7 @@
   "entry": "Rede.Net.Bindings.Console.dll"
 }</code></pre>
   <p>All of these are required. <code>//</code> comments, trailing commas and unknown properties are allowed. <code>versions</code> is an exact version, <code>0.1.*</code>, <code>0.*</code> or <code>*</code>, and build metadata after a <code>+</code> is ignored. Every operation has to belong to the capability that the manifest names.</p>
+  <p>A tool chooses bindings by <a href="N008_PackagingAndLocalInstall.html#offer">the other facts</a>, and doesn't have to read <code>operations</code>, <code>hosting</code> or <code>entry</code>. Reder ignores them. The runtime checks these three itself, once it is started, so a tool can offer a binding that the runtime then refuses. In the same way, the runtime's warning is the only notice, before the program starts, that no binding performs an external operation.</p>
 
   <h3>The code</h3>
   <p><code>entry</code> is an assembly in the binding's folder, with exactly one public class that implements <code>ICapabilityBinding</code> and has a public constructor without parameters.</p>

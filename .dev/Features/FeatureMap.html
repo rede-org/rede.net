@@ -11,7 +11,7 @@
 <header>
   <h1>Rede.Net: Feature Map</h1>
   <p>What the runtime and its bindings do, and how much of Rede they support. Each feature has a page that describes it as it is now.</p>
-  <p class="small">Current as of 2026-12-25: runtime 0.1.0, bytecode version 0, language 0.1. What is wrong now is in the <a href="../Issues/KnownIssues.html">known issues</a>.</p>
+  <p class="small">Current as of 2026-12-28: runtime 0.1.0, bytecode version 0, language 0.1. What is wrong now is in the <a href="../Issues/KnownIssues.html">known issues</a>.</p>
 </header>
 
 <section id="features">
@@ -26,7 +26,7 @@
     <tr><td class="id"><a href="N005_ConsoleBinding.html">N005</a></td><td>Console Binding</td><td><span class="chip good">implemented</span></td><td>Performs <code>Write Console Message</code> of the stand-in <code>rede.console</code> capability by writing the message to stdout as a line.</td></tr>
     <tr><td class="id"><a href="N006_Tracing.html">N006</a></td><td>Tracing</td><td><span class="chip good">implemented</span></td><td>Reports what happens during a run as nested events, and writes them as text. Two runs of a program give the same trace.</td></tr>
     <tr><td class="id"><a href="N007_Runner.html">N007</a></td><td>Runner</td><td><span class="chip good">implemented</span></td><td><code>rede-net</code>, the command line program: runs bytecode with the bindings it is given, and reports how the run ended through its exit code.</td></tr>
-    <tr><td class="id"><a href="N008_PackagingAndLocalInstall.html">N008</a></td><td>Packaging and Local Install</td><td><span class="chip good">implemented</span></td><td>Builds the runtime, the console binding and the console capability as packages, and installs them in the shared Rede folder, where tools can find them.</td></tr>
+    <tr><td class="id"><a href="N008_PackagingAndLocalInstall.html">N008</a></td><td>Packaging and Local Install</td><td><span class="chip good">implemented</span></td><td>Builds the runtime, the console binding and the console capability as packages, and installs them in the shared Rede folder. Says how tools find them there and start a program.</td></tr>
     <tr><td class="id"><a href="N009_EvaluatingSeveralContexts.html">N009</a></td><td>Evaluating Several Contexts Together</td><td><span class="chip good">implemented</span></td><td>Performs <code>evaluate &lt;a, b&gt;</code>: the operations that require exactly those contexts occur, and each context goes to the right parameter.</td></tr>
   </table></div>
 </section>
@@ -71,7 +71,7 @@
     <li><b>New forms of bytecode.</b> Rede.Compiler plans a compact binary encoding, and units that are compiled separately and linked at load.</li>
     <li><b>Building a standalone executable</b> from a program, <a href="#standalone">described below</a>.</li>
     <li><b>Translating bytecode to C#</b> as an alternative to interpreting it. It is also the second step of building a standalone executable.</li>
-    <li><b>Published releases</b> of the runtime and its bindings, for people and tools to download and install.</li>
+    <li><b>Published releases</b> of the runtime and its bindings, for people and tools to download and install. Reder plans to install runtimes, bindings and capabilities from them. Until then, <a href="N008_PackagingAndLocalInstall.html">the install script</a> puts them in place.</li>
   </ul>
 
   <h3 id="standalone">Building a standalone executable</h3>
@@ -88,7 +88,7 @@
   "command": "rede-net.exe",
   "arguments": ["build", "{program}", "{bindings...}", "--output", "{output}"]
 }</code></pre>
-      The host fills in the output folder, and the other placeholders as for <code>run</code>. What generated C# adds to it isn't decided yet.</li>
+      The host fills in the output folder, and the other placeholders <a href="N008_PackagingAndLocalInstall.html#start">as for <code>run</code></a>. What generated C# adds to it isn't decided yet.</li>
     <li><b>Errors and exit codes like the runner's.</b> An error starts with its place in the Rede source when it has one. Today only errors during a run do. Refused bytecode and unsuitable bindings are reported without a place. An executable reports its own errors in the same way.</li>
     <li><b>A way for a binding's manifest to say that it needs a console.</b> The build uses it to mark a Windows executable as a console program or a windowed one. Generated C# does that with the project's output type, <code>Exe</code> or <code>WinExe</code>. Packaging has no project to build, so it has to set the mark in its copy of the runner. macOS and Linux have no such mark, so there the package has to ask for a terminal. A host can use the same declaration to decide whether a run gets a console window.</li>
   </ul>
@@ -124,7 +124,7 @@
   <ul>
     <li>What Rede programs mean and do is decided by Rede.Language, in its <a href="https://github.com/rede-org/rede-language/blob/main/.dev/Language/Semantics.md">Execution Semantics</a>.</li>
     <li>The <code>.redebc</code> format is decided by Rede.Compiler, in its <a href="https://github.com/rede-org/rede-compiler/blob/main/.dev/Reference/Bytecode.md">bytecode reference</a>.</li>
-    <li>Everything else about the runtime and its bindings is decided here, and these pages are its source of truth. <a href="N004_CapabilityBindings.html#contract">The binding contract</a> is part of N004.</li>
+    <li>Everything else about the runtime and its bindings is decided here, and these pages are its source of truth. <a href="N004_CapabilityBindings.html#contract">The binding contract</a> is part of N004, and <a href="N008_PackagingAndLocalInstall.html#contract">the contract with tools</a> is part of N008.</li>
   </ul>
   <p>Hand-offs between the Rede projects are working notes. They go in <code>.dev/Handoffs/</code>, which Git ignores, and whatever lasts is written into these pages.</p>
 </section>

@@ -61,30 +61,106 @@
 
 <section id="rules">
   <h2>Language rules</h2>
-  <p>None apply. The folders and manifests are a contract with any tool that reads them, as described below.</p>
+  <p>None apply. The folders and manifests are a contract with any tool that reads them, as described in the next section.</p>
+</section>
+
+<section id="contract">
+  <h2>The contract with tools</h2>
+  <p>This is what a tool needs to find a runtime, offer it, and start it. Nothing in it is specific to one tool or one runtime. Reder is one tool that follows it, and is named below where it helps to know what an existing tool does.</p>
+
+  <h3 id="runtime-manifest">The runtime's manifest</h3>
+  <p>A runtime is a folder with a <code>rede.runtime.json</code>. This is Rede.Net's, built for 64-bit Windows:</p>
+  <pre><code>{
+  "schemaVersion": 1,
+  "id": "rede.net",
+  "version": "0.1.0",
+  "displayName": "Rede.Net (interpreter)",
+  "bytecodeVersions": [0],
+  "bindingContractVersions": [0],
+  "platforms": ["win-x64"],
+  "run": {
+    "command": "rede-net.exe",
+    "arguments": ["run", "{program}", "{bindings...}"]
+  }
+}</code></pre>
+  <div class="scroll"><table>
+    <tr><th>Property</th><th>Meaning</th></tr>
+    <tr><td class="id"><code>schemaVersion</code></td><td>The version of the manifest's own format, which is 1.</td></tr>
+    <tr><td class="id"><code>id</code>, <code>version</code></td><td>Which runtime this is. They are also the names of its folders.</td></tr>
+    <tr><td class="id"><code>displayName</code></td><td>The name that the user sees.</td></tr>
+    <tr><td class="id"><code>bytecodeVersions</code></td><td>The versions of <code>.redebc</code> that it runs.</td></tr>
+    <tr><td class="id"><code>bindingContractVersions</code></td><td>The versions of <a href="N004_CapabilityBindings.html#contract">the binding contract</a> that it hosts.</td></tr>
+    <tr><td class="id"><code>platforms</code></td><td>The platforms that it runs on, as .NET runtime identifiers.</td></tr>
+    <tr><td class="id"><code>run</code></td><td>How to <a href="#start">start it</a>.</td></tr>
+  </table></div>
+  <p>All of these are required. Reder treats a runtime as damaged if one is missing or null.</p>
+
+  <h3 id="offer">Which runtimes and bindings fit</h3>
+  <p>A tool offers a runtime only if both of these are true:</p>
+  <ul>
+    <li><code>bytecodeVersions</code> has the version that the project's compiler writes;</li>
+    <li><code>platforms</code> has this computer's .NET runtime identifier, exactly.</li>
+  </ul>
+  <p>It offers a binding for that runtime only if all of these are true of its <a href="N004_CapabilityBindings.html#manifest"><code>rede.binding.json</code></a>:</p>
+  <ul>
+    <li><code>runtime</code> names the runtime's ID, with a range that includes its version;</li>
+    <li><code>contractVersion</code> is in the runtime's <code>bindingContractVersions</code>;</li>
+    <li>a version of the capability that is in <code>capability</code>'s range is installed.</li>
+  </ul>
+
+  <h3 id="start">Starting a program</h3>
+  <p><code>run</code> says how to start the runtime. The tool fills in the program and the chosen bindings, and needs no knowledge of its own about <code>rede-net</code>. Another runtime can describe itself in the same way.</p>
+  <ul>
+    <li><code>command</code> is a path relative to the runtime's folder, and inside it. It has to be a program, not a <code>.cmd</code> script.</li>
+    <li>Each entry of <code>arguments</code> is one argument. <code>{program}</code> and <code>{bindings...}</code> are replaced only where they are the whole argument, and not inside a longer one.</li>
+    <li><code>{program}</code> becomes one argument: the full path of the bytecode.</li>
+    <li><code>{bindings...}</code> becomes one argument for each binding's folder, as a full path, in the project's order. Without bindings it becomes nothing, not an empty argument.</li>
+    <li>Every other argument is passed as written. It shouldn't have a quotation mark or a line break, because not every tool can pass one. Reder can't.</li>
+    <li>The working folder is the project's folder.</li>
+  </ul>
+  <p>The same rules hold on every platform. Reder reads the shared folder on macOS and Linux too, but it runs programs only on Windows for now.</p>
+
+  <h3 id="valid">What makes a package valid</h3>
+  <p>A tool can list what is installed by reading manifests only, without running anything. Reder works this way. A package counts as damaged if:</p>
+  <ul>
+    <li>the manifest is missing, isn't valid JSON, lacks a fact that the tool needs, or has a <code>schemaVersion</code> other than 1;</li>
+    <li>the ID and version aren't exactly the names of the package's folders, including upper and lower case;</li>
+    <li>the command of a runtime, or a source file of a capability, is missing or outside the package's folder.</li>
+  </ul>
+  <p>A <code>rede.capability.json</code> is the exception on <code>schemaVersion</code>. It may leave the property out, which means 1. Rede.Language's reader accepts that, and so does Reder.</p>
+  <p>Comments, trailing commas and unknown properties are allowed. An installed version isn't supposed to change, so a build that differs gets a new version, except during development.</p>
+
+  <h3 id="install-names">Names used during an install</h3>
+  <p>While a package is being installed, two more folders can appear beside its version. Neither is an installed package, so a tool skips every version folder whose name ends in one of these:</p>
+  <div class="scroll"><table>
+    <tr><th>Name</th><th>What it is</th></tr>
+    <tr><td class="id"><code>0.1.0.incoming</code></td><td>The new package, which may be only partly copied.</td></tr>
+    <tr><td class="id"><code>0.1.0.outgoing</code></td><td>The old package, about to be deleted.</td></tr>
+  </table></div>
+  <p>An install that is interrupted can leave them behind. The next install of that version removes them.</p>
+
+  <h3 id="relied-on">What tools rely on</h3>
+  <p><b>Changing any of these can break existing tools, so agree it with the maintainer first.</b></p>
+  <div class="scroll"><table>
+    <tr><th>What</th><th>Why it matters to a tool</th></tr>
+    <tr><td>The shared folder's layout, and the names and facts of the manifests</td><td>It is how packages are found and chosen.</td></tr>
+    <tr><td>The runner's arguments</td><td>They are how a program is started.</td></tr>
+    <tr><td>The bytecode is read whole and closed before the program starts</td><td>The next run replaces the file, perhaps while this one is still going.</td></tr>
+    <tr><td>The runner can be ended at any moment, with every process it started</td><td>It is how a tool stops a program.</td></tr>
+    <tr><td>The runner never pauses at the end</td><td>The tool keeps the window open itself.</td></tr>
+    <tr><td>Output is UTF-8, and errors go to stderr</td><td>The tool has to show both correctly.</td></tr>
+    <tr><td>The exit code is 0 for a normal end, and another for a failure</td><td>The tool shows how the run ended. Reder shows the code, but doesn't act on particular values.</td></tr>
+  </table></div>
+  <p><a href="N007_Runner.html">Runner</a> describes the runner's side of these.</p>
 </section>
 
 <section id="how">
   <h2>How it works</h2>
   <h3>Manifests</h3>
-  <p>The binding's and the capability's manifests are files in this repository. The runtime's manifest is written by the script, from what the newly built runner answers to <code>version --json</code>. The versions in the manifest are therefore the ones the program really has. The manifest adds what only the build knows: the platform, and the command that starts the runtime.</p>
-  <pre><code>"run": {
-  "command": "rede-net.exe",
-  "arguments": ["run", "{program}", "{bindings...}"]
-}</code></pre>
-  <p>The tool that starts the runtime fills in the path of the bytecode and the folders of the chosen bindings. It needs no knowledge of its own about <code>rede-net</code>, so another runtime can describe itself in the same way.</p>
-
-  <h3>What makes a package valid</h3>
-  <p>A tool can list what is installed by reading manifests only, without running anything. Reder works this way. A package counts as damaged if:</p>
-  <ul>
-    <li>the manifest is missing, isn't valid JSON, lacks a fact, or has a <code>schemaVersion</code> other than 1;</li>
-    <li>the ID and version aren't exactly the names of the package's folders, including upper and lower case;</li>
-    <li>the command of a runtime, or a source file of a capability, is missing or outside the package's folder.</li>
-  </ul>
-  <p>Comments, trailing commas and unknown properties are allowed. Platforms are .NET runtime identifiers, such as <code>win-x64</code>. An installed version isn't supposed to change, so a build that differs gets a new version, except during development.</p>
+  <p>The binding's and the capability's manifests are files in this repository. The runtime's manifest is written by the script, from what the newly built runner answers to <code>version --json</code>. The versions in the manifest are therefore the ones the program really has. The manifest adds what only the build knows: the name to display, the platform, and the command that starts the runtime. <a href="#runtime-manifest">The whole file</a> is shown above.</p>
 
   <h3>Replacing a package</h3>
-  <p>A tool may look at the folders at any moment, and should never see half a package. The script copies the new package beside its final place, under the version's name with <code>.incoming</code> added. It then renames the old folder out of the way, renames the new one into place, and deletes the old one. Renaming a folder happens at once, or not at all.</p>
+  <p>A tool may look at the folders at any moment, and should never see half a package. The script copies the new package beside its final place, under the version's name with <code>.incoming</code> added. It then renames the old folder out of the way, with <code>.outgoing</code> added, renames the new one into place, and deletes the old one. Renaming a folder happens at once, or not at all.</p>
 
   <h3>The runner as a single file</h3>
   <p>The runner is published self-contained, which means that .NET is part of it. It can't be trimmed or compiled ahead of time, because it loads the assemblies of bindings that aren't known when it is built.</p>
@@ -127,6 +203,7 @@
   <ul>
     <li>The script runs what it has built, so it can only install for a platform that the machine can run.</li>
     <li>While a version is being replaced, there is a brief moment between the two renames when it isn't there.</li>
+    <li>Until there are published releases, this script is what puts the packages in place.</li>
     <li>There is no uninstall. Removing a package means deleting its folder.</li>
     <li>The binding's version is written in its manifest by hand. A test fails if it differs from the runtime's.</li>
   </ul>
