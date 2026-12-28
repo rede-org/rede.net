@@ -10,7 +10,7 @@
 <main>
 <header>
   <h1>N010 · Numbers and Arithmetic</h1>
-  <p><span class="chip part">in design</span> &nbsp;Will carry out S-NUM-1, S-NUM-2 and S-NUM-3, for L008 and L013</p>
+  <p><span class="chip none">planned</span> &nbsp;Will carry out S-NUM-1, S-NUM-2 and S-NUM-3, for L008 and L013</p>
   <p class="small">Part of <a href="FeatureMap.html#v020">version 0.2.0</a>. Nothing on this page is built yet. <a href="FeatureMap.html">Back to the feature map</a></p>
 </header>
 
@@ -81,10 +81,10 @@
   </table></div>
 </section>
 
-<section id="open">
-  <h2>Open question</h2>
-  <p><b>Does the binding contract stay at version 0?</b> It says that a <code>Num</code> is a whole number, and now it can have decimals. In C#, <code>IntegerValue</code> becomes <code>NumberValue</code>. <code>GetNumber</code> is added, and <code>GetInteger</code> stays, but fails with a clear message if the number has decimals.</p>
-  <p><b>Recommended: stay at 0.</b> The contract is provisional, as the bytecode is, and the bytecode also stayed at 0 for this. A binding made for runtime 0.1.* is already kept away from 0.2.0 by the range in its manifest, and the console binding only uses text. The alternative is version 1, which would also stop a binding whose manifest allows every runtime version.</p>
+<section id="bindings">
+  <h2>What changes for bindings</h2>
+  <p><a href="N004_CapabilityBindings.html#contract">The binding contract</a> says that a <code>Num</code> is a whole number, and now it can have decimals. In C#, <code>IntegerValue</code> becomes <code>NumberValue</code>. <code>GetNumber</code> is added. <code>GetInteger</code> stays, but fails with a clear message if the number has decimals.</p>
+  <p>The contract stays at version 0. A binding made for runtime 0.1.* is already kept away from 0.2.0 by the range in its manifest, and the console binding only uses text.</p>
 </section>
 
 <section id="verification">
@@ -108,6 +108,7 @@
     <tr><th>Decision</th><th>Reason</th></tr>
     <tr><td>Write the number type here instead of using a library</td><td>It needs only a few operations, and its text form and rounding have to match Rede's rules exactly.</td></tr>
     <tr><td>Keep <code>GetInteger</code> for bindings</td><td>Many bindings need a whole number, such as a count. They shouldn't each have to check for decimals.</td></tr>
+    <tr><td>Keep the binding contract at version 0</td><td>It is provisional, as the bytecode is, and the bytecode also stayed at 0 for this. The only binding that could notice is one whose manifest allows every version of the runtime.</td></tr>
     <tr><td>Never round silently for a binding</td><td>A conversion to a .NET type that would lose digits fails instead.</td></tr>
   </table></div>
 </section>

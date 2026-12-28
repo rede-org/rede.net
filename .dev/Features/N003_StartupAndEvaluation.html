@@ -227,14 +227,14 @@ Say Together :: Console Message with Console Message :
 </section>
 <section id="v020">
   <h2>Changes in 0.2.0</h2>
-  <p><span class="chip none">planned</span> &nbsp;What occurs will also depend on conditions and on what the application was started with. Waiting, order and the nesting limit stay as they are. The rest of this page describes the runtime as it is now.</p>
+  <p><span class="chip none">planned</span> &nbsp;What occurs will also depend on conditions. Waiting, order and the nesting limit stay as they are. The rest of this page describes the runtime as it is now.</p>
   <div class="scroll"><table>
     <tr><th>From</th><th>What changes here</th></tr>
     <tr><td class="id"><a href="N010_NumbersAndArithmetic.html">N010</a></td><td>Dividing by zero in a body is a new reason for a run to stop. The error gives the place of the division, not of an <code>evaluate</code>.</td></tr>
     <tr><td class="id"><a href="N011_ReadingAndChangingData.html">N011</a></td><td>An operation can change its inputs, so it matters that they are the same instance, and the order of operations can change a result.</td></tr>
     <tr><td class="id"><a href="N013_Conditions.html">N013</a></td><td>An operation that the contexts qualify still has to meet its conditions when its turn comes.</td></tr>
     <tr><td class="id"><a href="N014_NewInstancesAndNamedValues.html">N014</a></td><td>Each occurrence of an operation keeps names beside its inputs.</td></tr>
-    <tr><td class="id"><a href="N015_StartingWithContexts.html">N015</a></td><td>Operations at startup can require contexts, and occur if those were given.</td></tr>
+    <tr><td class="id"><a href="N015_StartingWithContexts.html">N015</a></td><td>A program can have operations at startup that require contexts. They don't occur, since nothing can give contexts yet, and a warning at load says so.</td></tr>
   </table></div>
   <p class="small"><a href="FeatureMap.html#v020">All of version 0.2.0</a></p>
 </section>
