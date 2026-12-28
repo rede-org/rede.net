@@ -33,7 +33,7 @@
     <tr><td class="id"><a href="N012_TextFromValues.html">N012</a></td><td>Text from Values</td><td><span class="chip none">planned</span></td><td>Puts values in text, joins texts, and writes numbers the same way on every computer.</td></tr>
     <tr><td class="id"><a href="N013_Conditions.html">N013</a></td><td>Conditions</td><td><span class="chip none">planned</span></td><td>Operations that occur only for some values, as in <code>when count &gt; 0</code>, checked when their turn comes.</td></tr>
     <tr><td class="id"><a href="N014_NewInstancesAndNamedValues.html">N014</a></td><td>New Instances and Named Values</td><td><span class="chip none">planned</span></td><td>Contexts and records made with any of their data given, and names that last until the operation has finished.</td></tr>
-    <tr><td class="id"><a href="N015_StartingWithContexts.html">N015</a></td><td>Starting with Contexts</td><td><span class="chip part">in design</span></td><td>Gives an application the values of its contexts when it starts, from a file that the caller chooses. Adds to the contract with tools.</td></tr>
+    <tr><td class="id"><a href="N015_StartingWithContexts.html">N015</a></td><td>Starting with Contexts</td><td><span class="chip none">planned</span></td><td>Gives an application the values of its contexts when it starts, from a file that the caller chooses. Adds to the contract with tools.</td></tr>
     <tr><td class="id"><a href="N016_LanguageVersions.html">N016</a></td><td>Language Versions</td><td><span class="chip none">planned</span></td><td>States which versions of the language the runtime supports, so that tools offer only runtimes that fit. Adds to the contract with tools.</td></tr>
   </table></div>
 </section>
@@ -58,7 +58,7 @@ Start :: operation when initialized?
 
   <h3 id="v020-tools">What changes for tools</h3>
   <p>The runtime's manifest gets <code>languageVersions</code>, so that a tool can offer only runtimes that support the project's language version. Runtime 0.1.0 doesn't have it, which means 0.1 only. <a href="N016_LanguageVersions.html#tools">N016 has the details</a>. The binding contract stays at version 0.</p>
-  <p>The runner also gets an option for the contexts that a program is started with, and the manifest an optional entry that says how to pass it. Without them, a program starts as before. <a href="N015_StartingWithContexts.html#open">The form, and whether it belongs in 0.2.0, is still to be agreed</a>. Only step 9 needs that.</p>
+  <p>The runner also gets an option for the contexts that a program is started with, and the manifest an optional entry that says how to pass it. Without them, a program starts as before. <a href="N015_StartingWithContexts.html#tools">N015 has the details</a>.</p>
 
   <h3 id="v020-steps">Division of work</h3>
   <p>There is one branch and pull request for each language feature, each on top of the one before it. The branches have the names and the order that Rede.Compiler's have, and Rede.Language's match them. They all change the interpreter and the validator, so they are built one after another. Steps 1 to 6 only read data, and steps 7 and 8 change them. Step 10 has no counterpart in the other projects.</p>

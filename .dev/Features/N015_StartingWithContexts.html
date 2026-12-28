@@ -10,7 +10,7 @@
 <main>
 <header>
   <h1>N015 · Starting with Contexts</h1>
-  <p><span class="chip part">in design</span> &nbsp;Will carry out S-INIT-2, for L009, and add to the contract with tools</p>
+  <p><span class="chip none">planned</span> &nbsp;Will carry out S-INIT-2, for L009, and add to the contract with tools</p>
   <p class="small">Part of <a href="FeatureMap.html#v020">version 0.2.0</a>. Nothing on this page is built yet. <a href="FeatureMap.html">Back to the feature map</a></p>
 </header>
 
@@ -82,10 +82,8 @@ Greet :: greets as the Settings say : operation &lt;settings&gt; when initialize
   <p>It is an entry of its own because <code>{contexts}</code> among the existing <code>arguments</code> would break tools that don't know it. Reder passes any argument it doesn't recognise as it is written, so the runner would look for a file called <code>{contexts}</code>. Reder ignores properties it doesn't know, so the separate entry does no harm there. Both were checked in its source on 2026-12-28.</p>
 </section>
 
-<section id="open">
-  <h2>Open question</h2>
-  <p><b>Does the startup argument belong in 0.2.0, and is its form right?</b> It is agreed that a runner gives the values as a startup argument. The option, the file and the manifest entry on this page are a proposal. Including them in 0.2.0 is recommended, because without them the language's rule S-INIT-2 is only half supported, and tools have nothing to build on. If they come later, 0.2.0 still accepts these programs, and the operations don't occur.</p>
-  <p>The other ways that were considered:</p>
+<section id="alternatives">
+  <h2>Other ways considered</h2>
   <div class="scroll"><table>
     <tr><th>Way</th><th>Why not</th></tr>
     <tr><td class="id">Values as arguments, such as <code>--with Settings.greeting=Hi</code></td><td>Records, line breaks and quotation marks are hard to pass. Other programs on the computer can see arguments, and settings may include secrets.</td></tr>
@@ -128,6 +126,7 @@ Greet :: greets as the Settings say : operation &lt;settings&gt; when initialize
   <h2>Decisions</h2>
   <div class="scroll"><table>
     <tr><th>Decision</th><th>Reason</th></tr>
+    <tr><td>Give the values in a file, from 0.2.0 on</td><td>Without a way to give them, S-INIT-2 would be only half supported, and tools would have nothing to build on. <a href="#alternatives">Why a file</a> is above.</td></tr>
     <tr><td>Name contexts by symbol ID</td><td>A program and its capabilities can't have the same ID, and every tool that has the IR or the bytecode knows them.</td></tr>
     <tr><td>A new exit code</td><td>None of the existing ones fits, and they shouldn't change meaning. Tools rely only on 0 for a normal end.</td></tr>
     <tr><td>No warning about operations whose contexts weren't given</td><td>A runner is expected to give what a run needs. Leaving a context out is also how a caller chooses, for example between <code>Production</code> and a test.</td></tr>

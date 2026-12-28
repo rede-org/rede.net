@@ -213,7 +213,7 @@
   <p><span class="chip none">planned</span> &nbsp;Two additions concern <a href="#relied-on">what tools rely on</a>. The rest of the contract stays as it is. The rest of this page describes the runtime as it is now.</p>
   <div class="scroll"><table>
     <tr><th>From</th><th>What changes here</th></tr>
-    <tr><td class="id"><a href="N015_StartingWithContexts.html">N015</a></td><td><b>To agree first:</b> the runner gets the option <code>--contexts</code>, and <code>run</code> in the runtime's manifest gets the optional entry <code>contextArguments</code>. Tools that don't know the entry keep working. <a href="N015_StartingWithContexts.html#tools">The proposal</a> has the details.</td></tr>
+    <tr><td class="id"><a href="N015_StartingWithContexts.html">N015</a></td><td>The runner gets the option <code>--contexts</code>, and <code>run</code> in the runtime's manifest gets the optional entry <code>contextArguments</code>. Tools that don't know the entry keep working. <a href="N015_StartingWithContexts.html#tools">What changes for tools</a> has the details.</td></tr>
     <tr><td class="id"><a href="N016_LanguageVersions.html">N016</a></td><td>The runtime's manifest gets <code>languageVersions</code>, and a tool offers a runtime only if the project's language version is in it. Without the property, a runtime supports only 0.1. <a href="N016_LanguageVersions.html#tools">What changes for tools</a> has the details.</td></tr>
     <tr><td class="id">Release</td><td>The runtime and the console binding become 0.2.0, and are installed beside 0.1.0. A project that chose 0.1.0 keeps it. A project that moves to runtime 0.2.0 also needs the console binding 0.2.0. The script's check also runs the <code>order-total</code> example.</td></tr>
   </table></div>
