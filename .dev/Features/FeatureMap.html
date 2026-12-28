@@ -158,10 +158,32 @@ Start :: operation when initialized?
     <li><b>Errors and exit codes like the runner's.</b> An error starts with its place in the Rede source when it has one. Today only errors during a run do. Refused bytecode and unsuitable bindings are reported without a place. An executable reports its own errors in the same way.</li>
     <li><b>A way for a binding's manifest to say that it needs a console.</b> The build uses it to mark a Windows executable as a console program or a windowed one. Generated C# does that with the project's output type, <code>Exe</code> or <code>WinExe</code>. Packaging has no project to build, so it has to set the mark in its copy of the runner. macOS and Linux have no such mark, so there the package has to ask for a terminal. A host can use the same declaration to decide whether a run gets a console window.</li>
   </ul>
-  <p>Open questions:</p>
+  <h4 id="standalone-values">Values that are built in</h4>
+  <p>A program can be <a href="N015_StartingWithContexts.html">started with contexts</a>, and a build can put some of their values into the executable. Anyone who has the executable can read those. The rules are therefore:</p>
+  <ul>
+    <li>A build never picks up a developer's local values by itself, such as the ones a development environment uses for its own runs.</li>
+    <li>It includes only values that someone explicitly marked as safe to publish, such as a production endpoint or a public client ID.</li>
+    <li>Secrets are never built in. They are given when the executable starts, or come from a sign-in.</li>
+  </ul>
+  <h4 id="standalone-stripping">Leaving out what can't occur</h4>
+  <p><b>This is a proposal that depends on Rede.Compiler</b>, which removes nothing today: every type, operation and capability in its input is in the bytecode. For a standalone build, it could be told which contexts the executable may be started with, whether their values are built in or given at startup. It needs their names, and never their values. It could then leave out what can't occur:</p>
+  <ol>
+    <li>Keep the operations that are <code>when initialized</code> and require nothing, or only contexts on the list.</li>
+    <li>Keep every operation that an <code>evaluate</code> in a kept operation could cause, and repeat until nothing is added. The types of what is evaluated are known when compiling, and have to match an operation's exactly (S-EVAL-1, S-EVAL-2), so this is precise.</li>
+    <li>Leave out the other operations, then the types and capabilities that nothing kept uses. A capability that is left out needs no binding in the build.</li>
+  </ol>
+  <p>This is safe under the rules of language 0.2, with these limits:</p>
+  <ul>
+    <li><b>Bindings can't create contexts yet.</b> The language expects to allow it for console input (S-CAP-1). An operation could then occur without any <code>evaluate</code> in the program that causes it. Before that, a capability has to declare which contexts its bindings can create or change, and the compiler has to count those as evaluated.</li>
+    <li><b>The list is binding.</b> The executable has to refuse a context that isn't on it. Otherwise an operation that was left out would be missing without a sign. The contexts on the list stay in the bytecode even if nothing uses them, because the runtime refuses a context that the program doesn't declare.</li>
+    <li><b>Conditions don't count.</b> They depend on data, so an operation is kept even if its condition may never hold.</li>
+    <li><b>An <code>evaluate</code> stays even if nothing responds to it.</b> Working out its values can stop the program, for example by dividing by zero.</li>
+    <li><b>Only for standalone builds.</b> For an ordinary run, the same bytecode can be started with different contexts, so it stays complete. A standalone build therefore compiles again, with the list. What remains keeps its order, since that depends only on the operations' IDs.</li>
+  </ul>
+  <h4>Open questions</h4>
   <ul>
     <li>How to build for a platform other than the current one. Packaging copies the runner, and an installed runner is for one platform only.</li>
-    <li>How an executable gets its starting contexts. The build could put in the values from the same file as <a href="N015_StartingWithContexts.html#file">the runner will read</a>, or the executable could read one when it starts. Anyone who has the executable could find values that were built in, so secrets need the second way.</li>
+    <li>How the user of an executable gives it starting contexts, and how a build is told which values may be built in.</li>
     <li>Where a windowed program shows its errors, since it has no console to write them to.</li>
     <li>How stopping a build also stops the <code>dotnet publish</code> it started. The runner starts no other processes today, so a host can simply end it.</li>
   </ul>
