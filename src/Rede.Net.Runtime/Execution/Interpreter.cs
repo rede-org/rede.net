@@ -107,7 +107,7 @@ public sealed class Interpreter
                     stack.Push(inputs[operation.Parameters.TakeWhile(parameter => parameter.Name != input.Name).Count()]);
                     break;
                 case AsInstruction @as:
-                    stack.Push(_instances.CreateContext(@as.Context, (DataValue)stack.Pop()));
+                    stack.Push(_instances.CreateWithPrimary(@as.Context, (DataValue)stack.Pop()));
                     break;
                 case EvaluateInstruction:
                     Evaluate([(ContextInstance)stack.Pop()], operation, index);

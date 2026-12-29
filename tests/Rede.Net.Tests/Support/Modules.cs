@@ -26,6 +26,20 @@ internal static class Modules
 
     public static RedeProgram Load(Action<JsonNode>? edit = null) => RedeProgram.Load(HelloWorld(edit));
 
+    /// <summary>One of Rede.Language's conformance cases, as Rede.Compiler compiled it, after an edit of its JSON.</summary>
+    public static RedeProgram Example(string name, Action<JsonNode>? edit = null)
+    {
+        var module = JsonNode.Parse(File.ReadAllBytes(ExamplePath(name)))!;
+        edit?.Invoke(module);
+        return RedeProgram.Load(Encoding.UTF8.GetBytes(module.ToJsonString()));
+    }
+
+    public static string ExamplePath(string name) => Path.Combine(AppContext.BaseDirectory, "Fixtures", name, $"{name}.redebc");
+
+    /// <summary>The trace that the rules say an example has. It was worked out by hand, since nothing else runs programs.</summary>
+    public static string ExampleTrace(string name) =>
+        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", name, "trace.txt"));
+
     /// <summary>Hello world's body: its three instructions.</summary>
     public static JsonArray Body(this JsonNode module) => module["operations"]![0]!["body"]!.AsArray();
 

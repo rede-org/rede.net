@@ -315,6 +315,37 @@ public sealed class ExecutionTests
             Assert.Equal(BigInteger.Parse("-123456789012345678901234567890", null), record.GetObject("inner").GetInteger("n")));
     }
 
+    /// <summary>S-NUM-1 and S-AS-1, with Rede.Language's conformance case as Rede.Compiler compiled it.</summary>
+    [Fact]
+    public void Num_values_give_the_expected_trace()
+    {
+        var (trace, failure) = _binding.Run(Modules.Example("num-values"));
+
+        Assert.Null(failure);
+        Assert.Equal(Modules.ExampleTrace("num-values"), trace);
+    }
+
+    /// <summary>S-AS-1: <c>7 as Points as Total</c>. The record becomes the context's primary value.</summary>
+    [Fact]
+    public void As_makes_a_record_too()
+    {
+        var (trace, failure) = _binding.Run(Modules.Load(module =>
+        {
+            module.AddType("""
+                { "id": "$app:Points", "kind": "record", "fields": [
+                  { "name": "itself", "type": "Num", "isPrimary": true, "default": { "type": "Num", "value": "0" } },
+                  { "name": "unit", "type": "String", "default": { "type": "String", "value": "pt" } }] }
+                """);
+            module.AddType("""{ "id": "$app:Total", "kind": "context", "fields": [{ "name": "itself", "type": "$app:Points", "isPrimary": true }] }""");
+            module.ReplaceBody(
+                """{ "op": "push", "value": { "type": "Num", "value": "7" } }""",
+                """{ "op": "as", "context": "$app:Points" }, { "op": "as", "context": "$app:Total" }, { "op": "evaluate" }""");
+        }));
+
+        Assert.Null(failure);
+        Assert.Contains("evaluate $app:Total { itself: { itself: 7, unit: \"pt\" } }\n", trace, StringComparison.Ordinal);
+    }
+
     /// <summary>S-STATE-1 has no limit on nesting, so neither loading, creating nor tracing may overflow the stack.</summary>
     [Fact]
     public void Records_can_be_nested_very_deeply()
@@ -343,7 +374,7 @@ public sealed class ExecutionTests
     {
         var (trace, _) = _binding.Run(Modules.Load(module =>
         {
-            module.AddType("""{ "id": "$app:Point", "kind": "record", "fields": [{ "name": "x", "type": "Num", "default": { "type": "Num", "value": "-1" } }] }""");
+            module.AddType("""{ "id": "$app:Point", "kind": "record", "fields": [{ "name": "x", "type": "Num", "default": { "type": "Num", "value": "-0.5" } }] }""");
             module.AddType("""{ "id": "$app:Empty", "kind": "record", "fields": [] }""");
             var fields = module["types"]![0]!["fields"]!.AsArray();
             fields.Add(JsonNode.Parse("""{ "name": "at", "type": "$app:Point" }"""));
@@ -351,7 +382,7 @@ public sealed class ExecutionTests
             module.Body()[0]!["value"]!["value"] = "\"é\"\n";
         }));
 
-        Assert.Contains("binding received message = { itself: \"\\\"é\\\"\\n\", at: { x: -1 }, extra: { } }\n", trace, StringComparison.Ordinal);
+        Assert.Contains("binding received message = { itself: \"\\\"é\\\"\\n\", at: { x: -0.5 }, extra: { } }\n", trace, StringComparison.Ordinal);
     }
 
     /// <summary>S-CAP-1 and S-ERR-1.</summary>

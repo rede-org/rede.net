@@ -1,5 +1,3 @@
-using System.Globalization;
-using System.Numerics;
 using Rede.Net.Bindings;
 using Rede.Net.Runtime.Bytecode;
 
@@ -20,12 +18,17 @@ public sealed class ContextInstance(string context, DataObject value)
 /// <summary>Creates values and instances. Every instance gets values of its own, never ones shared with another.</summary>
 internal sealed class InstanceFactory(IReadOnlyDictionary<string, BytecodeType> types)
 {
-    /// <summary><c>value as Context</c> (S-AS-1).</summary>
-    public ContextInstance CreateContext(string contextId, DataValue primary) => new(contextId, Create(types[contextId], primary));
+    /// <summary><c>value as Type</c> (S-AS-1): a <see cref="ContextInstance"/>, or a record's <see cref="DataObject"/>.</summary>
+    public object CreateWithPrimary(string typeId, DataValue primary)
+    {
+        var type = types[typeId];
+        var data = Create(type, primary);
+        return type.Kind == BytecodeTypeKind.Context ? new ContextInstance(typeId, data) : data;
+    }
 
     public static DataValue CreateConstant(BytecodeValue constant) => constant.Type switch
     {
-        BuiltInTypes.Num => new IntegerValue(BigInteger.Parse(constant.Value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture)),
+        BuiltInTypes.Num => new NumberValue(Number.Parse(constant.Value)),
         BuiltInTypes.String => new TextValue(constant.Value),
         _ => throw new ArgumentException($"'{constant.Type}' is not a built-in type.", nameof(constant)),
     };

@@ -10,8 +10,8 @@
 <main>
 <header>
   <h1>N010 · Numbers and Arithmetic</h1>
-  <p><span class="chip none">planned</span> &nbsp;Will carry out S-NUM-1, S-NUM-2 and S-NUM-3, for L008 and L013</p>
-  <p class="small">Part of <a href="FeatureMap.html#v020">version 0.2.0</a>. Nothing on this page is built yet. <a href="FeatureMap.html">Back to the feature map</a></p>
+  <p><span class="chip none">planned</span> &nbsp;Carries out S-NUM-1 for L008, and will carry out S-NUM-2 and S-NUM-3 for L013</p>
+  <p class="small">Part of <a href="FeatureMap.html#v020">version 0.2.0</a>. The number type and <code>as</code> are built. Arithmetic is not. <a href="FeatureMap.html">Back to the feature map</a></p>
 </header>
 
 <section id="purpose">
@@ -24,7 +24,7 @@
   <h2>Behaviour</h2>
   <h3>Numbers</h3>
   <p>A <code>Num</code> keeps every digit on both sides of the decimal point, and has no largest or smallest value. Only its value counts, so <code>1.0</code> and <code>1</code> are the same number.</p>
-  <p>A number can also become a record with <code>as</code>, as in <code>7 as Points as Total</code>. Until now, <code>as</code> only made contexts.</p>
+  <p>A number can also become a record with <code>as</code>, as in <code>7 as Points as Total</code>. In language 0.1, <code>as</code> only made contexts.</p>
 
   <h3>Arithmetic</h3>
   <div class="scroll"><table>
@@ -65,7 +65,7 @@
   <h3>In the bytecode</h3>
   <div class="scroll"><table>
     <tr><th>Instruction</th><th>What the interpreter does</th></tr>
-    <tr><td class="id"><code>push</code></td><td>Reads decimals. Loading accepts a <code>Num</code> only in its shortest form, so <code>2.50</code> or <code>-0</code> refuses the module. Today, extra zeros get through.</td></tr>
+    <tr><td class="id"><code>push</code></td><td>Reads decimals. Loading accepts a <code>Num</code> only in its shortest form, so <code>2.50</code> or <code>-0</code> refuses the module.</td></tr>
     <tr><td class="id"><code>as</code></td><td>Makes a record if the type it names is one. The property is still called <code>context</code>.</td></tr>
     <tr><td class="id"><code>operator</code></td><td>Takes the right value and then the left, and calculates. Its <code>type</code> says whether the result is a number or a new instance. <code>join</code> works the same way for text, and belongs to <a href="N012_TextFromValues.html">Text from Values</a>.</td></tr>
     <tr><td class="id"><code>negative</code></td><td>The same, for one value.</td></tr>

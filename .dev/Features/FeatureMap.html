@@ -11,7 +11,7 @@
 <header>
   <h1>Rede.Net: Feature Map</h1>
   <p>What the runtime and its bindings do, and how much of Rede they support. Each feature has a page that describes it as it is now, or the plan for it.</p>
-  <p class="small">Current as of 2026-12-28: runtime 0.1.0, bytecode version 0, language 0.1. Support for language 0.2 is <a href="#v020">planned as version 0.2.0</a>. What is wrong now is in the <a href="../Issues/KnownIssues.html">known issues</a>.</p>
+  <p class="small">Current as of 2026-12-29: runtime 0.2.0, which is <a href="#v020">being built</a>, bytecode version 0, language 0.1 and part of 0.2. What is wrong now is in the <a href="../Issues/KnownIssues.html">known issues</a>.</p>
 </header>
 
 <section id="features">
@@ -20,7 +20,7 @@
   <div class="scroll"><table>
     <tr><th>ID</th><th>Feature</th><th>Stage</th><th>Summary</th></tr>
     <tr><td class="id"><a href="N001_ProgramLoading.html">N001</a></td><td>Program Loading</td><td><span class="chip good">implemented</span></td><td>Reads a <code>.redebc</code> module and validates it. A module that is unreadable, has another version or is invalid never runs, and every validation problem is named.</td></tr>
-    <tr><td class="id"><a href="N002_ContextsRecordsAndValues.html">N002</a></td><td>Contexts, Records and Values</td><td><span class="chip good">implemented</span></td><td>Creates context instances with <code>as</code>, and gives every other data value its default. Integers can be of any size.</td></tr>
+    <tr><td class="id"><a href="N002_ContextsRecordsAndValues.html">N002</a></td><td>Contexts, Records and Values</td><td><span class="chip good">implemented</span></td><td>Creates context instances with <code>as</code>, and gives every other data value its default.</td></tr>
     <tr><td class="id"><a href="N003_StartupAndEvaluation.html">N003</a></td><td>Startup and Evaluation</td><td><span class="chip good">implemented</span></td><td>Performs what occurs when the application starts, then whatever each evaluation causes, one operation at a time. An operation can evaluate the contexts it was given.</td></tr>
     <tr><td class="id"><a href="N004_CapabilityBindings.html">N004</a></td><td>Capability Bindings</td><td><span class="chip good">implemented</span></td><td>Loads the C# bindings a run is given, checks them against the runtime and the program, and calls them to perform external operations.</td></tr>
     <tr><td class="id"><a href="N005_ConsoleBinding.html">N005</a></td><td>Console Binding</td><td><span class="chip good">implemented</span></td><td>Performs <code>Write Console Message</code> of the stand-in <code>rede.console</code> capability by writing the message to stdout as a line.</td></tr>
@@ -96,14 +96,14 @@ Start :: operation when initialized?
     <tr><td class="id">S-INIT-1</td><td><code>when initialized</code></td><td><span class="chip part">0.1 only</span></td><td>A program with an operation at startup that requires contexts is refused.</td><td><a href="N003_StartupAndEvaluation.html">N003</a>, <a href="N015_StartingWithContexts.html">N015</a></td></tr>
     <tr><td class="id">S-EVAL-1</td><td>Evaluating a context</td><td><span class="chip part">0.1 only</span></td><td>Conditions aren't supported yet.</td><td><a href="N003_StartupAndEvaluation.html">N003</a>, <a href="N013_Conditions.html">N013</a></td></tr>
     <tr><td class="id">S-EVAL-2</td><td>Evaluating several contexts together</td><td><span class="chip part">0.1 only</span></td><td>Conditions aren't supported yet.</td><td><a href="N009_EvaluatingSeveralContexts.html">N009</a>, <a href="N013_Conditions.html">N013</a></td></tr>
-    <tr><td class="id">S-AS-1</td><td><code>as</code>: a value as a context</td><td><span class="chip part">0.1 only</span></td><td>In 0.2, it can also make a record.</td><td><a href="N002_ContextsRecordsAndValues.html">N002</a>, <a href="N010_NumbersAndArithmetic.html">N010</a></td></tr>
+    <tr><td class="id">S-AS-1</td><td><code>as</code>: a value as a context or record</td><td><span class="chip good">supported</span></td><td></td><td><a href="N002_ContextsRecordsAndValues.html">N002</a>, <a href="N010_NumbersAndArithmetic.html">N010</a></td></tr>
     <tr><td class="id">S-INPUT-1</td><td>An operation's input contexts</td><td><span class="chip part">0.1 only</span></td><td>An operation can evaluate its inputs, but not read or change their data.</td><td><a href="N003_StartupAndEvaluation.html">N003</a>, <a href="N011_ReadingAndChangingData.html">N011</a></td></tr>
     <tr><td class="id">S-CAP-1</td><td>External operations</td><td><span class="chip good">supported</span></td><td>A binding can't affect a program's state, as the rule says for now.</td><td><a href="N004_CapabilityBindings.html">N004</a></td></tr>
     <tr><td class="id">S-ORD-1</td><td>Order among operations</td><td><span class="chip good">supported</span></td><td>Operations occur in the order the bytecode lists them, so the compiler chooses it. It sorts them by a hash of their IDs.</td><td><a href="N003_StartupAndEvaluation.html">N003</a></td></tr>
     <tr><td class="id">S-CONC-1</td><td>One operation at a time</td><td><span class="chip good">supported</span></td><td></td><td><a href="N003_StartupAndEvaluation.html">N003</a></td></tr>
     <tr><td class="id">S-TERM-1</td><td>Evaluations that never end</td><td><span class="chip good">supported</span></td><td>The limit is 1000 nested evaluations, unless <code>--max-depth</code> says otherwise.</td><td><a href="N003_StartupAndEvaluation.html">N003</a></td></tr>
     <tr><td class="id">S-ERR-1</td><td>A binding that fails or is missing</td><td><span class="chip part">0.1 only</span></td><td>In 0.2, dividing by zero stops a program in the same way.</td><td><a href="N003_StartupAndEvaluation.html">N003</a>, <a href="N010_NumbersAndArithmetic.html">N010</a></td></tr>
-    <tr><td class="id">S-NUM-1</td><td>Exact numbers of any size</td><td><span class="chip none">planned</span></td><td>Whole numbers of any size work. Decimals are refused.</td><td><a href="N010_NumbersAndArithmetic.html">N010</a></td></tr>
+    <tr><td class="id">S-NUM-1</td><td>Exact numbers of any size</td><td><span class="chip good">supported</span></td><td></td><td><a href="N010_NumbersAndArithmetic.html">N010</a></td></tr>
     <tr><td class="id">S-NUM-2</td><td>Arithmetic</td><td><span class="chip none">planned</span></td><td></td><td><a href="N010_NumbersAndArithmetic.html">N010</a></td></tr>
     <tr><td class="id">S-NUM-3</td><td>Arithmetic on contexts and records</td><td><span class="chip none">planned</span></td><td></td><td><a href="N010_NumbersAndArithmetic.html">N010</a></td></tr>
     <tr><td class="id">S-DATA-1</td><td>Reading data</td><td><span class="chip none">planned</span></td><td></td><td><a href="N011_ReadingAndChangingData.html">N011</a></td></tr>

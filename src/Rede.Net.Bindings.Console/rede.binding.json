@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "id": "rede.net.console",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "contractVersion": 0,
-  "runtime": { "id": "rede.net", "versions": "0.1.*" },
+  "runtime": { "id": "rede.net", "versions": "0.2.*" },
   "capability": { "id": "rede.console", "versions": "0.1.*" },
   "operations": ["rede.console:Write Console Message"],
   "hosting": "in-process",

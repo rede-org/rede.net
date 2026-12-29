@@ -51,7 +51,7 @@ rede-net help
 | 4 | A binding can't be loaded, or doesn't fit the program or this runtime. |
 | 5 | An error in `rede-net` itself. |
 
-`version --json` prints the facts of the installed manifest under the same names, and the commit it was built from: `{"id":"rede.net","version":"0.1.0","commit":"…","bytecodeVersions":[0],"bindingContractVersions":[0]}`. `version` prints them for people.
+`version --json` prints the facts of the installed manifest under the same names, and the commit it was built from: `{"id":"rede.net","version":"0.2.0","commit":"…","bytecodeVersions":[0],"bindingContractVersions":[0]}`. `version` prints them for people.
 
 ### Installing locally
 
@@ -63,8 +63,8 @@ This builds and checks three packages, then installs them in the shared Rede fol
 
 | Folder | Contents |
 |---|---|
-| `runtimes\rede.net\0.1.0\` | `rede.runtime.json` and `rede-net`, a self-contained program that needs no installed .NET |
-| `bindings\rede.net.console\0.1.0\` | `rede.binding.json` and the console binding |
+| `runtimes\rede.net\0.2.0\` | `rede.runtime.json` and `rede-net`, a self-contained program that needs no installed .NET |
+| `bindings\rede.net.console\0.2.0\` | `rede.binding.json` and the console binding |
 | `capabilities\rede.console\0.1.0\` | The stand-in console capability's declarations |
 
 ## Layout
