@@ -32,8 +32,8 @@ public sealed class Interpreter
     private readonly InstanceFactory _instances;
 
     /// <summary>
-    /// For each group of contexts, as <see cref="GroupKey"/> names it, the operations that evaluating them performs, in
-    /// module order.
+    /// For each group of contexts, as <see cref="GroupKey"/> names it, the operations that evaluating them performs if
+    /// their conditions hold, in module order.
     /// </summary>
     private readonly ILookup<string, BytecodeOperation> _qualifying;
 
@@ -46,10 +46,10 @@ public sealed class Interpreter
         _bindings = bindings;
         _options = options ?? new();
         _instances = new(program.Types);
-        // An operation qualifies when it requires exactly the evaluated contexts, whatever their order, and it has no
-        // qualifications (S-EVAL-1, S-EVAL-2). The only qualification so far, 'when initialized', holds only at startup.
+        // An operation can only qualify when it requires exactly the evaluated contexts, whatever their order (S-EVAL-1,
+        // S-EVAL-2). 'when initialized' holds only at startup. Conditions are checked at the operation's turn.
         _qualifying = program.Module.Operations
-            .Where(operation => operation is { Parameters.Count: > 0, Qualifications.Count: 0 })
+            .Where(operation => operation is { Parameters.Count: > 0, IsWhenInitialized: false })
             .ToLookup(operation => GroupKey(operation.Parameters.Select(parameter => parameter.Type)), StringComparer.Ordinal);
     }
 
@@ -75,9 +75,18 @@ public sealed class Interpreter
         Trace(new ProgramFinished());
     }
 
-    /// <summary>Has an operation occur. Its inputs are the instances for its parameters, in the parameters' order.</summary>
+    /// <summary>
+    /// Has an operation occur if its conditions hold now that it is its turn (S-WHEN-1). Its inputs are the instances for
+    /// its parameters, in the parameters' order.
+    /// </summary>
     private void Perform(BytecodeOperation operation, OperationCause cause, IReadOnlyList<ContextInstance> inputs)
     {
+        if (CheckConditions(operation, inputs) is { } skipped)
+        {
+            Trace(skipped);
+            return;
+        }
+
         Trace(new OperationStarted(operation.Id, cause, operation.IsExternal));
         if (operation.IsExternal)
         {
@@ -89,6 +98,58 @@ public sealed class Interpreter
         }
 
         Trace(new OperationFinished(operation.Id, operation.IsExternal));
+    }
+
+    /// <summary>Returns why an operation doesn't occur, or null if every condition holds. The first that doesn't settles it.</summary>
+    private OperationSkipped? CheckConditions(BytecodeOperation operation, IReadOnlyList<ContextInstance> inputs)
+    {
+        var position = 0;
+        foreach (var condition in operation.Qualifications.OfType<ConditionQualification>())
+        {
+            var values = new Occurrence(operation, inputs);
+            try
+            {
+                foreach (var instruction in condition.Values)
+                {
+                    Work(instruction, values);
+                }
+            }
+            catch (DivideByZeroException)
+            {
+                return new ConditionDividedByZero(operation.Id, _program.LocationOfCondition(operation.Id, position));
+            }
+
+            var (right, left) = ((DataValue)values.Stack.Pop(), (DataValue)values.Stack.Pop());
+            if (Compare(condition.Comparison, left, right) == condition.Negated)
+            {
+                return new ConditionFailed(
+                    operation.Id, left, condition.Comparison, right, condition.Negated, _program.LocationOfCondition(operation.Id, position));
+            }
+
+            position++;
+        }
+
+        return null;
+    }
+
+    private static bool Compare(string comparison, DataValue left, DataValue right)
+    {
+        if (left is TextValue text)
+        {
+            // Validation allows only 'equal' for text. The stored characters have to be the same.
+            return string.Equals(text.Value, ((TextValue)right).Value, StringComparison.Ordinal);
+        }
+
+        var (a, b) = (((NumberValue)left).Value, ((NumberValue)right).Value);
+        return comparison switch
+        {
+            Comparisons.Equal => a == b,
+            Comparisons.Less => a < b,
+            Comparisons.Greater => a > b,
+            Comparisons.LessOrEqual => a <= b,
+            Comparisons.GreaterOrEqual => a >= b,
+            _ => throw new InvalidOperationException($"Unknown comparison '{comparison}'."),
+        };
     }
 
     /// <summary>
@@ -135,10 +196,25 @@ public sealed class Interpreter
         return instances;
     }
 
-    /// <summary>Runs an instruction that only works with values.</summary>
+    /// <summary>Runs an instruction of a body that only works with values. Dividing by zero there stops the program (S-ERR-1).</summary>
     private void RunInstruction(BytecodeInstruction instruction, int index, Occurrence occurrence)
     {
-        var (operation, stack) = (occurrence.Operation, occurrence.Stack);
+        try
+        {
+            Work(instruction, occurrence);
+        }
+        catch (DivideByZeroException exception)
+        {
+            var operation = occurrence.Operation.Id;
+            throw new RedeRuntimeException($"Operation '{operation}' divided by zero.", _program.LocationOf(operation, index), exception);
+        }
+    }
+
+    /// <summary>Works out what an instruction of a body or a condition says, on the occurrence's stack.</summary>
+    /// <exception cref="DivideByZeroException">What that means depends on where the instruction is.</exception>
+    private void Work(BytecodeInstruction instruction, Occurrence occurrence)
+    {
+        var stack = occurrence.Stack;
         switch (instruction)
         {
             case PushInstruction push:
@@ -153,7 +229,7 @@ public sealed class Interpreter
                 break;
             case OperatorInstruction { Operator: var name, Type: var type }:
                 var right = (DataValue)stack.Pop();
-                stack.Push(WithPrimary(type, stack.Pop(), left => Calculate(name, left, right, operation, index)));
+                stack.Push(WithPrimary(type, stack.Pop(), left => Calculate(name, left, right)));
                 break;
             case NegativeInstruction { Type: var type }:
                 stack.Push(WithPrimary(type, stack.Pop(), value => new NumberValue(Arithmetic.Negative(((NumberValue)value).Value))));
@@ -194,7 +270,7 @@ public sealed class Interpreter
         return _instances.CreateWithOtherPrimary(type, data, calculate(_instances.PrimaryOf(type, data)));
     }
 
-    private DataValue Calculate(string name, DataValue left, DataValue right, BytecodeOperation operation, int instruction)
+    private static DataValue Calculate(string name, DataValue left, DataValue right)
     {
         if (name == Operators.Join)
         {
@@ -202,23 +278,15 @@ public sealed class Interpreter
         }
 
         var (a, b) = (((NumberValue)left).Value, ((NumberValue)right).Value);
-        try
+        return new NumberValue(name switch
         {
-            return new NumberValue(name switch
-            {
-                Operators.Add => Arithmetic.Add(a, b),
-                Operators.Subtract => Arithmetic.Subtract(a, b),
-                Operators.Multiply => Arithmetic.Multiply(a, b),
-                Operators.Divide => Arithmetic.Divide(a, b),
-                Operators.Remainder => Arithmetic.Remainder(a, b),
-                _ => throw new InvalidOperationException($"Unknown operator '{name}'."),
-            });
-        }
-        catch (DivideByZeroException exception)
-        {
-            throw new RedeRuntimeException(
-                $"Operation '{operation.Id}' divided by zero.", _program.LocationOf(operation.Id, instruction), exception);
-        }
+            Operators.Add => Arithmetic.Add(a, b),
+            Operators.Subtract => Arithmetic.Subtract(a, b),
+            Operators.Multiply => Arithmetic.Multiply(a, b),
+            Operators.Divide => Arithmetic.Divide(a, b),
+            Operators.Remainder => Arithmetic.Remainder(a, b),
+            _ => throw new InvalidOperationException($"Unknown operator '{name}'."),
+        });
     }
 
     /// <summary>The data of a context or record, as they are now (S-DATA-1).</summary>

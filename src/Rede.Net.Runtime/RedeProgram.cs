@@ -53,6 +53,10 @@ public sealed class RedeProgram
             ? Resolve(symbol.Instructions[instruction])
             : null;
 
+    /// <summary>Where one of an operation's conditions starts, when the debug section says.</summary>
+    internal SourceLocation? LocationOfCondition(string operationId, int condition) =>
+        Resolve(_symbols.GetValueOrDefault(operationId)?.Conditions?[condition].Location);
+
     private SourceLocation? Resolve(BytecodeLocation? location) =>
         location is null ? null : new(Module.Debug!.Documents[location.Document].Path, location.StartLine, location.StartColumn);
 }

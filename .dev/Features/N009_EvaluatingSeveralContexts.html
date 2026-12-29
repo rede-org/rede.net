@@ -28,7 +28,7 @@
 Start :: operation when initialized?
     evaluate &lt;"Welcome!" as Console Message, "Ada" as Visitor&gt;.</code></pre>
   <p>This prints “Greeted a visitor.” The console doesn't show “Welcome!”, because <code>Write Console Message</code> requires a message alone.</p>
-  <p>An operation qualifies when it requires the same types of context as were evaluated, and as many of each. It must also have no qualifications, as for a single context.</p>
+  <p>An operation qualifies when it requires the same types of context as were evaluated, and as many of each. Its qualifications must also hold, as for a single context.</p>
   <figure>
     <svg viewBox="0 0 820 190" role="img" aria-label="A Console Message and a Visitor are evaluated together. Greet Visitor requires both and occurs. Write Console Message requires only one of them and does not occur.">
       <defs><marker id="head" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path class="headfill" d="M0 0 L8 4 L0 8 z" /></marker></defs>
@@ -115,11 +115,10 @@ evaluateTogether 2</code></pre>
 </section>
 <section id="v020">
   <h2>Changes in 0.2.0</h2>
-  <p><span class="chip none">planned</span> &nbsp;Contexts are matched and given out as today. After that, each operation's conditions decide whether it occurs. The rest of this page describes the runtime as it is now.</p>
+  <p><span class="chip none">planned</span> &nbsp;Contexts are matched and given out as today, but can then be changed. The rest of this page describes the runtime as it is now.</p>
   <div class="scroll"><table>
     <tr><th>From</th><th>What changes here</th></tr>
     <tr><td class="id"><a href="N011_ReadingAndChangingData.html">N011</a></td><td>In <code>evaluate &lt;a, a&gt;</code>, both parameters are the same context, so a change through one shows through the other.</td></tr>
-    <tr><td class="id"><a href="N013_Conditions.html">N013</a></td><td>An operation that requires exactly the evaluated contexts can still be passed over because of a condition.</td></tr>
   </table></div>
   <p class="small"><a href="FeatureMap.html#v020">All of version 0.2.0</a></p>
 </section>

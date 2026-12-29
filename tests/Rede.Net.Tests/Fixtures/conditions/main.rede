@@ -1,0 +1,25 @@
+Count :: a Num left to count : context.
+Answer :: a String : context.
+
+Count Down :: counts down a Count : operation <count> when count > 0?
+    evaluate count to Console Message,
+    evaluate count - 1.
+
+Finish :: ends a Count : operation <count> when count = 0?
+    evaluate "Done!" as Console Message.
+
+`Every condition must hold.`
+Fizz :: a Count : operation <count> when count % 3 = 0, when not count % 5 = 0?
+    evaluate "Fizz" as Console Message.
+
+In Range :: a Count : operation <count>
+    when count >= 1,
+    when count <= 100?
+        evaluate "In range" as Console Message.
+
+Agree :: an Answer : operation <answer> when answer = "yes"?
+    evaluate "Good!" as Console Message.
+
+`A condition can qualify the start as well.`
+Start :: operation when initialized, when 1 < 2?
+    evaluate 10 as Count.

@@ -79,6 +79,10 @@ internal static class Modules
 
     public static string As(string type) => $$"""{ "op": "as", "context": "{{type}}" }""";
 
+    /// <summary>A condition. Its values are the instructions that leave the left value and then the right.</summary>
+    public static string Condition(string comparison, bool negated, params string[] values) =>
+        $$"""{ "kind": "condition", "negated": {{(negated ? "true" : "false")}}, "comparison": "{{comparison}}", "values": [{{string.Join(", ", values)}}] }""";
+
     /// <summary>The instruction for one context, or for several that were pushed.</summary>
     public static string Evaluate(int count = 1) =>
         count == 1 ? """{ "op": "evaluate" }""" : $$"""{ "op": "evaluateTogether", "count": {{count}} }""";
