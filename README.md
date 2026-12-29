@@ -2,7 +2,7 @@
 
 Rede.Net is the .NET runtime for Rede. It runs the bytecode (`.redebc`) that [Rede.Compiler](https://github.com/rede-org/rede-compiler) produces, and hosts the C# bindings that implement capabilities' external operations.
 
-**Status:** the first milestone is done. Rede.Net runs hello world, from bytecode to a line on the console. It's an early version of a language that is still being defined, so expect everything to change.
+**Status:** Rede.Net 0.2.0 runs programs in languages 0.1 and 0.2, from bytecode to lines on the console. It's an early version of a language that is still being defined, so expect everything to change.
 
 ```text
 .rede source ─► Rede.Language ─► analyzed program ─► Rede.Compiler ─► .redebc ─► Rede.Net ─► what the program does

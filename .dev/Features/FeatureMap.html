@@ -11,7 +11,7 @@
 <header>
   <h1>Rede.Net: Feature Map</h1>
   <p>What the runtime and its bindings do, and how much of Rede they support. Each feature has a page that describes it as it is now, or the plan for it.</p>
-  <p class="small">Current as of 2026-12-29: runtime 0.2.0, which is <a href="#v020">being built</a>, bytecode version 0, language 0.1 and part of 0.2. What is wrong now is in the <a href="../Issues/KnownIssues.html">known issues</a>.</p>
+  <p class="small">Current as of 2026-12-29: runtime <a href="#v020">0.2.0</a>, bytecode version 0, languages 0.1 and 0.2. What is wrong now is in the <a href="../Issues/KnownIssues.html">known issues</a>.</p>
 </header>
 
 <section id="features">
@@ -40,7 +40,7 @@
 
 <section id="v020">
   <h2>Version 0.2.0</h2>
-  <p>Version 0.2.0 of the runtime supports language 0.2. Operations can then read, change and calculate with data, instead of only evaluating contexts. It is done when this program prints <code>3 items cost 15.</code>, and every example below behaves as the rules say:</p>
+  <p>Version 0.2.0 of the runtime supports all of language 0.2. Operations can read, change and calculate with data, instead of only evaluating contexts. This program prints <code>3 items cost 15.</code>:</p>
   <pre><code>Order :: a Num of items, a Num for the price of each and a Num for the total : context
     quantity, price, total.
 
@@ -50,45 +50,22 @@ Total Order :: works out the total of an Order : operation &lt;order&gt;?
 Start :: operation when initialized?
     evaluate order is Order [quantity[3], price[5]],
     evaluate "\(order(quantity)) items cost \(order(total))." as Console Message.</code></pre>
-  <p>The plan follows the newest work in the two other projects. Neither has merged all of it into <code>dev</code> yet, so the details can still change:</p>
+  <p>Programs in language 0.1 run as before. The versions of the bytecode and of the binding contract are still 0.</p>
+
+  <h3 id="v020-tools">What it means for tools</h3>
   <ul>
-    <li>Rede.Language: <code>support/version-0.2.0-completion</code>, commit <code>4b7407b</code>.</li>
-    <li>Rede.Compiler: <code>feature/language-0.2-complete</code>, commit <code>e6fccf2</code>. Everything in language 0.2 compiles, and the bytecode version is still 0.</li>
+    <li>The runtime's manifest has <code>languageVersions</code>, so that a tool can offer only runtimes that support the project's language version. Runtime 0.1.0 doesn't have it, which means 0.1 only. <a href="N016_LanguageVersions.html#tools">N016 has the details</a>.</li>
+    <li>The runner has an option for the contexts that a program is started with, and the manifest an optional entry that says how to pass it. Without them, a program starts as before. <a href="N015_StartingWithContexts.html#tools">N015 has the details</a>.</li>
   </ul>
 
-  <h3 id="v020-tools">What changes for tools</h3>
-  <p>The runtime's manifest gets <code>languageVersions</code>, so that a tool can offer only runtimes that support the project's language version. Runtime 0.1.0 doesn't have it, which means 0.1 only. <a href="N016_LanguageVersions.html#tools">N016 has the details</a>. The binding contract stays at version 0.</p>
-  <p>The runner also gets an option for the contexts that a program is started with, and the manifest an optional entry that says how to pass it. Without them, a program starts as before. <a href="N015_StartingWithContexts.html#tools">N015 has the details</a>.</p>
-
-  <h3 id="v020-steps">Division of work</h3>
-  <p>There is one branch and pull request for each language feature, each on top of the one before it. The branches have the names and the order that Rede.Compiler's have, and Rede.Language's match them. They all change the interpreter and the validator, so they are built one after another. Steps 1 to 6 only read data, and steps 7 and 8 change them. Step 10 has no counterpart in the other projects.</p>
-  <div class="scroll"><table>
-    <tr><th>Step</th><th>Branch</th><th>Page</th><th>Language</th><th>What it adds</th><th>Example that works after it</th></tr>
-    <tr><td>1</td><td class="id"><code>feature/L008-num-values</code></td><td class="id"><a href="N010_NumbersAndArithmetic.html">N010</a></td><td><a href="https://github.com/rede-org/rede-language/blob/main/.dev/Features/L008_NumValues.html">L008</a></td><td>Exact numbers with decimals, and records made with <code>as</code>. Moves the version to 0.2.0.</td><td class="id"><code>num-values</code></td></tr>
-    <tr><td>2</td><td class="id"><code>feature/L014-reading-data</code></td><td class="id"><a href="N011_ReadingAndChangingData.html">N011</a></td><td><a href="https://github.com/rede-org/rede-language/blob/main/.dev/Features/L014_ReadingData.html">L014</a></td><td>Reading fields</td><td class="id"><code>reading-data</code> *</td></tr>
-    <tr><td>3</td><td class="id"><code>feature/L013-arithmetic</code></td><td class="id"><a href="N010_NumbersAndArithmetic.html">N010</a></td><td><a href="https://github.com/rede-org/rede-language/blob/main/.dev/Features/L013_Arithmetic.html">L013</a></td><td>Operators, rounding, and dividing by zero</td><td class="id"><code>arithmetic</code> *</td></tr>
-    <tr><td>4</td><td class="id"><code>feature/L018-converting</code></td><td class="id"><a href="N012_TextFromValues.html">N012</a></td><td><a href="https://github.com/rede-org/rede-language/blob/main/.dev/Features/L018_Converting.html">L018</a></td><td>Numbers as text</td><td class="id"><code>converting</code> *</td></tr>
-    <tr><td>5</td><td class="id"><code>feature/L017-text-with-values</code></td><td class="id"><a href="N012_TextFromValues.html">N012</a></td><td><a href="https://github.com/rede-org/rede-language/blob/main/.dev/Features/L017_TextWithValues.html">L017</a></td><td>Text with values, and joining</td><td class="id"><code>text-with-values</code> *</td></tr>
-    <tr><td>6</td><td class="id"><code>feature/L010-conditions</code></td><td class="id"><a href="N013_Conditions.html">N013</a></td><td><a href="https://github.com/rede-org/rede-language/blob/main/.dev/Features/L010_Conditions.html">L010</a></td><td>Checking conditions at an operation's turn</td><td class="id"><code>conditions</code></td></tr>
-    <tr><td>7</td><td class="id"><code>feature/L015-changing-data</code></td><td class="id"><a href="N011_ReadingAndChangingData.html">N011</a></td><td><a href="https://github.com/rede-org/rede-language/blob/main/.dev/Features/L015_ChangingData.html">L015</a></td><td>Contexts that can change, and trace events with data of their own</td><td class="id"><code>changing-data</code> *</td></tr>
-    <tr><td>8</td><td class="id"><code>feature/L016-named-values</code></td><td class="id"><a href="N014_NewInstancesAndNamedValues.html">N014</a></td><td><a href="https://github.com/rede-org/rede-language/blob/main/.dev/Features/L016_NamedValues.html">L016</a></td><td>New instances with data, and names</td><td class="id"><code>named-values</code>, <code>order-total</code></td></tr>
-    <tr><td>9</td><td class="id"><code>feature/L009-starting-with-contexts</code></td><td class="id"><a href="N015_StartingWithContexts.html">N015</a></td><td><a href="https://github.com/rede-org/rede-language/blob/main/.dev/Features/L009_StartingWithContexts.html">L009</a></td><td>Operations at startup that require contexts, and the option, the file and the manifest entry that give them</td><td class="id"><code>starting-with-contexts</code></td></tr>
-    <tr><td>10</td><td class="id"><code>feature/N016-language-versions</code></td><td class="id"><a href="N016_LanguageVersions.html">N016</a></td><td></td><td>The language versions that the runtime supports, in its manifest and checked at load</td><td class="id"></td></tr>
-    <tr><td>11</td><td class="id"><code>support/version-0.2.0-completion</code></td><td class="id">all</td><td></td><td>Pages that describe what was built, the README, and the install script's check</td><td class="id">All of them, run as installed</td></tr>
-  </table></div>
-  <p>The version moves in step 1, so that installing a build from any later step leaves an installed 0.1.0 alone. Each step also brings the pages it touches up to date, and step 11 checks them as a whole.</p>
-
-  <h3 id="v020-examples">The examples</h3>
-  <p>The examples are Rede.Language's test programs, already compiled by Rede.Compiler for its own tests. The runtime's tests will use copies, as they do for hello world. The expected traces have to be worked out by hand from the rules, because neither project runs programs.</p>
-  <p>The examples marked * have no operation at startup. They load, but nothing occurs when they are run as they are. Their tests therefore add an operation that evaluates the contexts they need.</p>
-
-  <h3>Not in this version</h3>
-  <p>Stated orders, console input, bindings that change contexts, and ways for a program to respond to a failure. The language leaves all of them for later.</p>
+  <h3 id="v020-examples">The examples in the tests</h3>
+  <p>The examples are Rede.Language's test programs, already compiled by Rede.Compiler for its own tests. They were copied from Rede.Compiler's <code>feature/language-0.2-complete</code>, commit <code>e6fccf2</code>. The expected traces were worked out from the rules, because neither project runs programs.</p>
+  <p>Five of them have no operation at startup: <code>reading-data</code>, <code>arithmetic</code>, <code>converting</code>, <code>text-with-values</code> and <code>changing-data</code>. They load, but nothing occurs when they are run as they are. Their tests therefore add an operation that evaluates the contexts they need.</p>
 </section>
 
 <section id="language">
   <h2>Language support</h2>
-  <p>Every rule in Rede.Language's <a href="https://github.com/rede-org/rede-language/blob/main/.dev/Language/Semantics.md">Execution Semantics</a> as of 2026-12-27, and what the runtime does about it. A rule that is <span class="chip part">0.1 only</span> was extended in language 0.2, and that part is planned.</p>
+  <p>Every rule in Rede.Language's <a href="https://github.com/rede-org/rede-language/blob/main/.dev/Language/Semantics.md">Execution Semantics</a> as of 2026-12-27, and what the runtime does about it.</p>
   <div class="scroll"><table>
     <tr><th>Rule</th><th>About</th><th>Support</th><th>Notes</th><th>Feature</th></tr>
     <tr><td class="id">S-MODEL-1</td><td>Contexts and records</td><td><span class="chip good">supported</span></td><td></td><td><a href="N002_ContextsRecordsAndValues.html">N002</a>, <a href="N011_ReadingAndChangingData.html">N011</a></td></tr>
