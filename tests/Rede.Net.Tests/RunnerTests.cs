@@ -79,6 +79,32 @@ public sealed class RunnerTests : IDisposable
         Assert.Equal(CliApp.BindingLoadFailure, Run("run", Modules.HelloWorldPath, Path.Combine(_folder.Path, "missing")).ExitCode);
     }
 
+    /// <summary>S-INIT-2, from a file whose path has spaces and letters outside ASCII.</summary>
+    [Fact]
+    public void Contexts_are_given_in_a_file()
+    {
+        var contexts = _folder.Write("die Einstellungen é.json", Encoding.UTF8.GetBytes("""{ "$app:Settings": { "greeting": "Grüße" } }"""));
+        var (program, binding) = (Modules.ExamplePath("starting-with-contexts"), _folder.AddConsoleBinding());
+
+        Assert.Equal((CliApp.Success, "Grüße\n", ""), Run("run", program, binding, "--contexts", contexts));
+        Assert.Equal((CliApp.Success, "", ""), Run("run", program, binding));
+    }
+
+    /// <summary>They are checked before the bindings, of which one is missing here.</summary>
+    [Fact]
+    public void Contexts_that_can_not_be_used_have_their_own_exit_code()
+    {
+        var contexts = _folder.Write("contexts.json", Encoding.UTF8.GetBytes("""{ "$app:Settings": { "greting": "Hi" }, "$app:Other": {} }"""));
+        var (program, binding) = (Modules.ExamplePath("starting-with-contexts"), Path.Combine(_folder.Path, "missing"));
+
+        Assert.Equal(
+            (CliApp.ContextsRefused, "",
+                "error: The contexts can't be used. '$app:Settings' has no data named 'greting'.\n"
+                + "error: The contexts can't be used. '$app:Other' is not a context of the program.\n"),
+            Run("run", program, binding, "--contexts", contexts));
+        Assert.Equal(CliApp.ContextsRefused, Run("run", program, "--contexts", Path.Combine(_folder.Path, "missing.json")).ExitCode);
+    }
+
     [Theory]
     [InlineData]
     [InlineData("walk")]
@@ -86,6 +112,8 @@ public sealed class RunnerTests : IDisposable
     [InlineData("run", "--fast")]
     [InlineData("run", "program.redebc", "--max-depth")]
     [InlineData("run", "program.redebc", "--max-depth", "0")]
+    [InlineData("run", "program.redebc", "--contexts")]
+    [InlineData("run", "program.redebc", "--contexts", "a.json", "--contexts", "b.json")]
     [InlineData("version", "--xml")]
     public void Incorrect_usage_has_its_own_exit_code(params string[] args)
     {

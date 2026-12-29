@@ -22,6 +22,9 @@ public sealed class TraceWriter(TextWriter output)
                 Line("start");
                 _depth++;
                 break;
+            case ContextGiven { Context: var given }:
+                Line($"given {given.Context} {Format(given.Data)}");
+                break;
             case OperationStarted { IsExternal: true } started:
                 Line($"perform {started.Operation}", "(external → binding)");
                 _depth++;
@@ -74,6 +77,8 @@ public sealed class TraceWriter(TextWriter output)
         ConditionFailed failed =>
             $"{(failed.Negated ? "not " : "")}{Format(failed.Left)} {SignOf(failed.Comparison)} {Format(failed.Right)} doesn't hold",
         ConditionDividedByZero => "a condition divided by zero",
+        ContextsNotGiven { Contexts: [var context] } => $"{context} wasn't given",
+        ContextsNotGiven { Contexts: var contexts } => $"{string.Join(", ", contexts.SkipLast(1))} and {contexts[^1]} weren't given",
         _ => throw new ArgumentException($"Unknown event {skipped.GetType()}.", nameof(skipped)),
     };
 

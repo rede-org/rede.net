@@ -11,6 +11,9 @@ public abstract record TraceEvent;
 
 public sealed record ProgramStarted : TraceEvent;
 
+/// <summary>The application was started with this context (S-INIT-2).</summary>
+public sealed record ContextGiven(ContextData Context) : TraceEvent;
+
 /// <summary>An operation occurs, for the given reason.</summary>
 public sealed record OperationStarted(string Operation, OperationCause Cause, bool IsExternal) : TraceEvent;
 
@@ -28,6 +31,9 @@ public sealed record ConditionFailed(
 
 /// <summary>A condition divided by zero, so it doesn't hold, whether or not it is negated (S-WHEN-1).</summary>
 public sealed record ConditionDividedByZero(string Operation, SourceLocation? Location) : OperationSkipped(Operation);
+
+/// <summary>The operation occurs at startup, but the application wasn't started with these contexts that it requires (S-INIT-2).</summary>
+public sealed record ContextsNotGiven(string Operation, IReadOnlyList<string> Contexts) : OperationSkipped(Operation);
 
 /// <summary>One context is evaluated, or several together, in the order written.</summary>
 public sealed record EvaluationStarted(IReadOnlyList<ContextData> Contexts) : TraceEvent;

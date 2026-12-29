@@ -53,17 +53,27 @@ public sealed class Interpreter
             .ToLookup(operation => GroupKey(operation.Parameters.Select(parameter => parameter.Type)), StringComparer.Ordinal);
     }
 
-    /// <summary>Starts the application and returns once everything that causes has finished.</summary>
+    /// <summary>
+    /// Starts the application, with contexts if any were given for this program, and returns once everything that causes
+    /// has finished.
+    /// </summary>
     /// <exception cref="RedeRuntimeException">The run had to stop.</exception>
-    public void Run()
+    public void Run(StartingContexts? contexts = null)
     {
         _evaluations.Clear();
         Trace(new ProgramStarted());
         try
         {
+            var given = new Dictionary<string, ContextInstance>(StringComparer.Ordinal);
+            foreach (var context in (contexts ?? StartingContexts.None).Contexts)
+            {
+                given.Add(context.Context, new(context.Context, context.Data));
+                Trace(new ContextGiven(context));
+            }
+
             foreach (var operation in _program.Module.Operations.Where(operation => operation.IsWhenInitialized))
             {
-                Perform(operation, OperationCause.Initialization, []);
+                Start(operation, given);
             }
         }
         catch (RedeRuntimeException exception)
@@ -73,6 +83,23 @@ public sealed class Interpreter
         }
 
         Trace(new ProgramFinished());
+    }
+
+    /// <summary>
+    /// Has an operation occur at startup if every context it requires was given (S-INIT-1, S-INIT-2). Operations that
+    /// require the same context get the same instance.
+    /// </summary>
+    private void Start(BytecodeOperation operation, Dictionary<string, ContextInstance> given)
+    {
+        var required = operation.Parameters.Select(parameter => parameter.Type).ToList();
+        var missing = required.Where(context => !given.ContainsKey(context)).ToList();
+        if (missing.Count > 0)
+        {
+            Trace(new ContextsNotGiven(operation.Id, missing));
+            return;
+        }
+
+        Perform(operation, OperationCause.Initialization, [.. required.Select(context => given[context])]);
     }
 
     /// <summary>

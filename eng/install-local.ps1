@@ -81,7 +81,8 @@ $manifest = @"
   "platforms": ["$Rid"],
   "run": {
     "command": "$command",
-    "arguments": ["run", "{program}", "{bindings...}"]
+    "arguments": ["run", "{program}", "{bindings...}"],
+    "contextArguments": ["--contexts", "{contexts}"]
   }
 }
 

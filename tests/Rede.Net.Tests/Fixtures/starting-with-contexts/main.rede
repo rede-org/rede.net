@@ -1,0 +1,13 @@
+Production :: context.
+Settings :: a String to greet with : context greeting["Hello"].
+
+Greet :: greets as the Settings say : operation <settings> when initialized?
+    evaluate settings(greeting) as Console Message.
+
+Warn :: warns that this is Production : operation <production> when initialized?
+    evaluate "This is production." as Console Message.
+
+`Both have to be given, and the condition has to hold.`
+Greet In Production :: uses Settings in Production : operation <settings, production>
+    when initialized, when not settings(greeting) = ""?
+    evaluate "\(settings(greeting)), production!" as Console Message.

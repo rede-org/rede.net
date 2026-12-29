@@ -29,10 +29,12 @@ internal sealed class InstanceFactory(IReadOnlyDictionary<string, BytecodeType> 
     /// </summary>
     public object Create(string typeId, IReadOnlyDictionary<string, DataValue> given)
     {
-        var type = types[typeId];
-        var data = Create(type, given);
-        return type.Kind == BytecodeTypeKind.Context ? new ContextInstance(typeId, data) : data;
+        var data = CreateData(typeId, given);
+        return types[typeId].Kind == BytecodeTypeKind.Context ? new ContextInstance(typeId, data) : data;
     }
+
+    /// <summary>The data of such an instance.</summary>
+    public DataObject CreateData(string typeId, IReadOnlyDictionary<string, DataValue> given) => Create(types[typeId], given);
 
     /// <summary><c>value as Type</c> (S-AS-1).</summary>
     public object CreateWithPrimary(string typeId, DataValue primary) =>

@@ -80,7 +80,8 @@
   "platforms": ["win-x64"],
   "run": {
     "command": "rede-net.exe",
-    "arguments": ["run", "{program}", "{bindings...}"]
+    "arguments": ["run", "{program}", "{bindings...}"],
+    "contextArguments": ["--contexts", "{contexts}"]
   }
 }</code></pre>
   <div class="scroll"><table>
@@ -93,7 +94,7 @@
     <tr><td class="id"><code>platforms</code></td><td>The platforms that it runs on, as .NET runtime identifiers.</td></tr>
     <tr><td class="id"><code>run</code></td><td>How to <a href="#start">start it</a>.</td></tr>
   </table></div>
-  <p>All of these are required. Reder treats a runtime as damaged if one is missing or null.</p>
+  <p>All of these are required, except <code>contextArguments</code> in <code>run</code>. Reder treats a runtime as damaged if one is missing or null.</p>
 
   <h3 id="offer">Which runtimes and bindings fit</h3>
   <p>A tool offers a runtime only if both of these are true:</p>
@@ -115,6 +116,7 @@
     <li>Each entry of <code>arguments</code> is one argument. <code>{program}</code> and <code>{bindings...}</code> are replaced only where they are the whole argument, and not inside a longer one.</li>
     <li><code>{program}</code> becomes one argument: the full path of the bytecode.</li>
     <li><code>{bindings...}</code> becomes one argument for each binding's folder, as a full path, in the project's order. Without bindings it becomes nothing, not an empty argument.</li>
+    <li><code>contextArguments</code> is there if the runtime can be given <a href="N015_StartingWithContexts.html#tools">the contexts a program is started with</a>. A tool that has some to give adds these after the other arguments, with the full path of a file for <code>{contexts}</code>. Otherwise it leaves them out.</li>
     <li>Every other argument is passed as written. It shouldn't have a quotation mark or a line break, because not every tool can pass one. Reder can't.</li>
     <li>The working folder is the project's folder.</li>
   </ul>
@@ -146,6 +148,7 @@
     <tr><td>The shared folder's layout, and the names and facts of the manifests</td><td>It is how packages are found and chosen.</td></tr>
     <tr><td>The runner's arguments</td><td>They are how a program is started.</td></tr>
     <tr><td>The bytecode is read whole and closed before the program starts</td><td>The next run replaces the file, perhaps while this one is still going.</td></tr>
+    <tr><td>The file with the contexts is read whole and closed before the program starts</td><td>The tool can delete it, since it may have secrets.</td></tr>
     <tr><td>The runner can be ended at any moment, with every process it started</td><td>It is how a tool stops a program.</td></tr>
     <tr><td>The runner never pauses at the end</td><td>The tool keeps the window open itself.</td></tr>
     <tr><td>Output is UTF-8, and errors go to stderr</td><td>The tool has to show both correctly.</td></tr>
@@ -210,10 +213,9 @@
 </section>
 <section id="v020">
   <h2>Changes in 0.2.0</h2>
-  <p><span class="chip none">planned</span> &nbsp;Two additions concern <a href="#relied-on">what tools rely on</a>. The rest of the contract stays as it is. The rest of this page describes the runtime as it is now.</p>
+  <p><span class="chip none">planned</span> &nbsp;One addition concerns <a href="#relied-on">what tools rely on</a>. The rest of the contract stays as it is. The rest of this page describes the runtime as it is now.</p>
   <div class="scroll"><table>
     <tr><th>From</th><th>What changes here</th></tr>
-    <tr><td class="id"><a href="N015_StartingWithContexts.html">N015</a></td><td>The runner gets the option <code>--contexts</code>, and <code>run</code> in the runtime's manifest gets the optional entry <code>contextArguments</code>. Tools that don't know the entry keep working. <a href="N015_StartingWithContexts.html#tools">What changes for tools</a> has the details.</td></tr>
     <tr><td class="id"><a href="N016_LanguageVersions.html">N016</a></td><td>The runtime's manifest gets <code>languageVersions</code>, and a tool offers a runtime only if the project's language version is in it. Without the property, a runtime supports only 0.1. <a href="N016_LanguageVersions.html#tools">What changes for tools</a> has the details.</td></tr>
     <tr><td class="id">Release</td><td>The script's check also runs the <code>order-total</code> example.</td></tr>
   </table></div>
