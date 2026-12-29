@@ -1,0 +1,36 @@
+start
+  perform $app:Start                                    (when initialized)
+    evaluate $app:Visitor { first name: "Ada", visits: 1.5 }
+      perform $app:Greet
+        evaluate rede.console:Console Message { itself: "Hello Ada, visit 2.5!" }
+          perform rede.console:Write Console Message    (external → binding)
+            binding received message = { itself: "Hello Ada, visit 2.5!" }
+        evaluate finished
+      $app:Greet finished
+    evaluate finished
+    evaluate $app:Score { itself: 7 }
+      perform $app:Show Score
+        evaluate rede.console:Console Message { itself: "7" }
+          perform rede.console:Write Console Message    (external → binding)
+            binding received message = { itself: "7" }
+        evaluate finished
+        evaluate rede.console:Console Message { itself: "Score: 7 of 100" }
+          perform rede.console:Write Console Message    (external → binding)
+            binding received message = { itself: "Score: 7 of 100" }
+        evaluate finished
+      $app:Show Score finished
+    evaluate finished
+    evaluate <rede.console:Console Message { itself: "hi" }, $app:Score { itself: 7 }>
+      perform $app:Log Twice
+        evaluate rede.console:Console Message { itself: "hi, 7" }
+          perform rede.console:Write Console Message    (external → binding)
+            binding received message = { itself: "hi, 7" }
+        evaluate finished
+        evaluate rede.console:Console Message { itself: "Log: hi" }
+          perform rede.console:Write Console Message    (external → binding)
+            binding received message = { itself: "Log: hi" }
+        evaluate finished
+      $app:Log Twice finished
+    evaluate finished
+  $app:Start finished
+end

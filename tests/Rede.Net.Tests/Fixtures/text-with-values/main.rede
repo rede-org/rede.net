@@ -1,0 +1,15 @@
+Visitor :: a String and a Num : context first name, visits.
+Score :: a Num of points : context.
+
+Greet :: greets a Visitor : operation <visitor>?
+    evaluate "Hello \(visitor (first name)), visit \(visitor (visits) + 1)!" as Console Message.
+
+`A context gives its primary value. A value can have strings of its own.`
+Show Score :: shows a Score : operation <score>?
+    evaluate "\(score)" as Console Message,
+    evaluate "Score: \("\(score) of " + 100 to String)" as Console Message.
+
+`The left side of '+' is a Console Message, so the result is too.`
+Log Twice :: takes a Console Message and a Score : operation <message, score>?
+    evaluate message + ", " + score to String,
+    evaluate ("Log: " + message) as Console Message.

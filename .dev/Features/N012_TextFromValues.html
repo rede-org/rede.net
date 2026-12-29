@@ -10,8 +10,8 @@
 <main>
 <header>
   <h1>N012 · Text from Values</h1>
-  <p><span class="chip none">planned</span> &nbsp;Carries out S-TO-1 for L018, and will carry out S-TEXT-1 for L017</p>
-  <p class="small">Part of <a href="FeatureMap.html#v020">version 0.2.0</a>. Turning a number into text is built. Putting values in text and joining texts are not. <a href="FeatureMap.html">Back to the feature map</a></p>
+  <p><span class="chip good">implemented</span> &nbsp;Carries out S-TEXT-1 and S-TO-1, for L017 and L018</p>
+  <p class="small"><a href="FeatureMap.html">Back to the feature map</a></p>
 </header>
 
 <section id="purpose">
@@ -35,10 +35,10 @@
 <section id="rules">
   <h2>Language rules</h2>
   <div class="scroll"><table>
-    <tr><th>Rule</th><th>What the runtime will do</th></tr>
-    <tr><td class="id">S-TEXT-1</td><td>Join the parts of a text in the order written, and join two texts with <code>+</code>.</td></tr>
-    <tr><td class="id">S-TO-1</td><td>Write a number in the form described above.</td></tr>
-    <tr><td class="id">S-NUM-3</td><td>Give a joined text the type of its left side, as arithmetic does.</td></tr>
+    <tr><th>Rule</th><th>What the runtime does</th></tr>
+    <tr><td class="id">S-TEXT-1</td><td>Joins the parts of a text in the order written, and joins two texts with <code>+</code>.</td></tr>
+    <tr><td class="id">S-TO-1</td><td>Writes a number in the form described above.</td></tr>
+    <tr><td class="id">S-NUM-3</td><td>Gives a joined text the type of its left side, as arithmetic does.</td></tr>
   </table></div>
 </section>
 
@@ -48,22 +48,25 @@
     <tr><th>Instruction</th><th>What the interpreter does</th></tr>
     <tr><td class="id"><code>convert</code></td><td>Replaces a number with its text. <code>String</code> is the only type it can convert to.</td></tr>
     <tr><td class="id"><code>text</code></td><td>Takes as many texts as its <code>count</code> says, and joins them in the order they were pushed.</td></tr>
-    <tr><td class="id"><code>operator</code> with <code>join</code></td><td>Joins two texts. It shares its code with the arithmetic operators, which already know how to give a context or record a new primary value.</td></tr>
+    <tr><td class="id"><code>operator</code> with <code>join</code></td><td>Joins two texts. It shares its code with the arithmetic operators, which know how to give a context or record a new primary value.</td></tr>
   </table></div>
   <p>The compiler adds a <code>convert</code> for each number in a text and a <code>read</code> for each context, so <code>text</code> only ever receives text. The text of a number comes from <a href="N010_NumbersAndArithmetic.html#how">the number type</a>.</p>
-  <p>The changes are in <code>Bytecode/</code> and in <code>Execution/Interpreter.cs</code>, under <code>src/Rede.Net.Runtime/</code>.</p>
+  <p>The instructions are in <code>Bytecode/</code>, and what they do is in <code>Execution/Interpreter.cs</code>, under <code>src/Rede.Net.Runtime/</code>.</p>
 </section>
 
 <section id="verification">
   <h2>Verification</h2>
-  <p>What the tests have to show:</p>
-  <ul>
-    <li>Rede.Compiler's <code>converting</code> and <code>text-with-values</code> examples give the expected traces, with an operation at startup added.</li>
-    <li>Whole, negative, decimal, very large and very small numbers are written correctly, also on a computer set to a region that writes a decimal comma.</li>
-    <li>Parts keep their order, and a text of one part works.</li>
-    <li>Joining to a context keeps its other data and leaves the original as it was.</li>
-    <li>Other conversions, a wrong count, and parts that aren't text are refused.</li>
-  </ul>
+  <p>They are in <code>TextTests</code>, except where noted.</p>
+  <div class="scroll"><table>
+    <tr><th>Behaviour</th><th>Test</th></tr>
+    <tr><td>Rede.Compiler's <code>converting</code> example gives the expected trace, with an operation at startup added (<a href="FeatureMap.html#v020-examples">why</a>)</td><td><code>Converting_gives_the_expected_trace</code></td></tr>
+    <tr><td>So does its <code>text-with-values</code> example</td><td><code>Text_with_values_gives_the_expected_trace</code></td></tr>
+    <tr><td>Whole, negative, decimal, very large and very small numbers are written correctly</td><td><code>A_number_becomes_the_text_it_is_written_as</code>, <code>Numbers_are_written_in_their_shortest_form</code>, in <code>NumberTests</code></td></tr>
+    <tr><td>The computer's region makes no difference</td><td><code>The_computers_region_makes_no_difference</code>, in <code>NumberTests</code></td></tr>
+    <tr><td>Parts keep their order, and a text of one part works</td><td><code>Parts_keep_their_order</code></td></tr>
+    <tr><td>Joining to a context keeps its other data and leaves the original as it was</td><td><code>Joining_to_a_context_does_not_change_it</code></td></tr>
+    <tr><td>Other conversions, a wrong count, and parts that aren't text are refused</td><td><code>Invalid_modules_are_refused</code>, in <code>LoadingTests</code></td></tr>
+  </table></div>
 </section>
 
 <section id="decisions">

@@ -127,6 +127,7 @@ public sealed record BytecodeOrdering
 [JsonDerivedType(typeof(OperatorInstruction), "operator")]
 [JsonDerivedType(typeof(NegativeInstruction), "negative")]
 [JsonDerivedType(typeof(ConvertInstruction), "convert")]
+[JsonDerivedType(typeof(TextInstruction), "text")]
 [JsonDerivedType(typeof(AsInstruction), "as")]
 [JsonDerivedType(typeof(EvaluateInstruction), "evaluate")]
 [JsonDerivedType(typeof(EvaluateTogetherInstruction), "evaluateTogether")]
@@ -159,7 +160,7 @@ public sealed record ReadInstruction : BytecodeInstruction
 }
 
 /// <summary>
-/// <c>a + b</c> and the other operators (S-NUM-2). A context or record on the left takes part with its primary value,
+/// <c>a + b</c> and the other operators (S-NUM-2, S-TEXT-1). A context or record on the left takes part with its primary value,
 /// and gives a new instance with the result in its place (S-NUM-3). Stack: …, left, right → …, result.
 /// </summary>
 public sealed record OperatorInstruction : BytecodeInstruction
@@ -179,10 +180,14 @@ public static class Operators
     public const string Divide = "divide";
     public const string Remainder = "remainder";
 
+    /// <summary><c>+</c> on text: the left text and then the right.</summary>
+    public const string Join = "join";
+
     /// <summary>The built-in type that an operator works on, or null if there is no such operator.</summary>
     public static string? OperandType(string name) => name switch
     {
         Add or Subtract or Multiply or Divide or Remainder => BuiltInTypes.Num,
+        Join => BuiltInTypes.String,
         _ => null,
     };
 }
@@ -199,6 +204,15 @@ public sealed record ConvertInstruction : BytecodeInstruction
 {
     /// <summary>What the number becomes: a <c>String</c>, the only possibility so far.</summary>
     public required string Type { get; init; }
+}
+
+/// <summary>
+/// <c>"a \(b) c"</c> (S-TEXT-1): joins texts in the order they were pushed. Stack: …, part 1, …, part n → …, text.
+/// </summary>
+public sealed record TextInstruction : BytecodeInstruction
+{
+    /// <summary>How many parts the text has: at least 1.</summary>
+    public required int Count { get; init; }
 }
 
 /// <summary><c>value as Type</c> (S-AS-1). Stack: …, value → …, instance.</summary>
