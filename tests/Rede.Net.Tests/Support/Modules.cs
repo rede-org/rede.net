@@ -69,6 +69,10 @@ internal static class Modules
 
     public static string Read(string name) => $$"""{ "op": "read", "name": "{{name}}" }""";
 
+    public static string Operator(string name, string type) => $$"""{ "op": "operator", "operator": "{{name}}", "type": "{{type}}" }""";
+
+    public static string Negative(string type) => $$"""{ "op": "negative", "type": "{{type}}" }""";
+
     public static string As(string type) => $$"""{ "op": "as", "context": "{{type}}" }""";
 
     /// <summary>The instruction for one context, or for several that were pushed.</summary>

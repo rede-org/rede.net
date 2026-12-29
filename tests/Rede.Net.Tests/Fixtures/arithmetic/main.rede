@@ -1,0 +1,17 @@
+Score :: a Num of points : context.
+Bonus :: a Num, and a String for why : context itself, reason.
+Position :: Num, Num : context x, y.
+
+`'*' applies before '+'. The left side is a Score, so the result is too.`
+Add Bonus :: adds a Bonus to a Score : operation <bonus, score>?
+    evaluate score + bonus * 2.
+
+`Equal operators apply from left to right, and parentheses first.`
+Half :: Bonus : operation <bonus>?
+    evaluate bonus / 2 - 1 - 0.5,
+    evaluate (bonus - bonus % 2) / 2.
+
+`'as' and '-' apply before the other operators.`
+Distance :: takes a Position : operation <position>?
+    evaluate (position(x) + position(y)) as Score,
+    evaluate -position(x) as Score + 1.

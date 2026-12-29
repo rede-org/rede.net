@@ -1,0 +1,26 @@
+start
+  perform $app:Start                                    (when initialized)
+    evaluate <$app:Bonus { itself: 2.5, reason: "luck" }, $app:Score { itself: 10 }>
+      perform $app:Add Bonus
+        evaluate $app:Score { itself: 15 }
+        evaluate finished
+      $app:Add Bonus finished
+    evaluate finished
+    evaluate $app:Bonus { itself: 7, reason: "luck" }
+      perform $app:Half
+        evaluate $app:Halved { itself: 2, reason: "" }
+        evaluate finished
+        evaluate $app:Halved { itself: 3, reason: "" }
+        evaluate finished
+      $app:Half finished
+    evaluate finished
+    evaluate $app:Position { x: 0.1, y: 0.2 }
+      perform $app:Distance
+        evaluate $app:Score { itself: 0.3 }
+        evaluate finished
+        evaluate $app:Score { itself: 0.9 }
+        evaluate finished
+      $app:Distance finished
+    evaluate finished
+  $app:Start finished
+end

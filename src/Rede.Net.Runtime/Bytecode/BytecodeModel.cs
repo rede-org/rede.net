@@ -124,6 +124,8 @@ public sealed record BytecodeOrdering
 [JsonDerivedType(typeof(PushInstruction), "push")]
 [JsonDerivedType(typeof(InputInstruction), "input")]
 [JsonDerivedType(typeof(ReadInstruction), "read")]
+[JsonDerivedType(typeof(OperatorInstruction), "operator")]
+[JsonDerivedType(typeof(NegativeInstruction), "negative")]
 [JsonDerivedType(typeof(AsInstruction), "as")]
 [JsonDerivedType(typeof(EvaluateInstruction), "evaluate")]
 [JsonDerivedType(typeof(EvaluateTogetherInstruction), "evaluateTogether")]
@@ -153,6 +155,42 @@ public sealed record ReadInstruction : BytecodeInstruction
 {
     /// <summary>The field's name; <c>itself</c> for the primary value.</summary>
     public required string Name { get; init; }
+}
+
+/// <summary>
+/// <c>a + b</c> and the other operators (S-NUM-2). A context or record on the left takes part with its primary value,
+/// and gives a new instance with the result in its place (S-NUM-3). Stack: …, left, right → …, result.
+/// </summary>
+public sealed record OperatorInstruction : BytecodeInstruction
+{
+    /// <summary>One of <see cref="Operators"/>.</summary>
+    public required string Operator { get; init; }
+
+    /// <summary>The type of the left value, and so of the result.</summary>
+    public required string Type { get; init; }
+}
+
+public static class Operators
+{
+    public const string Add = "add";
+    public const string Subtract = "subtract";
+    public const string Multiply = "multiply";
+    public const string Divide = "divide";
+    public const string Remainder = "remainder";
+
+    /// <summary>The built-in type that an operator works on, or null if there is no such operator.</summary>
+    public static string? OperandType(string name) => name switch
+    {
+        Add or Subtract or Multiply or Divide or Remainder => BuiltInTypes.Num,
+        _ => null,
+    };
+}
+
+/// <summary><c>-a</c> (S-NUM-2, S-NUM-3). Stack: …, value → …, result.</summary>
+public sealed record NegativeInstruction : BytecodeInstruction
+{
+    /// <summary>The type of the value, and so of the result.</summary>
+    public required string Type { get; init; }
 }
 
 /// <summary><c>value as Type</c> (S-AS-1). Stack: …, value → …, instance.</summary>
