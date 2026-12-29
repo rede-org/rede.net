@@ -132,6 +132,17 @@ rede-net help</code></pre>
     <li>If the process is ended from outside, the console's encoding isn't put back.</li>
   </ul>
 </section>
+<section id="v020">
+  <h2>Changes in 0.2.0</h2>
+  <p><span class="chip none">planned</span> &nbsp;The commands, the streams and the existing exit codes stay as they are. The rest of this page describes the runtime as it is now.</p>
+  <div class="scroll"><table>
+    <tr><th>From</th><th>What changes here</th></tr>
+    <tr><td class="id"><a href="N010_NumbersAndArithmetic.html">N010</a></td><td>Dividing by zero ends a run with exit code 1, like other failures of the program.</td></tr>
+    <tr><td class="id"><a href="N015_StartingWithContexts.html">N015</a></td><td><code>run</code> gets the option <code>--contexts &lt;file.json&gt;</code>, and exit code 6 when the contexts in it can't be used.</td></tr>
+    <tr><td class="id"><a href="N016_LanguageVersions.html">N016</a></td><td><code>version</code> also gives the language versions that the runtime supports. <code>run</code> refuses a program in another one with exit code 3.</td></tr>
+  </table></div>
+  <p class="small"><a href="FeatureMap.html#v020">All of version 0.2.0</a></p>
+</section>
 </main>
 </body>
 </html>

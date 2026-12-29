@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>N014: New Instances and Named Values</title>
+<link rel="stylesheet" href="features.css" />
+</head>
+<body>
+<main>
+<header>
+  <h1>N014 · New Instances and Named Values</h1>
+  <p><span class="chip none">planned</span> &nbsp;Will carry out S-NEW-1, for L016</p>
+  <p class="small">Part of <a href="FeatureMap.html#v020">version 0.2.0</a>. Nothing on this page is built yet. <a href="FeatureMap.html">Back to the feature map</a></p>
+</header>
+
+<section id="purpose">
+  <h2>Purpose</h2>
+  <p>With <code>as</code>, a program can give a new context only its primary value. In language 0.2 it can give any of the data, and can name a value to use later in the operation. Without a name, nothing could read what an evaluation changed.</p>
+  <p>Rede.Language calls the feature <a href="https://github.com/rede-org/rede-language/blob/main/.dev/Features/L016_NamedValues.html">L016</a>.</p>
+</section>
+
+<section id="behaviour">
+  <h2>Behaviour</h2>
+  <pre><code>Start :: operation when initialized?
+    evaluate order is Order [quantity[3], price[5]],
+    evaluate "\(order(quantity)) items cost \(order(total))." as Console Message.</code></pre>
+  <p>With <code>Total Order</code> from <a href="N011_ReadingAndChangingData.html">Reading and Changing Data</a>, this prints <code>3 items cost 15.</code> It is the program that version 0.2 was planned around.</p>
+  <ul>
+    <li><b>A new instance</b> has the values given, and defaults for the rest.</li>
+    <li><b>The name of a context is that context.</b> What an evaluation changed in it can be read through the name.</li>
+    <li><b>The name of a number, text or record is a copy.</b> Changing it, as in <code>count is itself + 1</code>, changes nothing else.</li>
+    <li><b>A name lasts until its operation has finished.</b> Each time an operation occurs it has names of its own, even when it causes itself.</li>
+  </ul>
+</section>
+
+<section id="rules">
+  <h2>Language rules</h2>
+  <div class="scroll"><table>
+    <tr><th>Rule</th><th>What the runtime will do</th></tr>
+    <tr><td class="id">S-NEW-1</td><td>Create instances with the given data, and keep names for as long as the operation runs.</td></tr>
+    <tr><td class="id">S-STATE-1</td><td>Fill in the defaults of everything that isn't given, as today.</td></tr>
+    <tr><td class="id">S-DATA-3</td><td>Share a named context, and treat every other named value as a copy.</td></tr>
+  </table></div>
+</section>
+
+<section id="how">
+  <h2>How it works</h2>
+  <div class="scroll"><table>
+    <tr><th>Instruction</th><th>What the interpreter does</th></tr>
+    <tr><td class="id"><code>new</code></td><td>Takes a value for each field it lists, and creates the context or record. <code>InstanceFactory</code> already fills in defaults, and will accept a value for any field instead of only the primary one.</td></tr>
+    <tr><td class="id"><code>name</code></td><td>Takes a value from the stack and keeps it under the name.</td></tr>
+    <tr><td class="id"><code>named</code></td><td>Puts what has the name on the stack.</td></tr>
+    <tr><td class="id"><code>change</code> with an empty path</td><td>Replaces a named number, text or record as a whole.</td></tr>
+  </table></div>
+  <p>The names are kept beside the operation's inputs for each occurrence, and are gone when it has finished. A named record can also be changed inside, with a path. Since values can't change, that gives the name a new record, and any other use of the old one keeps what it had.</p>
+  <p>Loading checks that a name is given once, is given before it is used, and isn't one of the parameters. The interpreter relies on that.</p>
+  <p>The changes are in <code>Bytecode/</code> and <code>Execution/</code>, under <code>src/Rede.Net.Runtime/</code>.</p>
+</section>
+
+<section id="verification">
+  <h2>Verification</h2>
+  <p>What the tests have to show:</p>
+  <ul>
+    <li>Rede.Compiler's <code>order-total</code> example prints <code>3 items cost 15.</code>, through the runner as well.</li>
+    <li>Its <code>named-values</code> example gives the expected trace, including <code>Hello, 1 and 0</code>, where a changed number leaves its copy alone.</li>
+    <li>An operation that causes itself has separate names each time.</li>
+    <li>Changing a named record doesn't change the context it was read from, or the other way round.</li>
+    <li>Names given twice, used too early or taken from a parameter are refused, and so is replacing a context as a whole.</li>
+  </ul>
+</section>
+
+<section id="decisions">
+  <h2>Decisions</h2>
+  <div class="scroll"><table>
+    <tr><th>Decision</th><th>Reason</th></tr>
+    <tr><td>One way to create instances, for <code>as</code>, <code>new</code> and contexts given at startup</td><td>They differ only in which data are given. Defaults then have one meaning.</td></tr>
+  </table></div>
+</section>
+
+<section id="limitations">
+  <h2>Limitations</h2>
+  <ul>
+    <li>Contexts that are evaluated together can't have one name. The language has no such value.</li>
+  </ul>
+</section>
+</main>
+</body>
+</html>

@@ -128,6 +128,17 @@
     <li>The bytecode has no instruction that reads data. An operation with a body can evaluate the contexts it was given, but can't use the values in them. Only bindings see them.</li>
   </ul>
 </section>
+<section id="v020">
+  <h2>Changes in 0.2.0</h2>
+  <p><span class="chip none">planned</span> &nbsp;Contexts can change, and values still can't. The parts of this page about whole numbers and about contexts that never change will no longer hold. The rest of this page describes the runtime as it is now.</p>
+  <div class="scroll"><table>
+    <tr><th>From</th><th>What changes here</th></tr>
+    <tr><td class="id"><a href="N010_NumbersAndArithmetic.html">N010</a></td><td>A <code>Num</code> can have decimals, so <code>NumberValue</code> replaces <code>IntegerValue</code>. <code>as</code> can make a record.</td></tr>
+    <tr><td class="id"><a href="N011_ReadingAndChangingData.html">N011</a></td><td>A context can be given new data. Records can then be shared safely, because no value can change.</td></tr>
+    <tr><td class="id"><a href="N014_NewInstancesAndNamedValues.html">N014</a></td><td>An instance can be made with any of its data given, and lasts as long as something has it, such as a name.</td></tr>
+  </table></div>
+  <p class="small"><a href="FeatureMap.html#v020">All of version 0.2.0</a></p>
+</section>
 </main>
 </body>
 </html>

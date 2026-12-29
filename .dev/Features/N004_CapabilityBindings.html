@@ -190,6 +190,18 @@
     <li>A binding can be slow or never finish. There is no time limit.</li>
   </ul>
 </section>
+<section id="v020">
+  <h2>Changes in 0.2.0</h2>
+  <p><span class="chip none">planned</span> &nbsp;The call, the manifest and how bindings are loaded stay as they are. A binding still can't change a context. The rest of this page describes the runtime as it is now.</p>
+  <div class="scroll"><table>
+    <tr><th>From</th><th>What changes here</th></tr>
+    <tr><td class="id"><a href="N010_NumbersAndArithmetic.html">N010</a></td><td>A <code>Num</code> in a call can have decimals. <code>GetNumber</code> is added, and <code>GetInteger</code> fails if the number isn't whole. The contract stays at version 0.</td></tr>
+    <tr><td class="id"><a href="N011_ReadingAndChangingData.html">N011</a></td><td>Contexts can change, but what a binding received stays as it was during the call.</td></tr>
+    <tr><td class="id"><a href="N013_Conditions.html">N013</a></td><td>An external operation can have conditions. If they don't hold, its binding isn't called.</td></tr>
+  </table></div>
+  <p>A manifest's range for the runtime keeps bindings apart: one that is made for <code>0.1.*</code> doesn't run with 0.2.0. Its author has to widen the range and test it.</p>
+  <p class="small"><a href="FeatureMap.html#v020">All of version 0.2.0</a></p>
+</section>
 </main>
 </body>
 </html>

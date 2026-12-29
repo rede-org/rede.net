@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>N012: Text from Values</title>
+<link rel="stylesheet" href="features.css" />
+</head>
+<body>
+<main>
+<header>
+  <h1>N012 · Text from Values</h1>
+  <p><span class="chip none">planned</span> &nbsp;Will carry out S-TEXT-1 and S-TO-1, for L017 and L018</p>
+  <p class="small">Part of <a href="FeatureMap.html#v020">version 0.2.0</a>. Nothing on this page is built yet. <a href="FeatureMap.html">Back to the feature map</a></p>
+</header>
+
+<section id="purpose">
+  <h2>Purpose</h2>
+  <p>A program needs text to show its results. In language 0.2, values can be placed inside text, texts can be joined, and a number can be turned into text. This feature does all three, with the same result on every computer.</p>
+  <p>Rede.Language describes them as <a href="https://github.com/rede-org/rede-language/blob/main/.dev/Features/L017_TextWithValues.html">L017</a> and <a href="https://github.com/rede-org/rede-language/blob/main/.dev/Features/L018_Converting.html">L018</a>.</p>
+</section>
+
+<section id="behaviour">
+  <h2>Behaviour</h2>
+  <div class="scroll"><table>
+    <tr><th>Written</th><th>Result</th></tr>
+    <tr><td class="id"><code>"\(1.50 * 2) and \(-0.5)"</code></td><td>The text <code>3 and -0.5</code></td></tr>
+    <tr><td class="id"><code>7 to Console Message</code></td><td>A new <code>Console Message</code> with the text <code>7</code></td></tr>
+    <tr><td class="id"><code>message + "!"</code></td><td>A new <code>Console Message</code> with the longer text, and the other data of <code>message</code></td></tr>
+  </table></div>
+  <p>A number is written in digits, with <code>-</code> in front if it is negative, and a decimal point only if it needs one. It never has an exponent or separators, however large it is. The language and region of the computer make no difference.</p>
+  <p>The values are read when the text is made. A later change to a context doesn't alter it.</p>
+</section>
+
+<section id="rules">
+  <h2>Language rules</h2>
+  <div class="scroll"><table>
+    <tr><th>Rule</th><th>What the runtime will do</th></tr>
+    <tr><td class="id">S-TEXT-1</td><td>Join the parts of a text in the order written, and join two texts with <code>+</code>.</td></tr>
+    <tr><td class="id">S-TO-1</td><td>Write a number in the form described above.</td></tr>
+    <tr><td class="id">S-NUM-3</td><td>Give a joined text the type of its left side, as arithmetic does.</td></tr>
+  </table></div>
+</section>
+
+<section id="how">
+  <h2>How it works</h2>
+  <div class="scroll"><table>
+    <tr><th>Instruction</th><th>What the interpreter does</th></tr>
+    <tr><td class="id"><code>convert</code></td><td>Replaces a number with its text. <code>String</code> is the only type it can convert to.</td></tr>
+    <tr><td class="id"><code>text</code></td><td>Takes as many texts as its <code>count</code> says, and joins them in the order they were pushed.</td></tr>
+    <tr><td class="id"><code>operator</code> with <code>join</code></td><td>Joins two texts. It shares its code with the arithmetic operators, which already know how to give a context or record a new primary value.</td></tr>
+  </table></div>
+  <p>The compiler adds a <code>convert</code> for each number in a text and a <code>read</code> for each context, so <code>text</code> only ever receives text. The text of a number comes from <a href="N010_NumbersAndArithmetic.html#how">the number type</a>.</p>
+  <p>The changes are in <code>Bytecode/</code> and in <code>Execution/Interpreter.cs</code>, under <code>src/Rede.Net.Runtime/</code>.</p>
+</section>
+
+<section id="verification">
+  <h2>Verification</h2>
+  <p>What the tests have to show:</p>
+  <ul>
+    <li>Rede.Compiler's <code>converting</code> and <code>text-with-values</code> examples give the expected traces, with an operation at startup added.</li>
+    <li>Whole, negative, decimal, very large and very small numbers are written correctly, also on a computer set to a region that writes a decimal comma.</li>
+    <li>Parts keep their order, and a text of one part works.</li>
+    <li>Joining to a context keeps its other data and leaves the original as it was.</li>
+    <li>Other conversions, a wrong count, and parts that aren't text are refused.</li>
+  </ul>
+</section>
+
+<section id="decisions">
+  <h2>Decisions</h2>
+  <div class="scroll"><table>
+    <tr><th>Decision</th><th>Reason</th></tr>
+    <tr><td>One way to write a number, for text, traces and bytecode</td><td>What a program shows and what its trace shows can't disagree.</td></tr>
+  </table></div>
+</section>
+
+<section id="limitations">
+  <h2>Limitations</h2>
+  <ul>
+    <li>There are no formats, such as a fixed number of digits. A price of <code>2.50</code> is written <code>2.5</code>.</li>
+    <li>Text can't become a number. The language has no way yet to say what happens when it isn't one.</li>
+  </ul>
+</section>
+</main>
+</body>
+</html>

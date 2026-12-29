@@ -10,8 +10,8 @@
 <main class="wide">
 <header>
   <h1>Rede.Net: Feature Map</h1>
-  <p>What the runtime and its bindings do, and how much of Rede they support. Each feature has a page that describes it as it is now.</p>
-  <p class="small">Current as of 2026-12-28: runtime 0.1.0, bytecode version 0, language 0.1. What is wrong now is in the <a href="../Issues/KnownIssues.html">known issues</a>.</p>
+  <p>What the runtime and its bindings do, and how much of Rede they support. Each feature has a page that describes it as it is now, or the plan for it.</p>
+  <p class="small">Current as of 2026-12-28: runtime 0.1.0, bytecode version 0, language 0.1. Support for language 0.2 is <a href="#v020">planned as version 0.2.0</a>. What is wrong now is in the <a href="../Issues/KnownIssues.html">known issues</a>.</p>
 </header>
 
 <section id="features">
@@ -28,26 +28,92 @@
     <tr><td class="id"><a href="N007_Runner.html">N007</a></td><td>Runner</td><td><span class="chip good">implemented</span></td><td><code>rede-net</code>, the command line program: runs bytecode with the bindings it is given, and reports how the run ended through its exit code.</td></tr>
     <tr><td class="id"><a href="N008_PackagingAndLocalInstall.html">N008</a></td><td>Packaging and Local Install</td><td><span class="chip good">implemented</span></td><td>Builds the runtime, the console binding and the console capability as packages, and installs them in the shared Rede folder. Says how tools find them there and start a program.</td></tr>
     <tr><td class="id"><a href="N009_EvaluatingSeveralContexts.html">N009</a></td><td>Evaluating Several Contexts Together</td><td><span class="chip good">implemented</span></td><td>Performs <code>evaluate &lt;a, b&gt;</code>: the operations that require exactly those contexts occur, and each context goes to the right parameter.</td></tr>
+    <tr><td class="id"><a href="N010_NumbersAndArithmetic.html">N010</a></td><td>Numbers and Arithmetic</td><td><span class="chip none">planned</span></td><td>Exact numbers of any size with decimals, and calculating with them.</td></tr>
+    <tr><td class="id"><a href="N011_ReadingAndChangingData.html">N011</a></td><td>Reading and Changing Data</td><td><span class="chip none">planned</span></td><td>Operations read the data inside contexts, and change them for everyone who has the context.</td></tr>
+    <tr><td class="id"><a href="N012_TextFromValues.html">N012</a></td><td>Text from Values</td><td><span class="chip none">planned</span></td><td>Puts values in text, joins texts, and writes numbers the same way on every computer.</td></tr>
+    <tr><td class="id"><a href="N013_Conditions.html">N013</a></td><td>Conditions</td><td><span class="chip none">planned</span></td><td>Operations that occur only for some values, as in <code>when count &gt; 0</code>, checked when their turn comes.</td></tr>
+    <tr><td class="id"><a href="N014_NewInstancesAndNamedValues.html">N014</a></td><td>New Instances and Named Values</td><td><span class="chip none">planned</span></td><td>Contexts and records made with any of their data given, and names that last until the operation has finished.</td></tr>
+    <tr><td class="id"><a href="N015_StartingWithContexts.html">N015</a></td><td>Starting with Contexts</td><td><span class="chip none">planned</span></td><td>Gives an application the values of its contexts when it starts, from a file that the caller chooses. Adds to the contract with tools.</td></tr>
+    <tr><td class="id"><a href="N016_LanguageVersions.html">N016</a></td><td>Language Versions</td><td><span class="chip none">planned</span></td><td>States which versions of the language the runtime supports, so that tools offer only runtimes that fit. Adds to the contract with tools.</td></tr>
   </table></div>
+</section>
+
+<section id="v020">
+  <h2>Version 0.2.0</h2>
+  <p>Version 0.2.0 of the runtime supports language 0.2. Operations can then read, change and calculate with data, instead of only evaluating contexts. It is done when this program prints <code>3 items cost 15.</code>, and every example below behaves as the rules say:</p>
+  <pre><code>Order :: a Num of items, a Num for the price of each and a Num for the total : context
+    quantity, price, total.
+
+Total Order :: works out the total of an Order : operation &lt;order&gt;?
+    order(total) is order(quantity) * order(price).
+
+Start :: operation when initialized?
+    evaluate order is Order [quantity[3], price[5]],
+    evaluate "\(order(quantity)) items cost \(order(total))." as Console Message.</code></pre>
+  <p>The plan follows the newest work in the two other projects. Neither has merged all of it into <code>dev</code> yet, so the details can still change:</p>
+  <ul>
+    <li>Rede.Language: <code>support/version-0.2.0-completion</code>, commit <code>4b7407b</code>.</li>
+    <li>Rede.Compiler: <code>feature/language-0.2-complete</code>, commit <code>e6fccf2</code>. Everything in language 0.2 compiles, and the bytecode version is still 0.</li>
+  </ul>
+
+  <h3 id="v020-tools">What changes for tools</h3>
+  <p>The runtime's manifest gets <code>languageVersions</code>, so that a tool can offer only runtimes that support the project's language version. Runtime 0.1.0 doesn't have it, which means 0.1 only. <a href="N016_LanguageVersions.html#tools">N016 has the details</a>. The binding contract stays at version 0.</p>
+  <p>The runner also gets an option for the contexts that a program is started with, and the manifest an optional entry that says how to pass it. Without them, a program starts as before. <a href="N015_StartingWithContexts.html#tools">N015 has the details</a>.</p>
+
+  <h3 id="v020-steps">Division of work</h3>
+  <p>There is one branch and pull request for each language feature, each on top of the one before it. The branches have the names and the order that Rede.Compiler's have, and Rede.Language's match them. They all change the interpreter and the validator, so they are built one after another. Steps 1 to 6 only read data, and steps 7 and 8 change them. Step 10 has no counterpart in the other projects.</p>
+  <div class="scroll"><table>
+    <tr><th>Step</th><th>Branch</th><th>Page</th><th>Language</th><th>What it adds</th><th>Example that works after it</th></tr>
+    <tr><td>1</td><td class="id"><code>feature/L008-num-values</code></td><td class="id"><a href="N010_NumbersAndArithmetic.html">N010</a></td><td><a href="https://github.com/rede-org/rede-language/blob/main/.dev/Features/L008_NumValues.html">L008</a></td><td>Exact numbers with decimals, and records made with <code>as</code>. Moves the version to 0.2.0.</td><td class="id"><code>num-values</code></td></tr>
+    <tr><td>2</td><td class="id"><code>feature/L014-reading-data</code></td><td class="id"><a href="N011_ReadingAndChangingData.html">N011</a></td><td><a href="https://github.com/rede-org/rede-language/blob/main/.dev/Features/L014_ReadingData.html">L014</a></td><td>Reading fields</td><td class="id"><code>reading-data</code> *</td></tr>
+    <tr><td>3</td><td class="id"><code>feature/L013-arithmetic</code></td><td class="id"><a href="N010_NumbersAndArithmetic.html">N010</a></td><td><a href="https://github.com/rede-org/rede-language/blob/main/.dev/Features/L013_Arithmetic.html">L013</a></td><td>Operators, rounding, and dividing by zero</td><td class="id"><code>arithmetic</code> *</td></tr>
+    <tr><td>4</td><td class="id"><code>feature/L018-converting</code></td><td class="id"><a href="N012_TextFromValues.html">N012</a></td><td><a href="https://github.com/rede-org/rede-language/blob/main/.dev/Features/L018_Converting.html">L018</a></td><td>Numbers as text</td><td class="id"><code>converting</code> *</td></tr>
+    <tr><td>5</td><td class="id"><code>feature/L017-text-with-values</code></td><td class="id"><a href="N012_TextFromValues.html">N012</a></td><td><a href="https://github.com/rede-org/rede-language/blob/main/.dev/Features/L017_TextWithValues.html">L017</a></td><td>Text with values, and joining</td><td class="id"><code>text-with-values</code> *</td></tr>
+    <tr><td>6</td><td class="id"><code>feature/L010-conditions</code></td><td class="id"><a href="N013_Conditions.html">N013</a></td><td><a href="https://github.com/rede-org/rede-language/blob/main/.dev/Features/L010_Conditions.html">L010</a></td><td>Checking conditions at an operation's turn</td><td class="id"><code>conditions</code></td></tr>
+    <tr><td>7</td><td class="id"><code>feature/L015-changing-data</code></td><td class="id"><a href="N011_ReadingAndChangingData.html">N011</a></td><td><a href="https://github.com/rede-org/rede-language/blob/main/.dev/Features/L015_ChangingData.html">L015</a></td><td>Contexts that can change, and trace events with data of their own</td><td class="id"><code>changing-data</code> *</td></tr>
+    <tr><td>8</td><td class="id"><code>feature/L016-named-values</code></td><td class="id"><a href="N014_NewInstancesAndNamedValues.html">N014</a></td><td><a href="https://github.com/rede-org/rede-language/blob/main/.dev/Features/L016_NamedValues.html">L016</a></td><td>New instances with data, and names</td><td class="id"><code>named-values</code>, <code>order-total</code></td></tr>
+    <tr><td>9</td><td class="id"><code>feature/L009-starting-with-contexts</code></td><td class="id"><a href="N015_StartingWithContexts.html">N015</a></td><td><a href="https://github.com/rede-org/rede-language/blob/main/.dev/Features/L009_StartingWithContexts.html">L009</a></td><td>Operations at startup that require contexts, and the option, the file and the manifest entry that give them</td><td class="id"><code>starting-with-contexts</code></td></tr>
+    <tr><td>10</td><td class="id"><code>feature/N016-language-versions</code></td><td class="id"><a href="N016_LanguageVersions.html">N016</a></td><td></td><td>The language versions that the runtime supports, in its manifest and checked at load</td><td class="id"></td></tr>
+    <tr><td>11</td><td class="id"><code>support/version-0.2.0-completion</code></td><td class="id">all</td><td></td><td>Pages that describe what was built, the README, and the install script's check</td><td class="id">All of them, run as installed</td></tr>
+  </table></div>
+  <p>The version moves in step 1, so that installing a build from any later step leaves an installed 0.1.0 alone. Each step also brings the pages it touches up to date, and step 11 checks them as a whole.</p>
+
+  <h3 id="v020-examples">The examples</h3>
+  <p>The examples are Rede.Language's test programs, already compiled by Rede.Compiler for its own tests. The runtime's tests will use copies, as they do for hello world. The expected traces have to be worked out by hand from the rules, because neither project runs programs.</p>
+  <p>The examples marked * have no operation at startup. They load, but nothing occurs when they are run as they are. Their tests therefore add an operation that evaluates the contexts they need.</p>
+
+  <h3>Not in this version</h3>
+  <p>Stated orders, console input, bindings that change contexts, and ways for a program to respond to a failure. The language leaves all of them for later.</p>
 </section>
 
 <section id="language">
   <h2>Language support</h2>
-  <p>Every rule in Rede.Language's <a href="https://github.com/rede-org/rede-language/blob/main/.dev/Language/Semantics.md">Execution Semantics</a> as of 2026-12-24, and what the runtime does about it.</p>
+  <p>Every rule in Rede.Language's <a href="https://github.com/rede-org/rede-language/blob/main/.dev/Language/Semantics.md">Execution Semantics</a> as of 2026-12-27, and what the runtime does about it. A rule that is <span class="chip part">0.1 only</span> was extended in language 0.2, and that part is planned.</p>
   <div class="scroll"><table>
     <tr><th>Rule</th><th>About</th><th>Support</th><th>Notes</th><th>Feature</th></tr>
-    <tr><td class="id">S-MODEL-1</td><td>Contexts and records</td><td><span class="chip good">supported</span></td><td>Nothing can change a context after it is created. The language hasn't decided how that will work.</td><td><a href="N002_ContextsRecordsAndValues.html">N002</a></td></tr>
-    <tr><td class="id">S-STATE-1</td><td>Every data value has a default</td><td><span class="chip good">supported</span></td><td></td><td><a href="N002_ContextsRecordsAndValues.html">N002</a></td></tr>
-    <tr><td class="id">S-INIT-1</td><td><code>when initialized</code></td><td><span class="chip good">supported</span></td><td>An operation at startup that requires contexts is refused, as <code>rede-lang</code> does too. Starting with contexts is planned in the language.</td><td><a href="N003_StartupAndEvaluation.html">N003</a></td></tr>
-    <tr><td class="id">S-EVAL-1</td><td>Evaluating a context</td><td><span class="chip good">supported</span></td><td></td><td><a href="N003_StartupAndEvaluation.html">N003</a></td></tr>
-    <tr><td class="id">S-EVAL-2</td><td>Evaluating several contexts together</td><td><span class="chip good">supported</span></td><td></td><td><a href="N009_EvaluatingSeveralContexts.html">N009</a></td></tr>
-    <tr><td class="id">S-AS-1</td><td><code>as</code>: a value as a context</td><td><span class="chip good">supported</span></td><td></td><td><a href="N002_ContextsRecordsAndValues.html">N002</a></td></tr>
-    <tr><td class="id">S-INPUT-1</td><td>An operation's input contexts</td><td><span class="chip good">supported</span></td><td>An operation can evaluate its inputs. Reading their data isn't in the language yet.</td><td><a href="N003_StartupAndEvaluation.html">N003</a></td></tr>
+    <tr><td class="id">S-MODEL-1</td><td>Contexts and records</td><td><span class="chip part">0.1 only</span></td><td>Nothing can change a context yet.</td><td><a href="N002_ContextsRecordsAndValues.html">N002</a>, <a href="N011_ReadingAndChangingData.html">N011</a></td></tr>
+    <tr><td class="id">S-STATE-1</td><td>Every data value has a default</td><td><span class="chip part">0.1 only</span></td><td>Only the primary value can be given. In 0.2, any data can.</td><td><a href="N002_ContextsRecordsAndValues.html">N002</a>, <a href="N014_NewInstancesAndNamedValues.html">N014</a></td></tr>
+    <tr><td class="id">S-INIT-1</td><td><code>when initialized</code></td><td><span class="chip part">0.1 only</span></td><td>A program with an operation at startup that requires contexts is refused.</td><td><a href="N003_StartupAndEvaluation.html">N003</a>, <a href="N015_StartingWithContexts.html">N015</a></td></tr>
+    <tr><td class="id">S-EVAL-1</td><td>Evaluating a context</td><td><span class="chip part">0.1 only</span></td><td>Conditions aren't supported yet.</td><td><a href="N003_StartupAndEvaluation.html">N003</a>, <a href="N013_Conditions.html">N013</a></td></tr>
+    <tr><td class="id">S-EVAL-2</td><td>Evaluating several contexts together</td><td><span class="chip part">0.1 only</span></td><td>Conditions aren't supported yet.</td><td><a href="N009_EvaluatingSeveralContexts.html">N009</a>, <a href="N013_Conditions.html">N013</a></td></tr>
+    <tr><td class="id">S-AS-1</td><td><code>as</code>: a value as a context</td><td><span class="chip part">0.1 only</span></td><td>In 0.2, it can also make a record.</td><td><a href="N002_ContextsRecordsAndValues.html">N002</a>, <a href="N010_NumbersAndArithmetic.html">N010</a></td></tr>
+    <tr><td class="id">S-INPUT-1</td><td>An operation's input contexts</td><td><span class="chip part">0.1 only</span></td><td>An operation can evaluate its inputs, but not read or change their data.</td><td><a href="N003_StartupAndEvaluation.html">N003</a>, <a href="N011_ReadingAndChangingData.html">N011</a></td></tr>
     <tr><td class="id">S-CAP-1</td><td>External operations</td><td><span class="chip good">supported</span></td><td>A binding can't affect a program's state, as the rule says for now.</td><td><a href="N004_CapabilityBindings.html">N004</a></td></tr>
     <tr><td class="id">S-ORD-1</td><td>Order among operations</td><td><span class="chip good">supported</span></td><td>Operations occur in the order the bytecode lists them, so the compiler chooses it. It sorts them by a hash of their IDs.</td><td><a href="N003_StartupAndEvaluation.html">N003</a></td></tr>
     <tr><td class="id">S-CONC-1</td><td>One operation at a time</td><td><span class="chip good">supported</span></td><td></td><td><a href="N003_StartupAndEvaluation.html">N003</a></td></tr>
     <tr><td class="id">S-TERM-1</td><td>Evaluations that never end</td><td><span class="chip good">supported</span></td><td>The limit is 1000 nested evaluations, unless <code>--max-depth</code> says otherwise.</td><td><a href="N003_StartupAndEvaluation.html">N003</a></td></tr>
-    <tr><td class="id">S-ERR-1</td><td>A binding that fails or is missing</td><td><span class="chip good">supported</span></td><td></td><td><a href="N003_StartupAndEvaluation.html">N003</a></td></tr>
+    <tr><td class="id">S-ERR-1</td><td>A binding that fails or is missing</td><td><span class="chip part">0.1 only</span></td><td>In 0.2, dividing by zero stops a program in the same way.</td><td><a href="N003_StartupAndEvaluation.html">N003</a>, <a href="N010_NumbersAndArithmetic.html">N010</a></td></tr>
+    <tr><td class="id">S-NUM-1</td><td>Exact numbers of any size</td><td><span class="chip none">planned</span></td><td>Whole numbers of any size work. Decimals are refused.</td><td><a href="N010_NumbersAndArithmetic.html">N010</a></td></tr>
+    <tr><td class="id">S-NUM-2</td><td>Arithmetic</td><td><span class="chip none">planned</span></td><td></td><td><a href="N010_NumbersAndArithmetic.html">N010</a></td></tr>
+    <tr><td class="id">S-NUM-3</td><td>Arithmetic on contexts and records</td><td><span class="chip none">planned</span></td><td></td><td><a href="N010_NumbersAndArithmetic.html">N010</a></td></tr>
+    <tr><td class="id">S-DATA-1</td><td>Reading data</td><td><span class="chip none">planned</span></td><td></td><td><a href="N011_ReadingAndChangingData.html">N011</a></td></tr>
+    <tr><td class="id">S-DATA-2</td><td>Changing data</td><td><span class="chip none">planned</span></td><td></td><td><a href="N011_ReadingAndChangingData.html">N011</a></td></tr>
+    <tr><td class="id">S-DATA-3</td><td>Copying and sharing</td><td><span class="chip none">planned</span></td><td></td><td><a href="N011_ReadingAndChangingData.html">N011</a></td></tr>
+    <tr><td class="id">S-NEW-1</td><td>New instances and named values</td><td><span class="chip none">planned</span></td><td></td><td><a href="N014_NewInstancesAndNamedValues.html">N014</a></td></tr>
+    <tr><td class="id">S-TEXT-1</td><td>Text with values</td><td><span class="chip none">planned</span></td><td></td><td><a href="N012_TextFromValues.html">N012</a></td></tr>
+    <tr><td class="id">S-TO-1</td><td><code>to</code>: converting</td><td><span class="chip none">planned</span></td><td></td><td><a href="N012_TextFromValues.html">N012</a></td></tr>
+    <tr><td class="id">S-INIT-2</td><td>Starting with contexts</td><td><span class="chip none">planned</span></td><td>How contexts are given is up to each runtime.</td><td><a href="N015_StartingWithContexts.html">N015</a></td></tr>
+    <tr><td class="id">S-WHEN-1</td><td>Conditions</td><td><span class="chip none">planned</span></td><td></td><td><a href="N013_Conditions.html">N013</a></td></tr>
   </table></div>
 </section>
 
@@ -65,7 +131,7 @@
   <h2>Later</h2>
   <p>Work that is expected but not in design yet. Each item gets an ID and a page when its design starts.</p>
   <ul>
-    <li><b>Stated orders and starting with contexts.</b> Rede.Language plans <code>before</code> and <code>after</code> (L005), and contexts supplied when the application starts (L009). Both need support here once their rules exist.</li>
+    <li><b>Stated orders.</b> Rede.Language plans <code>before</code> and <code>after</code> (L005), which need support here once their rules exist. They matter more from 0.2 on, because operations can change the contexts that others are given.</li>
     <li><b>The real console capability.</b> It replaces the stand-in, and may include input, which today's binding contract has no way to provide.</li>
     <li><b>More of the binding contract.</b> Return values, bindings that evaluate contexts, and bindings that run in another process or on another stack.</li>
     <li><b>New forms of bytecode.</b> Rede.Compiler plans a compact binary encoding, and units that are compiled separately and linked at load.</li>
@@ -92,10 +158,32 @@
     <li><b>Errors and exit codes like the runner's.</b> An error starts with its place in the Rede source when it has one. Today only errors during a run do. Refused bytecode and unsuitable bindings are reported without a place. An executable reports its own errors in the same way.</li>
     <li><b>A way for a binding's manifest to say that it needs a console.</b> The build uses it to mark a Windows executable as a console program or a windowed one. Generated C# does that with the project's output type, <code>Exe</code> or <code>WinExe</code>. Packaging has no project to build, so it has to set the mark in its copy of the runner. macOS and Linux have no such mark, so there the package has to ask for a terminal. A host can use the same declaration to decide whether a run gets a console window.</li>
   </ul>
-  <p>Open questions:</p>
+  <h4 id="standalone-values">Values that are built in</h4>
+  <p>A program can be <a href="N015_StartingWithContexts.html">started with contexts</a>, and a build can put some of their values into the executable. Anyone who has the executable can read those. The rules are therefore:</p>
+  <ul>
+    <li>A build never picks up a developer's local values by itself, such as the ones a development environment uses for its own runs.</li>
+    <li>It includes only values that someone explicitly marked as safe to publish, such as a production endpoint or a public client ID.</li>
+    <li>Secrets are never built in. They are given when the executable starts, or come from a sign-in.</li>
+  </ul>
+  <h4 id="standalone-stripping">Leaving out what can't occur</h4>
+  <p><b>This is a proposal that depends on Rede.Compiler</b>, which removes nothing today: every type, operation and capability in its input is in the bytecode. For a standalone build, it could be told which contexts the executable may be started with, whether their values are built in or given at startup. It needs their names, and never their values. It could then leave out what can't occur:</p>
+  <ol>
+    <li>Keep the operations that are <code>when initialized</code> and require nothing, or only contexts on the list.</li>
+    <li>Keep every operation that an <code>evaluate</code> in a kept operation could cause, and repeat until nothing is added. The types of what is evaluated are known when compiling, and have to match an operation's exactly (S-EVAL-1, S-EVAL-2), so this is precise.</li>
+    <li>Leave out the other operations, then the types and capabilities that nothing kept uses. A capability that is left out needs no binding in the build.</li>
+  </ol>
+  <p>This is safe under the rules of language 0.2, with these limits:</p>
+  <ul>
+    <li><b>Bindings can't create contexts yet.</b> The language expects to allow it for console input (S-CAP-1). An operation could then occur without any <code>evaluate</code> in the program that causes it. Before that, a capability has to declare which contexts its bindings can create or change, and the compiler has to count those as evaluated.</li>
+    <li><b>The list is binding.</b> The executable has to refuse a context that isn't on it. Otherwise an operation that was left out would be missing without a sign. The contexts on the list stay in the bytecode even if nothing uses them, because the runtime refuses a context that the program doesn't declare.</li>
+    <li><b>Conditions don't count.</b> They depend on data, so an operation is kept even if its condition may never hold.</li>
+    <li><b>An <code>evaluate</code> stays even if nothing responds to it.</b> Working out its values can stop the program, for example by dividing by zero.</li>
+    <li><b>Only for standalone builds.</b> For an ordinary run, the same bytecode can be started with different contexts, so it stays complete. A standalone build therefore compiles again, with the list. What remains keeps its order, since that depends only on the operations' IDs.</li>
+  </ul>
+  <h4>Open questions</h4>
   <ul>
     <li>How to build for a platform other than the current one. Packaging copies the runner, and an installed runner is for one platform only.</li>
-    <li>How an executable is given its starting contexts, once Rede.Language defines them (L009).</li>
+    <li>How the user of an executable gives it starting contexts, and how a build is told which values may be built in.</li>
     <li>Where a windowed program shows its errors, since it has no console to write them to.</li>
     <li>How stopping a build also stops the <code>dotnet publish</code> it started. The runner starts no other processes today, so a host can simply end it.</li>
   </ul>
@@ -115,6 +203,7 @@
   <ul>
     <li>A feature gets the next <code>N###</code> ID when its design starts, and keeps it. The number doesn't say what the feature depends on. Its page is <code>N###_Name.html</code>.</li>
     <li>A page covers, in this order: purpose, behaviour, language rules, how it works, verification, decisions, and limitations. It can add a section where it defines something that others follow, such as a contract.</li>
+    <li>When a planned version changes a feature that is already built, its page gets a section that says what will change. The section is worked into the page when the change is built.</li>
     <li>A page begins as the plan. When the feature is built, the page is rewritten to describe what was built, and it is rewritten again whenever that changes. Git keeps the earlier versions.</li>
     <li>A change to what the runtime supports also updates the tables above.</li>
     <li>A feature is something the runtime does or will do. Something it does wrong goes in the <a href="../Issues/KnownIssues.html">known issues</a> until it is fixed.</li>

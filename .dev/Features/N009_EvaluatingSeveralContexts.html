@@ -113,6 +113,16 @@ evaluateTogether 2</code></pre>
     <li>Runtimes built before this feature refuse a program that uses it, though they have the same version number. The commit that <code>rede-net version</code> shows <a href="N007_Runner.html">tells them apart</a>.</li>
   </ul>
 </section>
+<section id="v020">
+  <h2>Changes in 0.2.0</h2>
+  <p><span class="chip none">planned</span> &nbsp;Contexts are matched and given out as today. After that, each operation's conditions decide whether it occurs. The rest of this page describes the runtime as it is now.</p>
+  <div class="scroll"><table>
+    <tr><th>From</th><th>What changes here</th></tr>
+    <tr><td class="id"><a href="N011_ReadingAndChangingData.html">N011</a></td><td>In <code>evaluate &lt;a, a&gt;</code>, both parameters are the same context, so a change through one shows through the other.</td></tr>
+    <tr><td class="id"><a href="N013_Conditions.html">N013</a></td><td>An operation that requires exactly the evaluated contexts can still be passed over because of a condition.</td></tr>
+  </table></div>
+  <p class="small"><a href="FeatureMap.html#v020">All of version 0.2.0</a></p>
+</section>
 </main>
 </body>
 </html>
