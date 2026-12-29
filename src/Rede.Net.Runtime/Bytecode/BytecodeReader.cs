@@ -102,6 +102,11 @@ internal static class BytecodeReader
         static void CheckInstructions(IReadOnlyList<BytecodeInstruction> instructions, string name)
         {
             Check(instructions, name);
+            foreach (var created in instructions.OfType<NewInstruction>())
+            {
+                Check(created.Data, "data");
+            }
+
             foreach (var change in instructions.OfType<ChangeInstruction>())
             {
                 Check(change.Places, "places");

@@ -22,6 +22,15 @@ public sealed class RunnerTests : IDisposable
         Assert.Equal((CliApp.Success, "Hello World!\n", ""), run);
     }
 
+    /// <summary>The program that language 0.2 was planned around: state that an operation changes for whoever evaluated it.</summary>
+    [Fact]
+    public void Order_total_prints_its_total()
+    {
+        var run = Run("run", Modules.ExamplePath("order-total"), _folder.AddConsoleBinding());
+
+        Assert.Equal((CliApp.Success, "3 items cost 15.\n", ""), run);
+    }
+
     [Fact]
     public void Output_is_utf_8()
     {

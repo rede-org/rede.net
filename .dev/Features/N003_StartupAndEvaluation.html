@@ -142,7 +142,7 @@ Say Together :: Console Message with Console Message :
   <p>What can qualify depends only on the declarations, so the interpreter works it out once, when it is created. It keeps a lookup from the contexts that are evaluated, by symbol ID, to the operations that require exactly them, in module order. An evaluation is then a single lookup, and only conditions are left to check.</p>
 
   <h3>Running a body</h3>
-  <p>A body is a list of instructions that work on a stack. The stack starts and ends empty, and each time an operation occurs it gets a stack of its own. <code>push</code> adds a constant, <code>input</code> adds one of the operation's inputs, and <code>evaluate</code> takes a context, or <code>evaluateTogether</code> several. The instructions that work with values belong to other pages, such as <a href="N002_ContextsRecordsAndValues.html#as"><code>as</code></a> and <a href="N011_ReadingAndChangingData.html"><code>read</code></a>. This is the body of <code>Output Hello World</code>:</p>
+  <p>A body is a list of instructions that work on a stack. The stack starts and ends empty, and each time an operation occurs it gets a stack of its own. <code>push</code> adds a constant, <code>input</code> adds one of the operation's inputs, <code>named</code> adds what the body gave <a href="N014_NewInstancesAndNamedValues.html">a name</a>, and <code>evaluate</code> takes a context, or <code>evaluateTogether</code> several. The instructions that work with values belong to other pages, such as <a href="N002_ContextsRecordsAndValues.html#as"><code>as</code></a> and <a href="N011_ReadingAndChangingData.html"><code>read</code></a>. This is the body of <code>Output Hello World</code>:</p>
   <figure>
     <svg viewBox="0 0 820 128" role="img" aria-label="The stack during hello world: push adds the string, as replaces it with a Console Message instance, evaluate removes the instance.">
       <defs><marker id="head3" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path class="headfill" d="M0 0 L8 4 L0 8 z" /></marker></defs>
@@ -159,7 +159,7 @@ Say Together :: Console Message with Console Message :
   </figure>
 
   <h3>Keeping the inputs</h3>
-  <p>When an operation occurs, the interpreter hands it the <code>ContextInstance</code> for each parameter, and keeps them until the operation has finished. <code>input</code> puts that object itself on the stack. A binding gets only the data of the instances, by parameter name, so <a href="N004_CapabilityBindings.html#contract">the binding contract</a> has no notion of an instance.</p>
+  <p>When an operation occurs, the interpreter hands it the <code>ContextInstance</code> for each parameter, and keeps them until the operation has finished, together with the names that the body gives. <code>input</code> puts that object itself on the stack. A binding gets only the data of the instances, by parameter name, so <a href="N004_CapabilityBindings.html#contract">the binding contract</a> has no notion of an instance.</p>
 
   <h3>Nesting and waiting</h3>
   <p>Performing an operation and evaluating a context are methods that call each other, so waiting comes from ordinary C# calls: <code>Evaluate</code> returns only when everything it caused has returned. Everything runs on the thread that called <code>Run</code>. A binding can be asynchronous, and the interpreter blocks until its task completes.</p>
@@ -231,7 +231,6 @@ Say Together :: Console Message with Console Message :
   <p><span class="chip none">planned</span> &nbsp;What occurs will also depend on what the application was started with. Waiting, order and the nesting limit stay as they are. The rest of this page describes the runtime as it is now.</p>
   <div class="scroll"><table>
     <tr><th>From</th><th>What changes here</th></tr>
-    <tr><td class="id"><a href="N014_NewInstancesAndNamedValues.html">N014</a></td><td>Each occurrence of an operation keeps names beside its inputs.</td></tr>
     <tr><td class="id"><a href="N015_StartingWithContexts.html">N015</a></td><td>Operations at startup can require contexts, and occur if those were given. If not, they are passed over without an error or a warning.</td></tr>
   </table></div>
   <p class="small"><a href="FeatureMap.html#v020">All of version 0.2.0</a></p>

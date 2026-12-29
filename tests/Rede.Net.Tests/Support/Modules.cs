@@ -79,6 +79,14 @@ internal static class Modules
 
     public static string As(string type) => $$"""{ "op": "as", "context": "{{type}}" }""";
 
+    /// <summary>A new instance. The values of these data were pushed in this order.</summary>
+    public static string New(string type, params string[] data) =>
+        $$"""{ "op": "new", "type": "{{type}}", "data": [{{string.Join(", ", data.Select(name => $"\"{name}\""))}}] }""";
+
+    public static string Name(string name) => $$"""{ "op": "name", "name": "{{name}}" }""";
+
+    public static string Named(string name) => $$"""{ "op": "named", "name": "{{name}}" }""";
+
     /// <summary>Each place is a name and the fields that lead to the data, such as <c>segment start x</c>.</summary>
     public static string Change(params string[] places) =>
         $$"""{ "op": "change", "places": [{{string.Join(", ", places.Select(Place))}}] }""";

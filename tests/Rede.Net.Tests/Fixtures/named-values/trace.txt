@@ -1,0 +1,31 @@
+start
+  perform $app:Count                                    (when initialized)
+    change count to 1
+    evaluate rede.console:Console Message { itself: "Hello, 1 and 0" }
+      perform rede.console:Write Console Message        (external → binding)
+        binding received message = { itself: "Hello, 1 and 0" }
+    evaluate finished
+  $app:Count finished
+  perform $app:Make Instances                           (when initialized)
+    evaluate $app:Order { price: 0, quantity: 1, total: 0 }
+      perform $app:Total Order
+        change order(total) to 0
+      $app:Total Order finished
+    evaluate finished
+    evaluate $app:Log Message { itself: "Ready", level: 2 }
+    evaluate finished
+    evaluate $app:Marker { place: { x: 1, y: 0 } }
+    evaluate finished
+  $app:Make Instances finished
+  perform $app:Start                                    (when initialized)
+    evaluate $app:Order { price: 5, quantity: 3, total: 0 }
+      perform $app:Total Order
+        change order(total) to 15
+      $app:Total Order finished
+    evaluate finished
+    evaluate rede.console:Console Message { itself: "The total is 15." }
+      perform rede.console:Write Console Message        (external → binding)
+        binding received message = { itself: "The total is 15." }
+    evaluate finished
+  $app:Start finished
+end

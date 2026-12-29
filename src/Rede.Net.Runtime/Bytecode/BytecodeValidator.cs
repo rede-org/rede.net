@@ -161,8 +161,8 @@ internal sealed class BytecodeValidator
     {
         if (!Require(Comparisons.IsKnown(condition.Comparison), $"{where}: '{condition.Comparison}' is not a comparison.")
             || !Require(
-                !condition.Values.Any(instruction => instruction is EvaluateInstruction or EvaluateTogetherInstruction or ChangeInstruction),
-                $"{where}: a condition can't evaluate or change anything.")
+                !condition.Values.Any(instruction => instruction is EvaluateInstruction or EvaluateTogetherInstruction or ChangeInstruction or NameInstruction),
+                $"{where}: a condition can't evaluate, change or name anything.")
             || Follow(where, operation, condition.Values) is not { } stack
             || !Require(stack.Count == 2, $"{where}: it leaves {stack.Count} value(s) on the stack instead of 2."))
         {
@@ -176,12 +176,13 @@ internal sealed class BytecodeValidator
     }
 
     /// <summary>
-    /// Follows the operand stack by type through a body or a condition's values. Returns the types that are left on it, or
+    /// Follows the operand stack and the names by type through a body or a condition's values. Returns the types that are left on it, or
     /// null after a problem that leaves the stack unknown.
     /// </summary>
     private Stack<string>? Follow(string where, BytecodeOperation operation, IReadOnlyList<BytecodeInstruction> instructions)
     {
         var stack = new Stack<string>();
+        var names = new Dictionary<string, string>(StringComparer.Ordinal);
         for (var index = 0; index < instructions.Count; index++)
         {
             var at = $"{where}, instruction {index}";
@@ -206,6 +207,61 @@ internal sealed class BytecodeValidator
                     }
 
                     stack.Push(parameter.Type);
+                    break;
+
+                case NamedInstruction { Name: var name }:
+                    if (!names.TryGetValue(name, out var namedType))
+                    {
+                        _problems.Add($"{at}: 'named' uses '{name}', which hasn't been given as a name.");
+                        return null;
+                    }
+
+                    stack.Push(namedType);
+                    break;
+
+                case NameInstruction { Name: var name }:
+                    if (!stack.TryPop(out var typeToName))
+                    {
+                        _problems.Add($"{at}: 'name' needs a value on the stack.");
+                        return null;
+                    }
+
+                    if (!Require(
+                        operation.Parameters.All(parameter => parameter.Name != name) && names.TryAdd(name, typeToName),
+                        $"{at}: 'name' gives the name '{name}', which the operation already has."))
+                    {
+                        return null;
+                    }
+
+                    break;
+
+                case NewInstruction { Type: var type, Data: var data }:
+                    if (!_types.ContainsKey(type))
+                    {
+                        _problems.Add($"{at}: 'new' names '{type}', which is not a context or record.");
+                        return null;
+                    }
+
+                    Require(data.Distinct(StringComparer.Ordinal).Count() == data.Count, $"{at}: 'new' gives the same data more than once.");
+                    if (!Require(stack.Count >= data.Count, $"{at}: 'new' needs {data.Count} value(s) on the stack, but it has {stack.Count}."))
+                    {
+                        return null;
+                    }
+
+                    // The value for the last field is on top.
+                    foreach (var given in data.Reverse())
+                    {
+                        if (FieldOf(type, given) is not { } field)
+                        {
+                            _problems.Add($"{at}: 'new' gives '{given}', which '{type}' doesn't have.");
+                            return null;
+                        }
+
+                        var givenType = stack.Pop();
+                        Require(givenType == field.Type, $"{at}: 'new' received '{givenType}' for '{given}', which is '{field.Type}'.");
+                    }
+
+                    stack.Push(type);
                     break;
 
                 case ReadInstruction { Name: var name }:
@@ -326,7 +382,7 @@ internal sealed class BytecodeValidator
                     // The value for the last place is on top.
                     foreach (var place in places.Reverse())
                     {
-                        if (TypeOf(place, operation) is not { } placeType)
+                        if (TypeOf(place, operation, names) is not { } placeType)
                         {
                             _problems.Add($"{at}: 'change' names '{place}', which is no place that can be changed.");
                             return null;
@@ -420,9 +476,9 @@ internal sealed class BytecodeValidator
         type == builtIn || _types.GetValueOrDefault(type)?.Fields.FirstOrDefault(field => field.IsPrimary)?.Type == builtIn;
 
     /// <summary>The type of the data at a place, or null if there are none. A context itself is never replaced (S-DATA-2).</summary>
-    private string? TypeOf(BytecodePlace place, BytecodeOperation operation)
+    private string? TypeOf(BytecodePlace place, BytecodeOperation operation, Dictionary<string, string> names)
     {
-        var type = operation.Parameters.FirstOrDefault(parameter => parameter.Name == place.Name)?.Type;
+        var type = names.GetValueOrDefault(place.Name) ?? operation.Parameters.FirstOrDefault(parameter => parameter.Name == place.Name)?.Type;
         if (place.Path.Count == 0 && type is not null && IsContext(type))
         {
             return null;

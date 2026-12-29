@@ -82,7 +82,7 @@
     <tr><td class="id"><code>change</code></td><td>Takes a value for each place, and then sets the places from the first to the last. A place is a name and a path, such as <code>segment</code> and <code>finish</code>, <code>x</code>.</td></tr>
   </table></div>
   <p>To set a place, the interpreter goes down the path, and then back up, making new data for each level with one field replaced. Each place starts from the data that the one before it left. Records can be nested deeper than calls can be, so this is a loop and not recursion, as elsewhere in the runtime.</p>
-  <p>The name of a place is one of the operation's inputs, or a name that it gave. The second needs <a href="N014_NewInstancesAndNamedValues.html">New Instances and Named Values</a>, which is built after this.</p>
+  <p>The name of a place is one of the operation's inputs, or <a href="N014_NewInstancesAndNamedValues.html">a name that it gave</a>. A named number, text or record can be replaced as a whole, with an empty path.</p>
 
   <h3>Trace events need data of their own</h3>
   <p>A tool can keep a <a href="N006_Tracing.html">trace event</a> and look at it later. If the event held the <code>ContextInstance</code>, the tool would then see data from after a change. The events therefore hold the context's ID and its data at that moment.</p>
