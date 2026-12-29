@@ -231,6 +231,22 @@ internal sealed class BytecodeValidator
                     stack.Push(type);
                     break;
 
+                case ConvertInstruction { Type: var type }:
+                    if (!Require(type == BuiltInTypes.String, $"{at}: 'convert' can't convert to '{type}'."))
+                    {
+                        return;
+                    }
+
+                    if (!stack.TryPop(out var converted))
+                    {
+                        _problems.Add($"{at}: 'convert' needs a value on the stack.");
+                        return;
+                    }
+
+                    Require(converted == BuiltInTypes.Num, $"{at}: 'convert' received '{converted}', which is not a Num.");
+                    stack.Push(type);
+                    break;
+
                 case AsInstruction { Context: var context }:
                     if (!_types.TryGetValue(context, out var created))
                     {

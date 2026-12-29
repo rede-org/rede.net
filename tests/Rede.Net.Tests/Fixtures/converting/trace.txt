@@ -1,0 +1,24 @@
+start
+  perform $app:Start                                    (when initialized)
+    evaluate $app:Score { itself: 1.5 }
+      perform $app:Show Score
+        evaluate rede.console:Console Message { itself: "1.5" }
+          perform rede.console:Write Console Message    (external → binding)
+            binding received message = { itself: "1.5" }
+        evaluate finished
+        evaluate rede.console:Console Message { itself: "3" }
+          perform rede.console:Write Console Message    (external → binding)
+            binding received message = { itself: "3" }
+        evaluate finished
+        evaluate rede.console:Console Message { itself: "-2.5" }
+          perform rede.console:Write Console Message    (external → binding)
+            binding received message = { itself: "-2.5" }
+        evaluate finished
+      $app:Show Score finished
+      perform $app:Take Note
+        evaluate $app:Note { itself: { itself: "1.5" } }
+        evaluate finished
+      $app:Take Note finished
+    evaluate finished
+  $app:Start finished
+end

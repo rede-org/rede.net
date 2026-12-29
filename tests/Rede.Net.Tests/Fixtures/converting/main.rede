@@ -1,0 +1,12 @@
+Score :: a Num of points : context.
+Label :: a String : record.
+Note :: a Label : context.
+
+Show Score :: shows a Score : operation <score>?
+    evaluate score to Console Message,
+    evaluate (score * 2) to Console Message,
+    evaluate -2.50 to String as Console Message.
+
+`'to' makes a record too, and 'as' can follow it.`
+Take Note :: notes a Score : operation <score>?
+    evaluate score to Label as Note.
