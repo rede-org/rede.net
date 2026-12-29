@@ -10,14 +10,14 @@
 <main>
 <header>
   <h1>N011 · Reading and Changing Data</h1>
-  <p><span class="chip none">planned</span> &nbsp;Carries out S-DATA-1 for L014, and will carry out S-DATA-2 and S-DATA-3 for L015</p>
-  <p class="small">Part of <a href="FeatureMap.html#v020">version 0.2.0</a>. Reading is built. Changing is not. <a href="FeatureMap.html">Back to the feature map</a></p>
+  <p><span class="chip good">implemented</span> &nbsp;Carries out S-DATA-1, S-DATA-2 and S-DATA-3, for L014 and L015</p>
+  <p class="small"><a href="FeatureMap.html">Back to the feature map</a></p>
 </header>
 
 <section id="purpose">
   <h2>Purpose</h2>
   <p>In language 0.1, an operation could evaluate a context but not look inside it. In 0.2 it can read a context's data and change them. That is how an operation moves the program's state forward, and how it hands a result back to whatever evaluated it.</p>
-  <p>This changes the most in the runtime. Until now, nothing in a running program could change. Rede.Language describes the two parts as <a href="https://github.com/rede-org/rede-language/blob/main/.dev/Features/L014_ReadingData.html">L014</a> and <a href="https://github.com/rede-org/rede-language/blob/main/.dev/Features/L015_ChangingData.html">L015</a>.</p>
+  <p>Contexts are the only thing in a running program that can change. Rede.Language describes the two parts as <a href="https://github.com/rede-org/rede-language/blob/main/.dev/Features/L014_ReadingData.html">L014</a> and <a href="https://github.com/rede-org/rede-language/blob/main/.dev/Features/L015_ChangingData.html">L015</a>.</p>
 </section>
 
 <section id="behaviour">
@@ -31,24 +31,24 @@
     <li><b>Several changes in one statement</b> are worked out together, and then set from left to right. Two values can be swapped that way.</li>
     <li><b>A change makes nothing occur.</b> Only <code>evaluate</code> does.</li>
   </ul>
-  <p>A binding still can't change a context. It receives the data as they were when it was called.</p>
+  <p>A binding can't change a context. It receives the data as they were when it was called.</p>
 </section>
 
 <section id="rules">
   <h2>Language rules</h2>
   <div class="scroll"><table>
-    <tr><th>Rule</th><th>What the runtime will do</th></tr>
-    <tr><td class="id">S-DATA-1</td><td>Read a field from a context or record, as it is when the instruction runs.</td></tr>
-    <tr><td class="id">S-DATA-2</td><td>Set data inside the context itself, after every value in the statement has been worked out.</td></tr>
-    <tr><td class="id">S-DATA-3</td><td>Behave as if records, numbers and text were copied wherever they are given, and share contexts.</td></tr>
-    <tr><td class="id">S-INPUT-1</td><td>Keep giving operations the instance itself. This is the first time that a program can tell.</td></tr>
+    <tr><th>Rule</th><th>What the runtime does</th></tr>
+    <tr><td class="id">S-DATA-1</td><td>Reads a field from a context or record, as it is when the instruction runs.</td></tr>
+    <tr><td class="id">S-DATA-2</td><td>Sets data inside the context itself, after every value in the statement has been worked out.</td></tr>
+    <tr><td class="id">S-DATA-3</td><td>Behaves as if records, numbers and text were copied wherever they are given, and shares contexts.</td></tr>
+    <tr><td class="id">S-INPUT-1</td><td>Gives operations the instance itself, so everyone who has it sees a change.</td></tr>
   </table></div>
 </section>
 
 <section id="how">
   <h2>How it works</h2>
   <h3>Contexts change, values don't</h3>
-  <p><code>DataValue</code>s stay unchangeable, as they are today. The only thing that can change is which data a <code>ContextInstance</code> holds. A change builds new data and gives them to the context:</p>
+  <p><code>DataValue</code>s never change. The only thing that can change is which data a <code>ContextInstance</code> holds. A change builds new data and gives them to the context:</p>
 
   <figure>
     <svg viewBox="0 0 820 236" role="img" aria-label="Before the change, the Segment context holds data with start and finish. After segment(finish)(x) is 5, the same context holds new data: a new finish, and the same start as before. Whoever still has the old data sees no change.">
@@ -85,10 +85,10 @@
   <p>The name of a place is one of the operation's inputs, or a name that it gave. The second needs <a href="N014_NewInstancesAndNamedValues.html">New Instances and Named Values</a>, which is built after this.</p>
 
   <h3>Trace events need data of their own</h3>
-  <p><code>EvaluationStarted</code> holds the <code>ContextInstance</code> today. A tool that keeps the event and looks at it later would then see data from after a change. The events will hold the context's ID and its data at that moment instead.</p>
-  <p>A change is a new event, and a line in the trace: <code>change order(total) to 15</code>.</p>
+  <p>A tool can keep a <a href="N006_Tracing.html">trace event</a> and look at it later. If the event held the <code>ContextInstance</code>, the tool would then see data from after a change. The events therefore hold the context's ID and its data at that moment.</p>
+  <p>A change is an event too, and a line in the trace: <code>change order(total) to 15</code>. A statement that sets several places gives one for each.</p>
 
-  <h3>Where the code will be</h3>
+  <h3>Where the code is</h3>
   <div class="scroll"><table>
     <tr><th>What</th><th>File, under <code>src/Rede.Net.Runtime/</code></th></tr>
     <tr><td>Data that a context can replace</td><td><code>Execution/InstanceFactory.cs</code></td></tr>
@@ -100,17 +100,20 @@
 
 <section id="verification">
   <h2>Verification</h2>
-  <p>What the tests have to show:</p>
-  <ul>
-    <li>Rede.Compiler's <code>reading-data</code> and <code>changing-data</code> examples give the expected traces, with an operation at startup added.</li>
-    <li>The operation that evaluated a context sees the change afterwards, and so does the next operation given that context.</li>
-    <li>In <code>evaluate &lt;a, a&gt;</code>, a change through one parameter shows through the other.</li>
-    <li>A record copied from one context to another, or read before a change, keeps its values.</li>
-    <li>Two records can be swapped. Setting a record and then a value inside it, in one statement, does both in order.</li>
-    <li>A binding that keeps its arguments never sees a later change, and neither does a kept trace event.</li>
-    <li>A value inside records nested 20,000 deep can be changed.</li>
-    <li>Places that don't exist, and values of the wrong type, are refused.</li>
-  </ul>
+  <p>They are in <code>DataTests</code>, except where noted.</p>
+  <div class="scroll"><table>
+    <tr><th>Behaviour</th><th>Test</th></tr>
+    <tr><td>Rede.Compiler's <code>reading-data</code> example gives the expected trace, with an operation at startup added (<a href="FeatureMap.html#v020-examples">why</a>)</td><td><code>Reading_data_gives_the_expected_trace</code></td></tr>
+    <tr><td>So does its <code>changing-data</code> example</td><td><code>Changing_data_gives_the_expected_trace</code></td></tr>
+    <tr><td>Whoever evaluated a context sees the change afterwards, and so does the next operation given that context</td><td><code>A_change_is_seen_by_whoever_evaluated_the_context_and_by_later_operations</code></td></tr>
+    <tr><td>In <code>evaluate &lt;a, a&gt;</code>, a change through one parameter shows through the other</td><td><code>In_one_context_given_twice_a_change_through_one_name_shows_through_the_other</code></td></tr>
+    <tr><td>A record that was read, or copied to other data, keeps its values</td><td><code>A_record_that_was_read_or_copied_keeps_its_values</code></td></tr>
+    <tr><td>Two records can be swapped, and a record and then a value inside it can be set in one statement</td><td><code>Several_places_are_set_in_order_after_every_value_is_known</code></td></tr>
+    <tr><td>Arguments that a binding kept and events that a tool kept stay as they were</td><td><code>Kept_arguments_and_events_do_not_change</code></td></tr>
+    <tr><td>A condition sees what earlier operations changed</td><td><code>A_condition_sees_what_earlier_operations_changed</code>, in <code>ConditionTests</code></td></tr>
+    <tr><td>A value inside records nested 20,000 deep can be read and changed</td><td><code>A_value_can_be_read_from_records_nested_very_deeply</code>, <code>A_value_can_be_changed_in_records_nested_very_deeply</code></td></tr>
+    <tr><td>Places that don't exist, and values of the wrong type, are refused</td><td><code>Changes_that_can_not_be_made_are_refused</code>, in <code>LoadingTests</code></td></tr>
+  </table></div>
 </section>
 
 <section id="decisions">

@@ -4,7 +4,6 @@ using Rede.Net.Bindings;
 using Rede.Net.Runtime;
 using Rede.Net.Runtime.Bindings;
 using Rede.Net.Runtime.Execution;
-using Rede.Net.Runtime.Tracing;
 using Rede.Net.Tests.Support;
 
 namespace Rede.Net.Tests;
@@ -194,38 +193,6 @@ public sealed class ExecutionTests
         _binding.Run(PairProgram("b", "a"));
 
         Assert.Equal(["2", "1"], Assert.Single(_binding.Calls).Arguments.Fields.Select(argument => ((DataObject)argument.Value).GetText("itself")));
-    }
-
-    /// <summary>S-INPUT-1: the instance that was evaluated, never a copy, however often it is used.</summary>
-    [Fact]
-    public void An_input_is_the_same_instance_every_time()
-    {
-        var program = Modules.Load(module =>
-        {
-            module.AddType(Purpose("$app:Request"));
-            module.AddOperation($$"""
-                { "id": "$app:Twice", "parameters": [{ "name": "a", "type": "{{Modules.ConsoleMessage}}" }, { "name": "r", "type": "$app:Request" }],
-                  "body": [{ "op": "input", "name": "a" }, { "op": "evaluate" }, { "op": "input", "name": "a" }, { "op": "evaluate" }] }
-                """);
-            module.ReplaceBody(Modules.EvaluateTogether(("hi", Modules.ConsoleMessage), ("", "$app:Request")));
-        });
-        var evaluations = new List<IReadOnlyList<ContextInstance>>();
-
-        new Interpreter(program, BindingSet.Create(program, [_binding.Package()]), new()
-        {
-            Trace = traceEvent =>
-            {
-                if (traceEvent is EvaluationStarted started)
-                {
-                    evaluations.Add(started.Instances);
-                }
-            },
-        }).Run();
-
-        Assert.Equal([2, 1, 1], evaluations.Select(instances => instances.Count));
-        Assert.Same(evaluations[0][0], evaluations[1][0]);
-        Assert.Same(evaluations[0][0], evaluations[2][0]);
-        Assert.Equal(["hi", "hi"], _binding.Calls.Select(call => call.Arguments.GetObject("message").GetText("itself")));
     }
 
     /// <summary>S-INPUT-1: in <c>evaluate &lt;a, a&gt;</c>, the one instance counts as two contexts.</summary>

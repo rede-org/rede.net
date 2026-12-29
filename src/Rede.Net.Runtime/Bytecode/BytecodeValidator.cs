@@ -161,8 +161,8 @@ internal sealed class BytecodeValidator
     {
         if (!Require(Comparisons.IsKnown(condition.Comparison), $"{where}: '{condition.Comparison}' is not a comparison.")
             || !Require(
-                !condition.Values.Any(instruction => instruction is EvaluateInstruction or EvaluateTogetherInstruction),
-                $"{where}: a condition can't evaluate anything.")
+                !condition.Values.Any(instruction => instruction is EvaluateInstruction or EvaluateTogetherInstruction or ChangeInstruction),
+                $"{where}: a condition can't evaluate or change anything.")
             || Follow(where, operation, condition.Values) is not { } stack
             || !Require(stack.Count == 2, $"{where}: it leaves {stack.Count} value(s) on the stack instead of 2."))
         {
@@ -316,6 +316,28 @@ internal sealed class BytecodeValidator
                     stack.Push(context);
                     break;
 
+                case ChangeInstruction { Places: var places }:
+                    if (!Require(places.Count > 0, $"{at}: 'change' has no places.")
+                        || !Require(stack.Count >= places.Count, $"{at}: 'change' needs {places.Count} value(s) on the stack, but it has {stack.Count}."))
+                    {
+                        return null;
+                    }
+
+                    // The value for the last place is on top.
+                    foreach (var place in places.Reverse())
+                    {
+                        if (TypeOf(place, operation) is not { } placeType)
+                        {
+                            _problems.Add($"{at}: 'change' names '{place}', which is no place that can be changed.");
+                            return null;
+                        }
+
+                        var given = stack.Pop();
+                        Require(given == placeType, $"{at}: 'change' received '{given}' for '{place}', which is '{placeType}'.");
+                    }
+
+                    break;
+
                 case EvaluateInstruction:
                     if (!stack.TryPop(out var evaluated))
                     {
@@ -396,6 +418,23 @@ internal sealed class BytecodeValidator
     /// <summary>Whether a type is the built-in one, or a context or record whose primary value is.</summary>
     private bool IsOrHolds(string type, string builtIn) =>
         type == builtIn || _types.GetValueOrDefault(type)?.Fields.FirstOrDefault(field => field.IsPrimary)?.Type == builtIn;
+
+    /// <summary>The type of the data at a place, or null if there are none. A context itself is never replaced (S-DATA-2).</summary>
+    private string? TypeOf(BytecodePlace place, BytecodeOperation operation)
+    {
+        var type = operation.Parameters.FirstOrDefault(parameter => parameter.Name == place.Name)?.Type;
+        if (place.Path.Count == 0 && type is not null && IsContext(type))
+        {
+            return null;
+        }
+
+        foreach (var name in place.Path)
+        {
+            type = type is null ? null : FieldOf(type, name)?.Type;
+        }
+
+        return type;
+    }
 
     private BytecodeField? FieldOf(string type, string name) =>
         _types.GetValueOrDefault(type)?.Fields.FirstOrDefault(field => field.Name == name);

@@ -79,6 +79,16 @@ internal static class Modules
 
     public static string As(string type) => $$"""{ "op": "as", "context": "{{type}}" }""";
 
+    /// <summary>Each place is a name and the fields that lead to the data, such as <c>segment start x</c>.</summary>
+    public static string Change(params string[] places) =>
+        $$"""{ "op": "change", "places": [{{string.Join(", ", places.Select(Place))}}] }""";
+
+    private static string Place(string place)
+    {
+        var names = place.Split(' ');
+        return $$"""{ "name": "{{names[0]}}", "path": [{{string.Join(", ", names[1..].Select(name => $"\"{name}\""))}}] }""";
+    }
+
     /// <summary>A condition. Its values are the instructions that leave the left value and then the right.</summary>
     public static string Condition(string comparison, bool negated, params string[] values) =>
         $$"""{ "kind": "condition", "negated": {{(negated ? "true" : "false")}}, "comparison": "{{comparison}}", "values": [{{string.Join(", ", values)}}] }""";

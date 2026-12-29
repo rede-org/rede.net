@@ -6,13 +6,18 @@ namespace Rede.Net.Runtime.Execution;
 /// <summary>
 /// A context instance: the unit of state that can be evaluated (S-MODEL-1). An operation is given the instance itself,
 /// never a copy (S-INPUT-1), so this is a class: it is equal only to itself, and can't be copied using <c>with</c>.
+/// Whoever has it sees every change to its data. Anything that must not, such as a trace event, takes the data instead.
 /// </summary>
-public sealed class ContextInstance(string context, DataObject value)
+internal sealed class ContextInstance(string context, DataObject data)
 {
     /// <summary>The context's symbol id.</summary>
     public string Context { get; } = context;
 
-    public DataObject Value { get; } = value;
+    /// <summary>
+    /// The data it has now. Values never change, so a change (S-DATA-2) replaces them. That also makes giving a record
+    /// the same as copying it (S-DATA-3).
+    /// </summary>
+    public DataObject Data { get; set; } = data;
 }
 
 /// <summary>Creates values and instances. Every instance gets values of its own, never ones shared with another.</summary>
@@ -34,9 +39,33 @@ internal sealed class InstanceFactory(IReadOnlyDictionary<string, BytecodeType> 
     {
         var type = types[typeId];
         var name = type.Fields.First(field => field.IsPrimary).Name;
-        var data = new DataObject([.. original.Fields.Select(field => field.Key == name ? new(name, primary) : field)]);
+        var data = With(original, name, primary);
         return type.Kind == BytecodeTypeKind.Context ? new ContextInstance(typeId, data) : data;
     }
+
+    /// <summary>
+    /// Data with one value replaced, which the path leads to from the outside in. Everything beside the path is the same as
+    /// in the original. Records can be nested deeper than calls can be, so this goes down the path and back up in loops.
+    /// </summary>
+    public static DataObject Replace(DataObject original, IReadOnlyList<string> path, DataValue value)
+    {
+        var outer = new DataObject[path.Count];
+        outer[0] = original;
+        for (var level = 1; level < path.Count; level++)
+        {
+            outer[level] = (DataObject)outer[level - 1][path[level - 1]];
+        }
+
+        for (var level = path.Count - 1; level >= 0; level--)
+        {
+            value = With(outer[level], path[level], value);
+        }
+
+        return (DataObject)value;
+    }
+
+    private static DataObject With(DataObject original, string name, DataValue value) =>
+        new([.. original.Fields.Select(field => field.Key == name ? new(name, value) : field)]);
 
     /// <summary>The primary value of a context or record.</summary>
     public DataValue PrimaryOf(string typeId, DataObject data) => data[types[typeId].Fields.First(field => field.IsPrimary).Name];

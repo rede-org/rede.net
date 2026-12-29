@@ -42,7 +42,7 @@ Start :: operation when initialized?
     <figcaption>The match is exact. An operation that would leave one of the contexts unused doesn't occur.</figcaption>
   </figure>
   <ul>
-    <li><b>The order in the brackets doesn't affect what qualifies.</b> Each context goes to the parameter of its type. Contexts of the same type go to that type's parameters in the order written. An operation can also evaluate <a href="N003_StartupAndEvaluation.html#inputs">the contexts it was given</a> together.</li>
+    <li><b>The order in the brackets doesn't affect what qualifies.</b> Each context goes to the parameter of its type. Contexts of the same type go to that type's parameters in the order written. In <code>evaluate &lt;a, a&gt;</code>, both parameters are the same context, so <a href="N011_ReadingAndChangingData.html">a change</a> through one shows through the other. An operation can also evaluate <a href="N003_StartupAndEvaluation.html#inputs">the contexts it was given</a> together.</li>
     <li><b>All of the contexts are created first,</b> in the order written, before any operation occurs.</li>
     <li><b>Everything else is as for one context:</b> waiting, order, the nesting limit, and stopping at a failure. The whole group counts as one evaluation.</li>
     <li><b>A binding</b> receives one argument for each parameter, by name. Version 0 of the <a href="N004_CapabilityBindings.html#contract">binding contract</a> allows any number.</li>
@@ -112,15 +112,6 @@ evaluateTogether 2</code></pre>
     <li>A group exists only for the evaluation. The language has no way yet to name, store or pass one.</li>
     <li>Runtimes built before this feature refuse a program that uses it, though they have the same version number. The commit that <code>rede-net version</code> shows <a href="N007_Runner.html">tells them apart</a>.</li>
   </ul>
-</section>
-<section id="v020">
-  <h2>Changes in 0.2.0</h2>
-  <p><span class="chip none">planned</span> &nbsp;Contexts are matched and given out as today, but can then be changed. The rest of this page describes the runtime as it is now.</p>
-  <div class="scroll"><table>
-    <tr><th>From</th><th>What changes here</th></tr>
-    <tr><td class="id"><a href="N011_ReadingAndChangingData.html">N011</a></td><td>In <code>evaluate &lt;a, a&gt;</code>, both parameters are the same context, so a change through one shows through the other.</td></tr>
-  </table></div>
-  <p class="small"><a href="FeatureMap.html#v020">All of version 0.2.0</a></p>
 </section>
 </main>
 </body>

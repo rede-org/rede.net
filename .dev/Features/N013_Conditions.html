@@ -55,7 +55,7 @@ Finish :: ends a Count : operation &lt;count&gt; when count = 0?
 <section id="how">
   <h2>How it works</h2>
   <p>What an operation requires never changes during a run, so the interpreter keeps a lookup from contexts to operations. It leaves out those that are <code>when initialized</code>. Conditions are checked just before each operation would be performed.</p>
-  <p>A condition in the bytecode has a comparison, whether it is negated, and the instructions that work out its two values. They run like a body, with the operation's inputs and a stack of their own, and leave the left and the right value. Loading refuses instructions there that evaluate anything, so checking a condition can't have an effect.</p>
+  <p>A condition in the bytecode has a comparison, whether it is negated, and the instructions that work out its two values. They run like a body, with the operation's inputs and a stack of their own, and leave the left and the right value. Loading refuses instructions there that evaluate or change anything, so checking a condition can't have an effect.</p>
   <p>Conditions are checked in order, and the first that doesn't hold settles it. A program can't tell, because they have no effects.</p>
   <p>Arithmetic reports a division by zero in one way, and whoever runs the instructions decides what it means: a body stops the program, and a condition doesn't hold.</p>
   <div class="scroll"><table>
@@ -76,6 +76,7 @@ Finish :: ends a Count : operation &lt;count&gt; when count = 0?
     <tr><td>Each comparison is right for numbers that are less, equal and greater, with and without <code>not</code></td><td><code>Numbers_are_compared_by_value</code></td></tr>
     <tr><td>Texts are equal only if every character is, so the letter é stored in two different ways isn't</td><td><code>Text_is_equal_only_if_every_character_is</code></td></tr>
     <tr><td>Every condition has to hold, beside <code>when initialized</code></td><td><code>Every_condition_has_to_hold</code></td></tr>
+    <tr><td>If an earlier operation changed the context, the condition sees the change</td><td><code>A_condition_sees_what_earlier_operations_changed</code></td></tr>
     <tr><td>Dividing by zero prevents the operation, with and without <code>not</code>, and the program goes on</td><td><code>Dividing_by_zero_in_a_condition_prevents_the_operation</code></td></tr>
     <tr><td>Conditions on external operations work</td><td><code>An_external_operation_can_have_conditions</code></td></tr>
     <tr><td>An event has the values, and the condition's place in the source</td><td><code>The_event_says_which_condition_failed</code></td></tr>

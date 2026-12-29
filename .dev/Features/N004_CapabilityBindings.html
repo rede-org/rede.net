@@ -58,6 +58,7 @@
   "arguments": { "message": { "itself": "Hello World!" } } }</code></pre>
   <p>The binding does its work and says that it is done, or fails with a message. The program waits in the meantime, and calls never overlap. A binding returns nothing and can't evaluate contexts, so the only effect it has on the program is to let it continue or to stop it.</p>
   <p>If the operation has <a href="N013_Conditions.html">conditions</a> that don't hold, it doesn't occur, and its binding isn't called.</p>
+  <p>A binding gets the data as they are when it is called. If the program <a href="N011_ReadingAndChangingData.html">changes a context</a> later, what the binding received stays as it was.</p>
 </section>
 
 <section id="rules">
@@ -192,15 +193,6 @@
     <li>A binding isn't told when the program ends, so it can't clean up at that point.</li>
     <li>A binding can be slow or never finish. There is no time limit.</li>
   </ul>
-</section>
-<section id="v020">
-  <h2>Changes in 0.2.0</h2>
-  <p><span class="chip none">planned</span> &nbsp;The call, the manifest and how bindings are loaded stay as they are. A binding still can't change a context. The rest of this page describes the runtime as it is now.</p>
-  <div class="scroll"><table>
-    <tr><th>From</th><th>What changes here</th></tr>
-    <tr><td class="id"><a href="N011_ReadingAndChangingData.html">N011</a></td><td>Contexts can change, but what a binding received stays as it was during the call.</td></tr>
-  </table></div>
-  <p class="small"><a href="FeatureMap.html#v020">All of version 0.2.0</a></p>
 </section>
 </main>
 </body>

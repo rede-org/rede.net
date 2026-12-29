@@ -159,6 +159,7 @@ public sealed record BytecodeOrdering
 [JsonDerivedType(typeof(ConvertInstruction), "convert")]
 [JsonDerivedType(typeof(TextInstruction), "text")]
 [JsonDerivedType(typeof(AsInstruction), "as")]
+[JsonDerivedType(typeof(ChangeInstruction), "change")]
 [JsonDerivedType(typeof(EvaluateInstruction), "evaluate")]
 [JsonDerivedType(typeof(EvaluateTogetherInstruction), "evaluateTogether")]
 public abstract record BytecodeInstruction;
@@ -250,6 +251,28 @@ public sealed record AsInstruction : BytecodeInstruction
 {
     /// <summary>A context's or record's symbol id. The name is from when it could only be a context.</summary>
     public required string Context { get; init; }
+}
+
+/// <summary>
+/// <c>target is value</c> (S-DATA-2): sets the places from the first to the last, each to the value that was pushed for
+/// it. Stack: …, value 1, …, value n → ….
+/// </summary>
+public sealed record ChangeInstruction : BytecodeInstruction
+{
+    /// <summary>At least one.</summary>
+    public required IReadOnlyList<BytecodePlace> Places { get; init; }
+}
+
+/// <summary>Data that can be changed, such as <c>segment(start)(x)</c>.</summary>
+public sealed record BytecodePlace
+{
+    /// <summary>What the data are in: one of the operation's own parameters.</summary>
+    public required string Name { get; init; }
+
+    /// <summary>The names of the fields that lead to the data, from the outside in.</summary>
+    public required IReadOnlyList<string> Path { get; init; }
+
+    public override string ToString() => Name + string.Concat(Path.Select(name => $"({name})"));
 }
 
 /// <summary><c>evaluate</c> (S-EVAL-1). Stack: …, instance → ….</summary>
