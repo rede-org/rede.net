@@ -44,6 +44,23 @@ public sealed class LoadingTests
     public void Other_formats_and_versions_are_refused(string bytecode, string problem) =>
         Assert.StartsWith(problem, Refuse(Encoding.UTF8.GetBytes(bytecode)), StringComparison.Ordinal);
 
+    /// <summary>The message is about the language, and not about something in the program that this runtime doesn't know.</summary>
+    [Fact]
+    public void Other_language_versions_are_refused()
+    {
+        Modules.Load(module => module["languageVersion"] = "0.1");
+        Modules.Load(module => module["languageVersion"] = "0.2");
+
+        Assert.Equal(
+            "The program is written in Rede 0.3, but this runtime supports 0.1 and 0.2.",
+            Refuse(Modules.HelloWorld(module =>
+            {
+                module["languageVersion"] = "0.3";
+                module.ReplaceBody("""{ "op": "repeat" }""");
+            })));
+        Assert.StartsWith("It isn't valid Rede bytecode: ", Refuse(Modules.HelloWorld(module => module["languageVersion"] = 0.2)), StringComparison.Ordinal);
+    }
+
     public static TheoryData<string, string, string> InvalidModules => new()
     {
         // path to replace, its new JSON, the problem

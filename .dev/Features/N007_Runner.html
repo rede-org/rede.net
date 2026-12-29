@@ -50,7 +50,7 @@ rede-net help</code></pre>
     </svg>
     <figcaption>Exit code 5, not shown, means an error in <code>rede-net</code> itself, at any step.</figcaption>
   </figure>
-  <p>A file that can't be read counts as refused bytecode. After an incorrect command, the usage is shown.</p>
+  <p>A file that can't be read counts as refused bytecode, and so does a program in a version of the language that the runtime doesn't support. After an incorrect command, the usage is shown.</p>
 
   <h3>What goes where</h3>
   <div class="scroll"><table>
@@ -69,7 +69,7 @@ rede-net help</code></pre>
   </ul>
 
   <h3>Version</h3>
-  <p><code>version --json</code> prints the runtime's ID and version, and the versions of bytecode and of the binding contract that it accepts. They are the same facts, under the same names, as in the manifest of an installed runtime, so an installation can be checked by asking the program itself.</p>
+  <p><code>version --json</code> prints the runtime's ID and version, and the versions of bytecode, of <a href="N016_LanguageVersions.html">the language</a> and of the binding contract that it accepts. They are the same facts, under the same names, as in the manifest of an installed runtime, so an installation can be checked by asking the program itself.</p>
   <p>Both forms of <code>version</code> also give the commit that the runner was built from. Builds of one version can differ, and the commit tells them apart. The manifest leaves it out, since nothing chooses a runtime by it.</p>
 </section>
 
@@ -139,15 +139,6 @@ rede-net help</code></pre>
     <li>A build with uncommitted changes shows the commit it started from, and a build outside a Git checkout shows none.</li>
     <li>If the process is ended from outside, the console's encoding isn't put back.</li>
   </ul>
-</section>
-<section id="v020">
-  <h2>Changes in 0.2.0</h2>
-  <p><span class="chip none">planned</span> &nbsp;The commands, the streams and the existing exit codes stay as they are. The rest of this page describes the runtime as it is now.</p>
-  <div class="scroll"><table>
-    <tr><th>From</th><th>What changes here</th></tr>
-    <tr><td class="id"><a href="N016_LanguageVersions.html">N016</a></td><td><code>version</code> also gives the language versions that the runtime supports. <code>run</code> refuses a program in another one with exit code 3.</td></tr>
-  </table></div>
-  <p class="small"><a href="FeatureMap.html#v020">All of version 0.2.0</a></p>
 </section>
 </main>
 </body>

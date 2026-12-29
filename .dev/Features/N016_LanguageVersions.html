@@ -10,8 +10,8 @@
 <main>
 <header>
   <h1>N016 · Language Versions</h1>
-  <p><span class="chip none">planned</span> &nbsp;Adds to the contract with tools</p>
-  <p class="small">Part of <a href="FeatureMap.html#v020">version 0.2.0</a>. Nothing on this page is built yet. <a href="FeatureMap.html">Back to the feature map</a></p>
+  <p><span class="chip good">implemented</span> &nbsp;Part of the contract with tools</p>
+  <p class="small"><a href="FeatureMap.html">Back to the feature map</a></p>
 </header>
 
 <section id="purpose">
@@ -23,7 +23,7 @@
 <section id="behaviour">
   <h2>Behaviour</h2>
   <h3>The runtime states its versions</h3>
-  <p><code>rede.runtime.json</code> gets a new property, <code>languageVersions</code>:</p>
+  <p><code>rede.runtime.json</code> has them as <code>languageVersions</code>:</p>
   <pre><code>{
   "schemaVersion": 1,
   "id": "rede.net",
@@ -36,18 +36,18 @@
   <p>Each entry is a version as <code>rede.project.json</code> has it. The list has every version that the runtime runs, not only the newest, so support for an old one can end later. Programs in language 0.1 keep running on 0.2.0. <code>rede-net version --json</code> gives the same list.</p>
 
   <h3>The runtime checks too</h3>
-  <p>Bytecode says which language version it was compiled from. The runtime will refuse a version that it doesn't state, with exit code 3, before anything else in the program is checked:</p>
+  <p>Bytecode says which language version it was compiled from. The runtime refuses a version that it doesn't state, with exit code 3, before anything else in the program is checked:</p>
   <pre><code>error: The bytecode was refused. The program is written in Rede 0.3, but this runtime supports 0.1 and 0.2.</code></pre>
   <p>This covers whoever starts the runtime without looking at its manifest.</p>
 </section>
 
 <section id="tools">
-  <h2>What changes for tools</h2>
-  <p>This adds one condition to <a href="N008_PackagingAndLocalInstall.html#offer">which runtimes fit</a>: <code>languageVersions</code> has the project's language version.</p>
+  <h2>What it means for tools</h2>
+  <p>Since version 0.2.0, this is one more condition for <a href="N008_PackagingAndLocalInstall.html#offer">which runtimes fit</a>: <code>languageVersions</code> has the project's language version.</p>
   <ul>
     <li><b>A manifest without the property means <code>["0.1"]</code>.</b> Runtime 0.1.0 is installed without it, and really does support only 0.1. It stays valid, and isn't offered for a 0.2 project.</li>
     <li><b>Tools that don't know the property keep working,</b> since unknown properties are ignored. They don't filter by language until they are updated.</li>
-    <li><b><code>schemaVersion</code> stays 1,</b> because nothing that exists changes its meaning. A new number would make today's tools treat the runtime as damaged.</li>
+    <li><b><code>schemaVersion</code> stays 1,</b> because nothing that exists changes its meaning. A new number would make tools that expect 1 treat the runtime as damaged.</li>
   </ul>
   <p>Changing a project's language version can therefore require another runtime, and that can require other bindings, since each binding names the runtime versions that it is for.</p>
 </section>
@@ -59,18 +59,20 @@
 
 <section id="how">
   <h2>How it works</h2>
-  <p><code>RuntimeInfo</code> gets the list, beside the bytecode and binding contract versions. The runner prints it, and the install script writes the manifest from what the runner prints, so the two can't disagree. The reader compares it with the module's <code>languageVersion</code> right after the bytecode version.</p>
-  <p>The changes are in <code>RuntimeInfo.cs</code> and <code>Bytecode/BytecodeReader.cs</code> under <code>src/Rede.Net.Runtime/</code>, in <code>src/Rede.Net.Cli/CliApp.cs</code>, and in <code>eng/install-local.ps1</code>.</p>
+  <p><code>RuntimeInfo</code> has the list, beside the bytecode and binding contract versions. The runner prints it, and the install script writes the manifest from what the runner prints, so the two can't disagree. The reader compares it with the module's <code>languageVersion</code> right after the bytecode version.</p>
+  <p>The code is in <code>RuntimeInfo.cs</code> and <code>Bytecode/BytecodeReader.cs</code> under <code>src/Rede.Net.Runtime/</code>, in <code>src/Rede.Net.Cli/CliApp.cs</code>, and in <code>eng/install-local.ps1</code>.</p>
 </section>
 
 <section id="verification">
   <h2>Verification</h2>
-  <p>What the tests have to show:</p>
-  <ul>
-    <li><code>version --json</code> has the list, and the installed manifest has the same one.</li>
-    <li>Programs in 0.1 and 0.2 run. One in 0.3 is refused with exit code 3, and the message names all of the versions.</li>
-    <li>A 0.3 program with instructions that the runtime doesn't know gets that message too, and not one about the instruction.</li>
-  </ul>
+  <p>They are in <code>RunnerTests</code> and <code>LoadingTests</code>.</p>
+  <div class="scroll"><table>
+    <tr><th>Behaviour</th><th>Test</th></tr>
+    <tr><td><code>version --json</code> has the list</td><td><code>Version_json_has_the_manifests_facts</code>, in <code>RunnerTests</code></td></tr>
+    <tr><td>A program in 0.3 is refused with exit code 3, and the message names all of the versions</td><td><code>Refused_bytecode_has_its_own_exit_code</code>, in <code>RunnerTests</code></td></tr>
+    <tr><td>Programs in 0.1 and 0.2 load. A 0.3 program with an instruction that the runtime doesn't know gets that message too, and not one about the instruction.</td><td><code>Other_language_versions_are_refused</code>, in <code>LoadingTests</code></td></tr>
+  </table></div>
+  <p>No test covers the installed manifest. The install script writes the list there from what <code>version --json</code> prints.</p>
 </section>
 
 <section id="decisions">
@@ -79,7 +81,7 @@
     <tr><th>Decision</th><th>Reason</th></tr>
     <tr><td>A list, not a lowest and highest version</td><td>It is what <code>rede-lang</code> already gives, under the same name, and what the manifest does for the other versions.</td></tr>
     <tr><td>Leave the bytecode version alone</td><td>It belongs to Rede.Compiler, and says whether the format can be read. The language version says what a program can use.</td></tr>
-    <tr><td>Build it last, just before the version is completed</td><td>Until then, a development build that someone installs states nothing. Tools that know the property then take it for 0.1 only, which is safe while 0.2 is only partly supported.</td></tr>
+    <tr><td>State a new version only once all of it is supported</td><td>A runtime that states nothing is taken for 0.1 only, which is safe while 0.2 is only partly built.</td></tr>
   </table></div>
 </section>
 

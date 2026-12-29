@@ -77,6 +77,7 @@ $manifest = @"
   "version": "$($facts.version)",
   "displayName": "Rede.Net (interpreter)",
   "bytecodeVersions": [$($facts.bytecodeVersions -join ', ')],
+  "languageVersions": ["$($facts.languageVersions -join '", "')"],
   "bindingContractVersions": [$($facts.bindingContractVersions -join ', ')],
   "platforms": ["$Rid"],
   "run": {
