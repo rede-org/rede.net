@@ -1,0 +1,18 @@
+Point :: Num, Num : record x, y.
+Segment :: from one Point to another Point : context start, finish.
+Visitor :: a String and a Num : context first name, visits.
+Score :: a Num of points : context.
+High Score :: the best result as a Num, and a String for whose it is : context itself, player.
+
+`A detail of a detail.`
+Show Segment :: takes the start of a Segment : operation <segment>?
+    evaluate segment(start)(x) as Score,
+    evaluate segment (finish) (y) as Score.
+
+`A name of several words.`
+Greet :: greets a Visitor : operation <visitor>?
+    evaluate visitor (first name) as Console Message.
+
+`A Num is needed, so the primary value is read.`
+Keep Best :: keeps a Score : operation <score>?
+    evaluate score as High Score.

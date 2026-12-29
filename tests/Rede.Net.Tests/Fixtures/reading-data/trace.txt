@@ -1,0 +1,34 @@
+start
+  perform $app:Start                                    (when initialized)
+    evaluate $app:Segment { start: { x: 3, y: -4.5 }, finish: { x: 0, y: -4.5 } }
+      perform $app:Show Segment
+        evaluate $app:Score { itself: 3 }
+          perform $app:Keep Best
+            evaluate $app:High Score { itself: 3, player: "" }
+            evaluate finished
+          $app:Keep Best finished
+        evaluate finished
+        evaluate $app:Score { itself: -4.5 }
+          perform $app:Keep Best
+            evaluate $app:High Score { itself: -4.5, player: "" }
+            evaluate finished
+          $app:Keep Best finished
+        evaluate finished
+      $app:Show Segment finished
+    evaluate finished
+    evaluate $app:Visitor { first name: "Ada", visits: 0 }
+      perform $app:Greet
+        evaluate rede.console:Console Message { itself: "Ada" }
+          perform rede.console:Write Console Message    (external → binding)
+            binding received message = { itself: "Ada" }
+        evaluate finished
+      $app:Greet finished
+    evaluate finished
+    evaluate $app:Score { itself: 7 }
+      perform $app:Keep Best
+        evaluate $app:High Score { itself: 7, player: "" }
+        evaluate finished
+      $app:Keep Best finished
+    evaluate finished
+  $app:Start finished
+end

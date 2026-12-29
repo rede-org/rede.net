@@ -125,7 +125,7 @@ Say Together :: Console Message with Console Message :
     <tr><th>Rule</th><th>What the runtime does</th></tr>
     <tr><td class="id">S-INIT-1</td><td>Performs every <code>when initialized</code> operation once, at startup. Refuses a program in which such an operation has parameters.</td></tr>
     <tr><td class="id">S-EVAL-1</td><td>Performs every qualifying operation once, and waits for all of them.</td></tr>
-    <tr><td class="id">S-INPUT-1</td><td>Gives a body the instances its operation was given, by parameter name.</td></tr>
+    <tr><td class="id">S-INPUT-1</td><td>Gives a body the instances its operation was given, by parameter name. It can evaluate them and read their data.</td></tr>
     <tr><td class="id">S-ORD-1</td><td>Performs operations in the module's order. Provisional: ignores <code>before</code> and <code>after</code>, with a warning at load.</td></tr>
     <tr><td class="id">S-CONC-1</td><td>Performs one operation at a time, and waits for asynchronous bindings.</td></tr>
     <tr><td class="id">S-TERM-1</td><td>Limits how deep evaluations nest. The limit is Rede.Net's own, and programs must not rely on it.</td></tr>
@@ -141,7 +141,7 @@ Say Together :: Console Message with Console Message :
   <p>What can qualify depends only on the declarations, so the interpreter works it out once, when it is created. It keeps a lookup from the contexts that are evaluated, by symbol ID, to the operations that qualify, in module order. An evaluation is then a single lookup.</p>
 
   <h3>Running a body</h3>
-  <p>A body is a list of instructions that work on a stack. The stack starts and ends empty, and each time an operation occurs it gets a stack of its own. There are five instructions so far: <code>push</code> for a constant, <code>input</code> for one of the operation's inputs, <code>as</code>, <code>evaluate</code>, and <code>evaluateTogether</code> for several contexts. This is the body of <code>Output Hello World</code>:</p>
+  <p>A body is a list of instructions that work on a stack. The stack starts and ends empty, and each time an operation occurs it gets a stack of its own. <code>push</code> adds a constant, <code>input</code> adds one of the operation's inputs, and <code>evaluate</code> takes a context, or <code>evaluateTogether</code> several. The instructions that work with values belong to other pages, such as <a href="N002_ContextsRecordsAndValues.html#as"><code>as</code></a> and <a href="N011_ReadingAndChangingData.html"><code>read</code></a>. This is the body of <code>Output Hello World</code>:</p>
   <figure>
     <svg viewBox="0 0 820 128" role="img" aria-label="The stack during hello world: push adds the string, as replaces it with a Console Message instance, evaluate removes the instance.">
       <defs><marker id="head3" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path class="headfill" d="M0 0 L8 4 L0 8 z" /></marker></defs>

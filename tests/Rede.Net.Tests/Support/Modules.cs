@@ -47,6 +47,34 @@ internal static class Modules
 
     public static void AddOperation(this JsonNode module, string json) => module["operations"]!.AsArray().Add(JsonNode.Parse(json));
 
+    /// <summary>Adds an operation at startup, for an example that has none.</summary>
+    public static void AddStart(this JsonNode module, params string[] instructions) =>
+        module.AddOperation($$"""
+            { "id": "$app:Start", "qualifications": [{ "kind": "whenInitialized" }], "body": [{{string.Join(", ", instructions)}}] }
+            """);
+
+    /// <summary>Marks a field as primary, so that <see cref="As"/> can make the type with a value for it.</summary>
+    public static void MakePrimary(this JsonNode module, string type, string field) => module.Field(type, field)["isPrimary"] = true;
+
+    public static void SetDefault(this JsonNode module, string type, string field, string value) => module.Field(type, field)["default"]!["value"] = value;
+
+    private static JsonNode Field(this JsonNode module, string type, string field) =>
+        module["types"]!.AsArray().Single(node => (string?)node!["id"] == type)!["fields"]!.AsArray().Single(node => (string?)node!["name"] == field)!;
+
+    public static string Push(string text) => $$"""{ "op": "push", "value": { "type": "String", "value": "{{text}}" } }""";
+
+    public static string PushNum(string number) => $$"""{ "op": "push", "value": { "type": "Num", "value": "{{number}}" } }""";
+
+    public static string Input(string name) => $$"""{ "op": "input", "name": "{{name}}" }""";
+
+    public static string Read(string name) => $$"""{ "op": "read", "name": "{{name}}" }""";
+
+    public static string As(string type) => $$"""{ "op": "as", "context": "{{type}}" }""";
+
+    /// <summary>The instruction for one context, or for several that were pushed.</summary>
+    public static string Evaluate(int count = 1) =>
+        count == 1 ? """{ "op": "evaluate" }""" : $$"""{ "op": "evaluateTogether", "count": {{count}} }""";
+
     /// <summary>Adds an application operation that takes a context and evaluates each text given as another.</summary>
     public static void AddReaction(this JsonNode module, string id, string context, params (string Text, string Context)[] evaluations) =>
         module.AddOperation($$"""
