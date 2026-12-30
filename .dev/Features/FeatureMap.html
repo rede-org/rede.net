@@ -11,7 +11,7 @@
 <header>
   <h1>Rede.Net: Feature Map</h1>
   <p>What the runtime and its bindings do, and how much of Rede they support. Each feature has a page that describes it as it is now, or the plan for it.</p>
-  <p class="small">Current as of 2026-12-29: runtime <a href="#v020">0.2.0</a>, bytecode version 0, languages 0.1 and 0.2. What is wrong now is in the <a href="../Issues/KnownIssues.html">known issues</a>.</p>
+  <p class="small">Current as of 2026-12-29: runtime <a href="#v020">0.2.0</a>, bytecode version 0, languages 0.1.0 and 0.2.0. What is wrong now is in the <a href="../Issues/KnownIssues.html">known issues</a>.</p>
 </header>
 
 <section id="features">
@@ -40,7 +40,7 @@
 
 <section id="v020">
   <h2>Version 0.2.0</h2>
-  <p>Version 0.2.0 of the runtime supports all of language 0.2. Operations can read, change and calculate with data, instead of only evaluating contexts. This program prints <code>3 items cost 15.</code>:</p>
+  <p>Version 0.2.0 of the runtime supports all of language 0.2.0. Operations can read, change and calculate with data, instead of only evaluating contexts. This program prints <code>3 items cost 15.</code>:</p>
   <pre><code>Order :: a Num of items, a Num for the price of each and a Num for the total : context
     quantity, price, total.
 
@@ -50,11 +50,11 @@ Total Order :: works out the total of an Order : operation &lt;order&gt;?
 Start :: operation when initialized?
     evaluate order is Order [quantity[3], price[5]],
     evaluate "\(order(quantity)) items cost \(order(total))." as Console Message.</code></pre>
-  <p>Programs in language 0.1 run as before. The versions of the bytecode and of the binding contract are still 0.</p>
+  <p>Programs in language 0.1.0 run as before. The versions of the bytecode and of the binding contract are still 0.</p>
 
   <h3 id="v020-tools">What it means for tools</h3>
   <ul>
-    <li>The runtime's manifest has <code>languageVersions</code>, so that a tool can offer only runtimes that support the project's language version. Runtime 0.1.0 doesn't have it, which means 0.1 only. <a href="N016_LanguageVersions.html#tools">N016 has the details</a>.</li>
+    <li>The runtime's manifest has <code>languageVersions</code>, so that a tool can offer only runtimes that support the project's language version. Runtime 0.1.0 doesn't have it, which means 0.1.0 only. <a href="N016_LanguageVersions.html#tools">N016 has the details</a>.</li>
     <li>The runner has an option for the contexts that a program is started with, and the manifest an optional entry that says how to pass it. Without them, a program starts as before. <a href="N015_StartingWithContexts.html#tools">N015 has the details</a>.</li>
   </ul>
 
@@ -108,7 +108,7 @@ Start :: operation when initialized?
   <h2>Later</h2>
   <p>Work that is expected but not in design yet. Each item gets an ID and a page when its design starts.</p>
   <ul>
-    <li><b>Stated orders.</b> Rede.Language plans <code>before</code> and <code>after</code> (L005), which need support here once their rules exist. They matter more from 0.2 on, because operations can change the contexts that others are given.</li>
+    <li><b>Stated orders.</b> Rede.Language plans <code>before</code> and <code>after</code> (L005), which need support here once their rules exist. They matter more from 0.2.0 on, because operations can change the contexts that others are given.</li>
     <li><b>The real console capability.</b> It replaces the stand-in, and may include input, which today's binding contract has no way to provide.</li>
     <li><b>More of the binding contract.</b> Return values, bindings that evaluate contexts, and bindings that run in another process or on another stack.</li>
     <li><b>New forms of bytecode.</b> Rede.Compiler plans a compact binary encoding, and units that are compiled separately and linked at load.</li>
@@ -149,7 +149,7 @@ Start :: operation when initialized?
     <li>Keep every operation that an <code>evaluate</code> in a kept operation could cause, and repeat until nothing is added. The types of what is evaluated are known when compiling, and have to match an operation's exactly (S-EVAL-1, S-EVAL-2), so this is precise.</li>
     <li>Leave out the other operations, then the types and capabilities that nothing kept uses. A capability that is left out needs no binding in the build.</li>
   </ol>
-  <p>This is safe under the rules of language 0.2, with these limits:</p>
+  <p>This is safe under the rules of language 0.2.0, with these limits:</p>
   <ul>
     <li><b>Bindings can't create contexts yet.</b> The language expects to allow it for console input (S-CAP-1). An operation could then occur without any <code>evaluate</code> in the program that causes it. Before that, a capability has to declare which contexts its bindings can create or change, and the compiler has to count those as evaluated.</li>
     <li><b>The list is binding.</b> The executable has to refuse a context that isn't on it. Otherwise an operation that was left out would be missing without a sign. The contexts on the list stay in the bytecode even if nothing uses them, because the runtime refuses a context that the program doesn't declare.</li>

@@ -22,7 +22,7 @@ public sealed class RunnerTests : IDisposable
         Assert.Equal((CliApp.Success, "Hello World!\n", ""), run);
     }
 
-    /// <summary>The program that language 0.2 was planned around: state that an operation changes for whoever evaluated it.</summary>
+    /// <summary>The program that language 0.2.0 was planned around: state that an operation changes for whoever evaluated it.</summary>
     [Fact]
     public void Order_total_prints_its_total()
     {
@@ -67,9 +67,9 @@ public sealed class RunnerTests : IDisposable
 
         Assert.Equal((CliApp.BytecodeRefused, "", "error: The bytecode was refused. Its bytecode version is 1, but this runtime runs version 0.\n"), Run("run", newer));
         Assert.Equal(CliApp.BytecodeRefused, Run("run", Path.Combine(_folder.Path, "missing.redebc")).ExitCode);
-        var newerLanguage = _folder.Write("newer language.redebc", Modules.HelloWorld(module => module["languageVersion"] = "0.3"));
+        var newerLanguage = _folder.Write("newer language.redebc", Modules.HelloWorld(module => module["languageVersion"] = "0.3.0"));
         Assert.Equal(
-            (CliApp.BytecodeRefused, "", "error: The bytecode was refused. The program is written in Rede 0.3, but this runtime supports 0.1 and 0.2.\n"),
+            (CliApp.BytecodeRefused, "", "error: The bytecode was refused. The program is written in Rede 0.3.0, but this runtime supports 0.1.0 and 0.2.0.\n"),
             Run("run", newerLanguage));
     }
 
@@ -136,7 +136,7 @@ public sealed class RunnerTests : IDisposable
         Assert.Equal(CliApp.Success, exitCode);
         using var version = JsonDocument.Parse(stdout);
         var commit = RuntimeInfo.Commit is { } built ? $"\"commit\":\"{built}\"," : "";
-        Assert.Equal($$"""{"id":"rede.net","version":"0.2.0",{{commit}}"bytecodeVersions":[0],"languageVersions":["0.1","0.2"],"bindingContractVersions":[0]}""", version.RootElement.GetRawText());
+        Assert.Equal($$"""{"id":"rede.net","version":"0.2.0",{{commit}}"bytecodeVersions":[0],"languageVersions":["0.1.0","0.2.0"],"bindingContractVersions":[0]}""", version.RootElement.GetRawText());
     }
 
     [Fact]

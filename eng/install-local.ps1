@@ -92,7 +92,7 @@ $manifest = @"
 # No byte-order mark, and the same line endings whatever this script was checked out with.
 [System.IO.File]::WriteAllText((Join-Path $stagedRuntime 'rede.runtime.json'), $manifest.Replace("`r`n", "`n"))
 
-# The first is in language 0.1. The second uses what 0.2 added.
+# The first is in language 0.1.0. The second uses what 0.2.0 added.
 $examples = [ordered]@{ 'hello-world/hello.redebc' = 'Hello World!'; 'order-total/order-total.redebc' = '3 items cost 15.' }
 foreach ($example in $examples.Keys) {
     $output = & $runner run (Join-Path $repoRoot "tests/Rede.Net.Tests/Fixtures/$example") $stagedBinding

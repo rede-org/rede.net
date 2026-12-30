@@ -76,7 +76,7 @@
   "version": "0.2.0",
   "displayName": "Rede.Net (interpreter)",
   "bytecodeVersions": [0],
-  "languageVersions": ["0.1", "0.2"],
+  "languageVersions": ["0.1.0", "0.2.0"],
   "bindingContractVersions": [0],
   "platforms": ["win-x64"],
   "run": {
@@ -91,7 +91,7 @@
     <tr><td class="id"><code>id</code>, <code>version</code></td><td>Which runtime this is. They are also the names of its folders.</td></tr>
     <tr><td class="id"><code>displayName</code></td><td>The name that the user sees.</td></tr>
     <tr><td class="id"><code>bytecodeVersions</code></td><td>The versions of <code>.redebc</code> that it runs.</td></tr>
-    <tr><td class="id"><code>languageVersions</code></td><td>The versions of the Rede language that it supports, as <code>rede.project.json</code> writes them. Without the property, <a href="N016_LanguageVersions.html#tools">it supports only 0.1</a>.</td></tr>
+    <tr><td class="id"><code>languageVersions</code></td><td>The versions of the Rede language that it supports, with three parts. <a href="N016_LanguageVersions.html#two-parts">A project may write only two.</a> Without the property, <a href="N016_LanguageVersions.html#tools">it supports only 0.1.0</a>.</td></tr>
     <tr><td class="id"><code>bindingContractVersions</code></td><td>The versions of <a href="N004_CapabilityBindings.html#contract">the binding contract</a> that it hosts.</td></tr>
     <tr><td class="id"><code>platforms</code></td><td>The platforms that it runs on, as .NET runtime identifiers.</td></tr>
     <tr><td class="id"><code>run</code></td><td>How to <a href="#start">start it</a>.</td></tr>
@@ -184,7 +184,7 @@
 
 <section id="verification">
   <h2>Verification</h2>
-  <p>The script checks its own result each time it runs. It stops if the runner doesn't start, or if an example program doesn't print exactly what it should with the staged runner and binding. The examples are hello world, which is in language 0.1, and <code>order-total</code>, which uses what 0.2 added. Two tests cover the facts that go into the manifests:</p>
+  <p>The script checks its own result each time it runs. It stops if the runner doesn't start, or if an example program doesn't print exactly what it should with the staged runner and binding. The examples are hello world, which is in language 0.1.0, and <code>order-total</code>, which uses what 0.2.0 added. Two tests cover the facts that go into the manifests:</p>
   <div class="scroll"><table>
     <tr><th>Behaviour</th><th>Test</th></tr>
     <tr><td><code>version --json</code> gives the facts the runtime's manifest needs</td><td><code>Version_json_has_the_manifests_facts</code>, in <code>RunnerTests</code></td></tr>

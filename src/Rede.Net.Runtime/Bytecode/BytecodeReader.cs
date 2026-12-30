@@ -67,12 +67,19 @@ internal static class BytecodeReader
         // Before decoding, which would only say that it doesn't know some instruction of a newer language.
         if (root.TryGetProperty("languageVersion", out var language)
             && language.ValueKind == JsonValueKind.String
-            && !RuntimeInfo.LanguageVersions.Contains(language.GetString()))
+            && WithThreeParts(language.GetString()!) is var languageVersion
+            && !RuntimeInfo.LanguageVersions.Contains(languageVersion))
         {
             throw new BytecodeRefusedException(
-                $"The program is written in Rede {language.GetString()}, but this runtime supports {string.Join(" and ", RuntimeInfo.LanguageVersions)}.");
+                $"The program is written in Rede {languageVersion}, but this runtime supports {string.Join(" and ", RuntimeInfo.LanguageVersions)}.");
         }
     }
+
+    /// <summary>Language versions had two parts at first, and <c>0.2</c> is the same version as <c>0.2.0</c>.</summary>
+    private static string WithThreeParts(string languageVersion) =>
+        languageVersion.Split('.') is [var major, var minor] && IsNumber(major) && IsNumber(minor) ? $"{languageVersion}.0" : languageVersion;
+
+    private static bool IsNumber(string part) => part.Length > 0 && part.All(char.IsAsciiDigit);
 
     /// <summary>The serializer rejects null properties, but lets null through as an entry of a list.</summary>
     private static void CheckNoNullEntries(BytecodeModule module)

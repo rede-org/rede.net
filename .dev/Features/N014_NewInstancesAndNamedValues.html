@@ -16,7 +16,7 @@
 
 <section id="purpose">
   <h2>Purpose</h2>
-  <p>With <code>as</code>, a program can give a new context only its primary value. In language 0.2 it can give any of the data, and can name a value to use later in the operation. Without a name, nothing could read what an evaluation changed.</p>
+  <p>With <code>as</code>, a program can give a new context only its primary value. In language 0.2.0 it can give any of the data, and can name a value to use later in the operation. Without a name, nothing could read what an evaluation changed.</p>
   <p>Rede.Language calls the feature <a href="https://github.com/rede-org/rede-language/blob/main/.dev/Features/L016_NamedValues.html">L016</a>.</p>
 </section>
 
@@ -25,7 +25,7 @@
   <pre><code>Start :: operation when initialized?
     evaluate order is Order [quantity[3], price[5]],
     evaluate "\(order(quantity)) items cost \(order(total))." as Console Message.</code></pre>
-  <p>With <code>Total Order</code> from <a href="N011_ReadingAndChangingData.html">Reading and Changing Data</a>, this prints <code>3 items cost 15.</code> It is the program that version 0.2 was planned around.</p>
+  <p>With <code>Total Order</code> from <a href="N011_ReadingAndChangingData.html">Reading and Changing Data</a>, this prints <code>3 items cost 15.</code> It is the program that version 0.2.0 was planned around.</p>
   <ul>
     <li><b>A new instance</b> has the values given, and defaults for the rest.</li>
     <li><b>The name of a context is that context.</b> What an evaluation changed in it can be read through the name.</li>
