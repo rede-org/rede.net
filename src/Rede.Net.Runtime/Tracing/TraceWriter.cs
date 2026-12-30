@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
@@ -89,8 +88,8 @@ public sealed class TraceWriter(TextWriter output)
                 case TextValue { Value: var content }:
                     text.Append('"').Append(JsonEncodedText.Encode(content, JavaScriptEncoder.UnsafeRelaxedJsonEscaping)).Append('"');
                     break;
-                case IntegerValue { Value: var number }:
-                    text.Append(number.ToString(CultureInfo.InvariantCulture));
+                case NumberValue { Value: var number }:
+                    text.Append(number.ToString());
                     break;
                 case DataObject { Fields: var fields }:
                     text.Append("{ ");

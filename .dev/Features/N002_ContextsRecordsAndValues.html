@@ -26,13 +26,13 @@
   <div class="scroll"><table>
     <tr><th>Value</th><th>What it holds</th></tr>
     <tr><td><code>String</code></td><td>Text.</td></tr>
-    <tr><td><code>Num</code></td><td>A whole number of any size. The language doesn't fix a range yet, so nothing is ever cut off.</td></tr>
+    <tr><td><code>Num</code></td><td>An exact number of any size, with or without decimals. <a href="N010_NumbersAndArithmetic.html">Numbers and Arithmetic</a> describes it.</td></tr>
     <tr><td>Record</td><td>Named values that belong together, in the order they are declared. A record can hold other records.</td></tr>
     <tr><td>Context</td><td>Named values too, but it can be evaluated. A context is never inside a record or another context.</td></tr>
   </table></div>
 
-  <h3>Turning a value into a context</h3>
-  <p><code>as</code> creates a new instance of a context around a value. The value becomes the context's primary value, which is named <code>itself</code>. Everything else in the context gets its default.</p>
+  <h3 id="as">Turning a value into a context or record</h3>
+  <p><code>as</code> creates a new instance of a context or record around a value. The value becomes its primary value, which is named <code>itself</code>. Everything else in it gets its default. In <code>7 as Points as Total</code>, the number becomes a record, and the record becomes the primary value of a context.</p>
   <p>Suppose that <code>Console Message</code> had two more pieces of data: a <code>label</code> whose stand-in is “note”, and a <code>position</code>, which is a record of two numbers. This is what <code>"Hello World!" as Console Message</code> would create:</p>
   <figure>
     <svg viewBox="0 0 820 226" role="img" aria-label="A string becomes the primary value of a new Console Message. Its label comes from the field's default, and its position is a new record whose x and y come from their own defaults.">
@@ -71,8 +71,8 @@
 
 <section id="how">
   <h2>How it works</h2>
-  <p>Values are <code>DataValue</code>s: a <code>TextValue</code>, an <code>IntegerValue</code>, or a <code>DataObject</code> with named values. They live in <code>Rede.Net.Bindings</code> because they are also what a binding receives. Their shape is kept to what JSON can express, so that the same values can later be sent to a binding in another process.</p>
-  <p>A <code>ContextInstance</code> is a <code>DataObject</code> together with the symbol ID of its context. The ID is what an evaluation uses to find the operations that respond. A record needs no such type at run time. It is a <code>DataObject</code> inside another one, which leaves no way to evaluate it.</p>
+  <p>Values are <code>DataValue</code>s: a <code>TextValue</code>, a <code>NumberValue</code>, or a <code>DataObject</code> with named values. They live in <code>Rede.Net.Bindings</code> because they are also what a binding receives. Their shape is kept to what JSON can express, so that the same values can later be sent to a binding in another process.</p>
+  <p>A <code>ContextInstance</code> is a <code>DataObject</code> together with the symbol ID of its context. The ID is what an evaluation uses to find the operations that respond. A record needs no such type at run time. It is only a <code>DataObject</code>, which leaves no way to evaluate it.</p>
 
   <h3>Creating an instance</h3>
   <p><code>InstanceFactory</code> goes through the fields of the type in order, and takes the first of these that applies:</p>
@@ -90,7 +90,7 @@
   <h3>Where the code is</h3>
   <div class="scroll"><table>
     <tr><th>Type</th><th>Its part</th><th>File, under <code>src/</code></th></tr>
-    <tr><td><code>DataValue</code>, <code>TextValue</code>, <code>IntegerValue</code>, <code>DataObject</code></td><td>Values, and reading them by name and type</td><td class="id"><code>Rede.Net.Bindings/DataValue.cs</code></td></tr>
+    <tr><td><code>DataValue</code>, <code>TextValue</code>, <code>NumberValue</code>, <code>DataObject</code></td><td>Values, and reading them by name and type</td><td class="id"><code>Rede.Net.Bindings/DataValue.cs</code></td></tr>
     <tr><td><code>InstanceFactory</code></td><td>Creating constants, contexts and records</td><td class="id"><code>Rede.Net.Runtime/Execution/InstanceFactory.cs</code></td></tr>
     <tr><td><code>ContextInstance</code></td><td>A context that can be evaluated</td><td class="id"><code>Rede.Net.Runtime/Execution/InstanceFactory.cs</code></td></tr>
   </table></div>
@@ -102,6 +102,7 @@
   <div class="scroll"><table>
     <tr><th>Behaviour</th><th>Test</th></tr>
     <tr><td><code>as</code> sets the primary value, other values get their defaults, records within records are new each time, and a 30-digit <code>Num</code> survives</td><td><code>As_gives_other_values_their_defaults_and_new_records</code>, in <code>ExecutionTests</code></td></tr>
+    <tr><td><code>as</code> makes a record, which can become the primary value of a context</td><td><code>As_makes_a_record_too</code>, in <code>ExecutionTests</code></td></tr>
     <tr><td>Records can be nested 20,000 deep</td><td><code>Records_can_be_nested_very_deeply</code>, in <code>ExecutionTests</code></td></tr>
     <tr><td>Every kind of value reaches a binding and the trace</td><td><code>Traces_show_every_kind_of_value</code>, in <code>ExecutionTests</code></td></tr>
     <tr><td>Evaluating anything but a context, wrong defaults and wrong primary values are refused</td><td><code>Invalid_modules_are_refused</code>, in <code>LoadingTests</code></td></tr>
@@ -113,7 +114,6 @@
   <h2>Decisions</h2>
   <div class="scroll"><table>
     <tr><th>Decision</th><th>Reason</th></tr>
-    <tr><td>Integers of any size</td><td>The language hasn't fixed a range. Choosing one here would silently cut off numbers that another runtime keeps.</td></tr>
     <tr><td>One set of value types for the interpreter and for bindings</td><td>Values reach a binding without being converted.</td></tr>
     <tr><td>Values that can't change</td><td>A binding can't alter the program's state through the values it receives.</td></tr>
     <tr><td>New records for each instance, though sharing them would be invisible today</td><td>S-STATE-1 asks for new instances, and shared ones would become a fault once contexts can change.</td></tr>
@@ -123,17 +123,16 @@
 <section id="limitations">
   <h2>Limitations</h2>
   <ul>
-    <li><code>String</code> and <code>Num</code> are the only built-in types, as in language version 0.1.</li>
+    <li><code>String</code> and <code>Num</code> are the only built-in types, as in the language.</li>
     <li>A context can't be changed, kept, or found again later.</li>
     <li>The bytecode has no instruction that reads data. An operation with a body can evaluate the contexts it was given, but can't use the values in them. Only bindings see them.</li>
   </ul>
 </section>
 <section id="v020">
   <h2>Changes in 0.2.0</h2>
-  <p><span class="chip none">planned</span> &nbsp;Contexts can change, and values still can't. The parts of this page about whole numbers and about contexts that never change will no longer hold. The rest of this page describes the runtime as it is now.</p>
+  <p><span class="chip none">planned</span> &nbsp;Contexts can change, and values still can't. The parts of this page about contexts that never change will no longer hold. The rest of this page describes the runtime as it is now.</p>
   <div class="scroll"><table>
     <tr><th>From</th><th>What changes here</th></tr>
-    <tr><td class="id"><a href="N010_NumbersAndArithmetic.html">N010</a></td><td>A <code>Num</code> can have decimals, so <code>NumberValue</code> replaces <code>IntegerValue</code>. <code>as</code> can make a record.</td></tr>
     <tr><td class="id"><a href="N011_ReadingAndChangingData.html">N011</a></td><td>A context can be given new data. Records can then be shared safely, because no value can change.</td></tr>
     <tr><td class="id"><a href="N014_NewInstancesAndNamedValues.html">N014</a></td><td>An instance can be made with any of its data given, and lasts as long as something has it, such as a name.</td></tr>
   </table></div>

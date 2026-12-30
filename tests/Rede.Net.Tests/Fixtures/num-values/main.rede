@@ -1,0 +1,10 @@
+Score :: a Num of points : context.
+Points :: Num : record.
+Price :: a Num : context itself[2.50].
+
+Start :: operation when initialized?
+    evaluate 7 as Score,
+    evaluate -1 as Score,
+    evaluate 0.10 as Price,
+    evaluate 1.0 as Price,
+    evaluate 123456789012345678901234567890.5 as Score.

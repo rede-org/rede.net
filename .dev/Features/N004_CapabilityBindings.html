@@ -73,7 +73,8 @@
   <p>The contract has the same shape in any language, so that a binding can later run in another process or on another stack. Only C# bindings inside the runtime's process are hosted so far.</p>
 
   <h3>The call</h3>
-  <p>A binding is given the symbol ID of the operation and each parameter's context as plain data, as in the example above. A <code>String</code> is a string. A <code>Num</code> is an integer of any size. A record is a nested object. A context's primary value is named <code>itself</code>.</p>
+  <p>A binding is given the symbol ID of the operation and each parameter's context as plain data, as in the example above. A <code>String</code> is a string. A <code>Num</code> is a number of any size, with or without decimals. A record is a nested object. A context's primary value is named <code>itself</code>.</p>
+  <p>In C#, <code>GetNumber</code> gives a <code>Num</code> exactly as it is. <code>GetInteger</code> is for a binding that needs a whole number, such as a count, and fails if there are decimals.</p>
   <p>The binding answers by completing, or by failing with a message. There are no return values.</p>
 
   <h3 id="manifest">The manifest</h3>
@@ -81,15 +82,15 @@
   <pre><code>{
   "schemaVersion": 1,
   "id": "rede.net.console",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "contractVersion": 0,
-  "runtime": { "id": "rede.net", "versions": "0.1.*" },
+  "runtime": { "id": "rede.net", "versions": "0.2.*" },
   "capability": { "id": "rede.console", "versions": "0.1.*" },
   "operations": ["rede.console:Write Console Message"],
   "hosting": "in-process",
   "entry": "Rede.Net.Bindings.Console.dll"
 }</code></pre>
-  <p>All of these are required. <code>//</code> comments, trailing commas and unknown properties are allowed. <code>versions</code> is an exact version, <code>0.1.*</code>, <code>0.*</code> or <code>*</code>, and build metadata after a <code>+</code> is ignored. Every operation has to belong to the capability that the manifest names.</p>
+  <p>All of these are required. <code>//</code> comments, trailing commas and unknown properties are allowed. <code>versions</code> is an exact version, <code>0.1.*</code>, <code>0.*</code> or <code>*</code>, and build metadata after a <code>+</code> is ignored. A binding that is made for one version of the runtime, such as <code>0.1.*</code>, doesn't run with another until its author has tested it and widened the range. Every operation has to belong to the capability that the manifest names.</p>
   <p>A tool chooses bindings by <a href="N008_PackagingAndLocalInstall.html#offer">the other facts</a>, and doesn't have to read <code>operations</code>, <code>hosting</code> or <code>entry</code>. Reder ignores them. The runtime checks these three itself, once it is started, so a tool can offer a binding that the runtime then refuses. In the same way, the runtime's warning is the only notice, before the program starts, that no binding performs an external operation.</p>
 
   <h3>The code</h3>
@@ -163,6 +164,7 @@
     <tr><td>A folder is refused if its manifest is unusable, or its entry is missing, outside the folder, or not an assembly</td><td><code>A_folder_without_a_usable_binding_is_refused</code></td></tr>
     <tr><td>An entry assembly with no binding class, or with several, is refused</td><td><code>An_entry_without_exactly_one_binding_is_refused</code></td></tr>
     <tr><td>Two bindings that bring different versions of a library each use their own</td><td><code>Bindings_use_their_own_versions_of_a_library</code></td></tr>
+    <tr><td>A binding can read numbers with decimals, and one that needs a whole number gets a clear error for them</td><td><code>Bindings_read_numbers_with_and_without_decimals</code>, in <code>NumberTests</code></td></tr>
     <tr><td>Version ranges</td><td><code>Version_ranges_follow_the_shared_rules</code></td></tr>
     <tr><td>A real binding is loaded from a folder and called</td><td><code>Hello_world_prints_its_message</code>, in <code>RunnerTests</code></td></tr>
     <tr><td>Missing, failing and asynchronous bindings during a run</td><td>See <a href="N003_StartupAndEvaluation.html">Startup and Evaluation</a></td></tr>
@@ -195,11 +197,9 @@
   <p><span class="chip none">planned</span> &nbsp;The call, the manifest and how bindings are loaded stay as they are. A binding still can't change a context. The rest of this page describes the runtime as it is now.</p>
   <div class="scroll"><table>
     <tr><th>From</th><th>What changes here</th></tr>
-    <tr><td class="id"><a href="N010_NumbersAndArithmetic.html">N010</a></td><td>A <code>Num</code> in a call can have decimals. <code>GetNumber</code> is added, and <code>GetInteger</code> fails if the number isn't whole. The contract stays at version 0.</td></tr>
     <tr><td class="id"><a href="N011_ReadingAndChangingData.html">N011</a></td><td>Contexts can change, but what a binding received stays as it was during the call.</td></tr>
     <tr><td class="id"><a href="N013_Conditions.html">N013</a></td><td>An external operation can have conditions. If they don't hold, its binding isn't called.</td></tr>
   </table></div>
-  <p>A manifest's range for the runtime keeps bindings apart: one that is made for <code>0.1.*</code> doesn't run with 0.2.0. Its author has to widen the range and test it.</p>
   <p class="small"><a href="FeatureMap.html#v020">All of version 0.2.0</a></p>
 </section>
 </main>

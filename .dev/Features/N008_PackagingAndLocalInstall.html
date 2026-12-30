@@ -28,8 +28,8 @@
   <h3>What is installed</h3>
   <p>There are three packages. Each is a folder named after its ID and version, with a manifest that says what it is. On Windows they go under <code>%LOCALAPPDATA%\Rede\</code>, and elsewhere under <code>~/.local/share/rede/</code>.</p>
   <pre><code>Rede\
-  runtimes\rede.net\0.1.0\             rede.runtime.json, and the runner
-  bindings\rede.net.console\0.1.0\     rede.binding.json, and the binding's assembly
+  runtimes\rede.net\0.2.0\             rede.runtime.json, and the runner
+  bindings\rede.net.console\0.2.0\     rede.binding.json, and the binding's assembly
   capabilities\rede.console\0.1.0\     rede.capability.json, and its declarations in Rede</code></pre>
   <p>Going from source to a running hello world takes all three: the capability to check the program, the runtime to run it, and the binding to print. The runner is a single program that includes .NET, so nothing else has to be installed.</p>
 
@@ -49,7 +49,7 @@
   </figure>
 
   <h3>Installing again</h3>
-  <p>Installing replaces only the same version of the same package. Other versions stay beside it. If a program is still running from the version being replaced, Windows doesn't allow it, and the script says to close the program and try again.</p>
+  <p>Installing replaces only the same version of the same package. Other versions stay beside it, so a project that chose runtime 0.1.0 keeps it. One that moves to runtime 0.2.0 also needs the console binding 0.2.0. If a program is still running from the version being replaced, Windows doesn't allow it, and the script says to close the program and try again.</p>
 
   <h3>Options</h3>
   <div class="scroll"><table>
@@ -73,7 +73,7 @@
   <pre><code>{
   "schemaVersion": 1,
   "id": "rede.net",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "displayName": "Rede.Net (interpreter)",
   "bytecodeVersions": [0],
   "bindingContractVersions": [0],
@@ -134,8 +134,8 @@
   <p>While a package is being installed, two more folders can appear beside its version. Neither is an installed package, so a tool skips every version folder whose name ends in one of these:</p>
   <div class="scroll"><table>
     <tr><th>Name</th><th>What it is</th></tr>
-    <tr><td class="id"><code>0.1.0.incoming</code></td><td>The new package, which may be only partly copied.</td></tr>
-    <tr><td class="id"><code>0.1.0.outgoing</code></td><td>The old package, about to be deleted.</td></tr>
+    <tr><td class="id"><code>0.2.0.incoming</code></td><td>The new package, which may be only partly copied.</td></tr>
+    <tr><td class="id"><code>0.2.0.outgoing</code></td><td>The old package, about to be deleted.</td></tr>
   </table></div>
   <p>An install that is interrupted can leave them behind. The next install of that version removes them.</p>
 
@@ -215,7 +215,7 @@
     <tr><th>From</th><th>What changes here</th></tr>
     <tr><td class="id"><a href="N015_StartingWithContexts.html">N015</a></td><td>The runner gets the option <code>--contexts</code>, and <code>run</code> in the runtime's manifest gets the optional entry <code>contextArguments</code>. Tools that don't know the entry keep working. <a href="N015_StartingWithContexts.html#tools">What changes for tools</a> has the details.</td></tr>
     <tr><td class="id"><a href="N016_LanguageVersions.html">N016</a></td><td>The runtime's manifest gets <code>languageVersions</code>, and a tool offers a runtime only if the project's language version is in it. Without the property, a runtime supports only 0.1. <a href="N016_LanguageVersions.html#tools">What changes for tools</a> has the details.</td></tr>
-    <tr><td class="id">Release</td><td>The runtime and the console binding become 0.2.0, and are installed beside 0.1.0. A project that chose 0.1.0 keeps it. A project that moves to runtime 0.2.0 also needs the console binding 0.2.0. The script's check also runs the <code>order-total</code> example.</td></tr>
+    <tr><td class="id">Release</td><td>The script's check also runs the <code>order-total</code> example.</td></tr>
   </table></div>
   <p class="small"><a href="FeatureMap.html#v020">All of version 0.2.0</a></p>
 </section>

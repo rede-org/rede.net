@@ -1,3 +1,5 @@
+using Rede.Net.Bindings;
+
 namespace Rede.Net.Runtime.Bytecode;
 
 /// <summary>
@@ -178,12 +180,13 @@ internal sealed class BytecodeValidator
                     break;
 
                 case AsInstruction { Context: var context }:
-                    if (!Require(IsContext(context), $"{at}: 'as' names '{context}', which is not a context."))
+                    if (!_types.TryGetValue(context, out var created))
                     {
+                        _problems.Add($"{at}: 'as' names '{context}', which is not a context or record.");
                         return;
                     }
 
-                    var primary = _types[context].Fields.FirstOrDefault(field => field.IsPrimary);
+                    var primary = created.Fields.FirstOrDefault(field => field.IsPrimary);
                     if (primary is null)
                     {
                         _problems.Add($"{at}: 'as' names '{context}', which has no primary value.");
@@ -263,18 +266,14 @@ internal sealed class BytecodeValidator
         if (Require(value.Type == expectedType, $"{where}: the value has type '{value.Type}', not {expectedType}.")
             && expectedType == BuiltInTypes.Num)
         {
-            Require(IsCanonicalNum(value.Value), $"{where}: '{value.Value}' is not a Num.");
+            // Only the shortest form is valid: equal numbers then have equal texts.
+            Require(
+                Number.TryParse(value.Value, out var number) && number.ToString() == value.Value,
+                $"{where}: '{value.Value}' is not a Num in its shortest form.");
         }
     }
 
     private bool IsContext(string type) => _types.TryGetValue(type, out var declared) && declared.Kind == BytecodeTypeKind.Context;
-
-    /// <summary>An optional '-' and decimal digits.</summary>
-    private static bool IsCanonicalNum(string text)
-    {
-        var digits = text is ['-', ..] ? text.AsSpan(1) : text;
-        return !digits.IsEmpty && !digits.ContainsAnyExceptInRange('0', '9');
-    }
 
     private bool Require(bool condition, string problem)
     {

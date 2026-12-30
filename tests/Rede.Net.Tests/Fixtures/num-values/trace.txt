@@ -1,0 +1,14 @@
+start
+  perform $app:Start                                    (when initialized)
+    evaluate $app:Score { itself: 7 }
+    evaluate finished
+    evaluate $app:Score { itself: -1 }
+    evaluate finished
+    evaluate $app:Price { itself: 0.1 }
+    evaluate finished
+    evaluate $app:Price { itself: 1 }
+    evaluate finished
+    evaluate $app:Score { itself: 123456789012345678901234567890.5 }
+    evaluate finished
+  $app:Start finished
+end

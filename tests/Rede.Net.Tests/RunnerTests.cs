@@ -95,7 +95,7 @@ public sealed class RunnerTests : IDisposable
         Assert.Equal(CliApp.Success, exitCode);
         using var version = JsonDocument.Parse(stdout);
         var commit = RuntimeInfo.Commit is { } built ? $"\"commit\":\"{built}\"," : "";
-        Assert.Equal($$"""{"id":"rede.net","version":"0.1.0",{{commit}}"bytecodeVersions":[0],"bindingContractVersions":[0]}""", version.RootElement.GetRawText());
+        Assert.Equal($$"""{"id":"rede.net","version":"0.2.0",{{commit}}"bytecodeVersions":[0],"bindingContractVersions":[0]}""", version.RootElement.GetRawText());
     }
 
     [Fact]

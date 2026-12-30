@@ -65,7 +65,7 @@ public sealed record BytecodeValue
     public required string Value { get; init; }
 }
 
-/// <summary>The built-in types of language version 0.1.</summary>
+/// <summary>The types that the language itself has.</summary>
 public static class BuiltInTypes
 {
     public const string Num = "Num";
@@ -144,9 +144,10 @@ public sealed record InputInstruction : BytecodeInstruction
     public required string Name { get; init; }
 }
 
-/// <summary><c>value as Context</c> (S-AS-1). Stack: …, value → …, instance.</summary>
+/// <summary><c>value as Type</c> (S-AS-1). Stack: …, value → …, instance.</summary>
 public sealed record AsInstruction : BytecodeInstruction
 {
+    /// <summary>A context's or record's symbol id. The name is from when it could only be a context.</summary>
     public required string Context { get; init; }
 }
 
