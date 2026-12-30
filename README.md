@@ -2,7 +2,7 @@
 
 Rede.Net is the .NET runtime for Rede. It runs the bytecode (`.redebc`) that [Rede.Compiler](https://github.com/rede-org/rede-compiler) produces, and hosts the C# bindings that implement capabilities' external operations.
 
-**Status:** the first milestone is done. Rede.Net runs hello world, from bytecode to a line on the console. It's an early version of a language that is still being defined, so expect everything to change.
+**Status:** Rede.Net 0.2.0 runs programs in languages 0.1.0 and 0.2.0, from bytecode to lines on the console. It's an early version of a language that is still being defined, so expect everything to change.
 
 ```text
 .rede source ─► Rede.Language ─► analyzed program ─► Rede.Compiler ─► .redebc ─► Rede.Net ─► what the program does
@@ -52,7 +52,7 @@ rede-net help
 | 5 | An error in `rede-net` itself. |
 | 6 | The contexts can't be used: unreadable, or they don't suit the program. |
 
-`version --json` prints the facts of the installed manifest under the same names, and the commit it was built from: `{"id":"rede.net","version":"0.2.0","commit":"…","bytecodeVersions":[0],"languageVersions":["0.1","0.2"],"bindingContractVersions":[0]}`. `version` prints them for people.
+`version --json` prints the facts of the installed manifest under the same names, and the commit it was built from: `{"id":"rede.net","version":"0.2.0","commit":"…","bytecodeVersions":[0],"languageVersions":["0.1.0","0.2.0"],"bindingContractVersions":[0]}`. `version` prints them for people.
 
 ### Installing locally
 

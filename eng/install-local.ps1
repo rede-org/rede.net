@@ -5,7 +5,8 @@
 .DESCRIPTION
     1. Publishes rede-net as a self-contained single file, and the console binding.
     2. Lays out the three packages with their manifests under artifacts/install, then checks them there: the runner's
-       `version --json` must match its manifest, and hello world must print "Hello World!".
+       manifest is written from its `version --json`, and
+       two example programs must print what they should.
     3. Installs each one, replacing only an earlier install of the same version:
          Windows: %LOCALAPPDATA%\Rede\
          Others:  ~/.local/share/rede/
@@ -91,8 +92,12 @@ $manifest = @"
 # No byte-order mark, and the same line endings whatever this script was checked out with.
 [System.IO.File]::WriteAllText((Join-Path $stagedRuntime 'rede.runtime.json'), $manifest.Replace("`r`n", "`n"))
 
-$output = & $runner run (Join-Path $repoRoot 'tests/Rede.Net.Tests/Fixtures/hello-world/hello.redebc') $stagedBinding
-if ($LASTEXITCODE -ne 0 -or $output -ne 'Hello World!') { throw "Hello world failed (exit code $LASTEXITCODE): $output" }
+# The first is in language 0.1.0. The second uses what 0.2.0 added.
+$examples = [ordered]@{ 'hello-world/hello.redebc' = 'Hello World!'; 'order-total/order-total.redebc' = '3 items cost 15.' }
+foreach ($example in $examples.Keys) {
+    $output = & $runner run (Join-Path $repoRoot "tests/Rede.Net.Tests/Fixtures/$example") $stagedBinding
+    if ($LASTEXITCODE -ne 0 -or $output -ne $examples[$example]) { throw "$example failed (exit code $LASTEXITCODE): $output" }
+}
 
 # 3. Install.
 function Install-Package([string] $Kind, [string] $Source, [string] $ManifestName) {

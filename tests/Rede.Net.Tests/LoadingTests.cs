@@ -45,21 +45,30 @@ public sealed class LoadingTests
         Assert.StartsWith(problem, Refuse(Encoding.UTF8.GetBytes(bytecode)), StringComparison.Ordinal);
 
     /// <summary>The message is about the language, and not about something in the program that this runtime doesn't know.</summary>
-    [Fact]
-    public void Other_language_versions_are_refused()
-    {
-        Modules.Load(module => module["languageVersion"] = "0.1");
-        Modules.Load(module => module["languageVersion"] = "0.2");
-
+    [Theory]
+    [InlineData("0.3.0")]
+    [InlineData("0.2.1")]
+    [InlineData("0.2")]
+    [InlineData("0.1")]
+    [InlineData("")]
+    public void Other_language_versions_are_refused(string version) =>
         Assert.Equal(
-            "The program is written in Rede 0.3, but this runtime supports 0.1 and 0.2.",
+            $"The program is written in Rede {version}, but this runtime supports 0.1.0 and 0.2.0.",
             Refuse(Modules.HelloWorld(module =>
             {
-                module["languageVersion"] = "0.3";
+                module["languageVersion"] = version;
                 module.ReplaceBody("""{ "op": "repeat" }""");
             })));
+
+    [Theory]
+    [InlineData("0.1.0")]
+    [InlineData("0.2.0")]
+    public void Each_supported_language_version_loads(string version) =>
+        Assert.Empty(Modules.Load(module => module["languageVersion"] = version).Warnings);
+
+    [Fact]
+    public void A_language_version_has_to_be_text() =>
         Assert.StartsWith("It isn't valid Rede bytecode: ", Refuse(Modules.HelloWorld(module => module["languageVersion"] = 0.2)), StringComparison.Ordinal);
-    }
 
     public static TheoryData<string, string, string> InvalidModules => new()
     {
