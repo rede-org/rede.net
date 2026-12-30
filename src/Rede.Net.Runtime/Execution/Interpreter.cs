@@ -158,6 +158,9 @@ public sealed class Interpreter
             case NegativeInstruction { Type: var type }:
                 stack.Push(WithPrimary(type, stack.Pop(), value => new NumberValue(Arithmetic.Negative(((NumberValue)value).Value))));
                 break;
+            case ConvertInstruction:
+                stack.Push(new TextValue(((NumberValue)stack.Pop()).Value.ToString()));
+                break;
             case AsInstruction @as:
                 stack.Push(_instances.CreateWithPrimary(@as.Context, (DataValue)stack.Pop()));
                 break;

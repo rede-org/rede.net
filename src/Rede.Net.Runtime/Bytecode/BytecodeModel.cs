@@ -126,6 +126,7 @@ public sealed record BytecodeOrdering
 [JsonDerivedType(typeof(ReadInstruction), "read")]
 [JsonDerivedType(typeof(OperatorInstruction), "operator")]
 [JsonDerivedType(typeof(NegativeInstruction), "negative")]
+[JsonDerivedType(typeof(ConvertInstruction), "convert")]
 [JsonDerivedType(typeof(AsInstruction), "as")]
 [JsonDerivedType(typeof(EvaluateInstruction), "evaluate")]
 [JsonDerivedType(typeof(EvaluateTogetherInstruction), "evaluateTogether")]
@@ -190,6 +191,13 @@ public static class Operators
 public sealed record NegativeInstruction : BytecodeInstruction
 {
     /// <summary>The type of the value, and so of the result.</summary>
+    public required string Type { get; init; }
+}
+
+/// <summary><c>number to String</c> (S-TO-1). Stack: …, number → …, text.</summary>
+public sealed record ConvertInstruction : BytecodeInstruction
+{
+    /// <summary>What the number becomes: a <c>String</c>, the only possibility so far.</summary>
     public required string Type { get; init; }
 }
 
