@@ -46,30 +46,24 @@ public sealed class LoadingTests
 
     /// <summary>The message is about the language, and not about something in the program that this runtime doesn't know.</summary>
     [Theory]
-    [InlineData("0.3.0", "0.3.0")]
-    [InlineData("0.3", "0.3.0")]
-    [InlineData("0.2.1", "0.2.1")]
-    [InlineData("0.20", "0.20.0")]
-    [InlineData("0.2.0.0", "0.2.0.0")]
-    [InlineData("0.", "0.")]
-    [InlineData("2", "2")]
-    [InlineData("", "")]
-    public void Other_language_versions_are_refused(string version, string shown) =>
+    [InlineData("0.3.0")]
+    [InlineData("0.2.1")]
+    [InlineData("0.2")]
+    [InlineData("0.1")]
+    [InlineData("")]
+    public void Other_language_versions_are_refused(string version) =>
         Assert.Equal(
-            $"The program is written in Rede {shown}, but this runtime supports 0.1.0 and 0.2.0.",
+            $"The program is written in Rede {version}, but this runtime supports 0.1.0 and 0.2.0.",
             Refuse(Modules.HelloWorld(module =>
             {
                 module["languageVersion"] = version;
                 module.ReplaceBody("""{ "op": "repeat" }""");
             })));
 
-    /// <summary>Language versions had two parts at first.</summary>
     [Theory]
-    [InlineData("0.1")]
     [InlineData("0.1.0")]
-    [InlineData("0.2")]
     [InlineData("0.2.0")]
-    public void A_language_version_may_leave_out_its_last_part(string version) =>
+    public void Each_supported_language_version_loads(string version) =>
         Assert.Empty(Modules.Load(module => module["languageVersion"] = version).Warnings);
 
     [Fact]

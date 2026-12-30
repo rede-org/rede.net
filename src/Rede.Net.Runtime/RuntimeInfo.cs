@@ -23,7 +23,7 @@ public static class RuntimeInfo
     public static IReadOnlyList<int> BytecodeVersions { get; } = [0];
 
     /// <summary>
-    /// Every version of the Rede language whose programs it runs, with all three parts. The bytecode version doesn't
+    /// Every version of the Rede language whose programs it runs, compared as exact text. The bytecode version doesn't
     /// tell, since a new language version can add instructions without changing it.
     /// </summary>
     public static IReadOnlyList<string> LanguageVersions { get; } = ["0.1.0", "0.2.0"];

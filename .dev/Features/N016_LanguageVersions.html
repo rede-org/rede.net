@@ -33,22 +33,18 @@
   "languageVersions": ["0.1.0", "0.2.0"],
   …
 }</code></pre>
-  <p>Each entry is a version of the language with all three parts. The list has every version that the runtime runs, not only the newest, so support for an old one can end later. Programs in language 0.1.0 keep running on runtime 0.2.0. <code>rede-net version --json</code> gives the same list.</p>
+  <p>Each entry is a version as <code>rede.project.json</code> has it, and is compared as exact text. The list has every version that the runtime runs, not only the newest, so support for an old one can end later. Programs in language 0.1.0 keep running on runtime 0.2.0. <code>rede-net version --json</code> gives the same list.</p>
 
   <h3>The runtime checks too</h3>
   <p>Bytecode says which language version it was compiled from. The runtime refuses a version that it doesn't state, with exit code 3, before anything else in the program is checked:</p>
   <pre><code>error: The bytecode was refused. The program is written in Rede 0.3.0, but this runtime supports 0.1.0 and 0.2.0.</code></pre>
   <p>This covers whoever starts the runtime without looking at its manifest.</p>
-
-  <h3 id="two-parts">Versions with two parts</h3>
-  <p>Language versions had only two parts at first. One with two parts is the same version as with <code>.0</code> added, so <code>0.2</code> is <code>0.2.0</code>. The runtime reads both, and bytecode from before the change still runs. It writes and shows only three parts.</p>
 </section>
 
 <section id="tools">
   <h2>What it means for tools</h2>
   <p>Since version 0.2.0, this is one more condition for <a href="N008_PackagingAndLocalInstall.html#offer">which runtimes fit</a>: <code>languageVersions</code> has the project's language version.</p>
   <ul>
-    <li><b>Versions aren't compared as text.</b> A project or an older manifest may leave out the last part, and <a href="#two-parts">still means the same version</a>.</li>
     <li><b>A manifest without the property means <code>["0.1.0"]</code>.</b> Runtime 0.1.0 is installed without it, and really does support only 0.1.0. It stays valid, and isn't offered for a 0.2.0 project.</li>
     <li><b>Tools that don't know the property keep working,</b> since unknown properties are ignored. They don't filter by language until they are updated.</li>
     <li><b><code>schemaVersion</code> stays 1,</b> because nothing that exists changes its meaning. A new number would make tools that expect 1 treat the runtime as damaged.</li>
@@ -63,7 +59,7 @@
 
 <section id="how">
   <h2>How it works</h2>
-  <p><code>RuntimeInfo</code> has the list, beside the bytecode and binding contract versions. The runner prints it, and the install script writes the manifest from what the runner prints, so the two can't disagree. The reader compares it with the module's <code>languageVersion</code> right after the bytecode version, and adds the last part first if it is missing.</p>
+  <p><code>RuntimeInfo</code> has the list, beside the bytecode and binding contract versions. The runner prints it, and the install script writes the manifest from what the runner prints, so the two can't disagree. The reader compares it with the module's <code>languageVersion</code> right after the bytecode version.</p>
   <p>The code is in <code>RuntimeInfo.cs</code> and <code>Bytecode/BytecodeReader.cs</code> under <code>src/Rede.Net.Runtime/</code>, in <code>src/Rede.Net.Cli/CliApp.cs</code>, and in <code>eng/install-local.ps1</code>.</p>
 </section>
 
@@ -74,7 +70,7 @@
     <tr><th>Behaviour</th><th>Test</th></tr>
     <tr><td><code>version --json</code> has the list</td><td><code>Version_json_has_the_manifests_facts</code>, in <code>RunnerTests</code></td></tr>
     <tr><td>A program in 0.3.0 is refused with exit code 3, and the message names all of the versions</td><td><code>Refused_bytecode_has_its_own_exit_code</code>, in <code>RunnerTests</code></td></tr>
-    <tr><td>Programs in 0.1.0 and 0.2.0 load, and also if the last part is left out</td><td><code>A_language_version_may_leave_out_its_last_part</code>, in <code>LoadingTests</code></td></tr>
+    <tr><td>Programs in 0.1.0 and 0.2.0 load</td><td><code>Each_supported_language_version_loads</code>, in <code>LoadingTests</code></td></tr>
     <tr><td>A 0.3.0 program with an instruction that the runtime doesn't know gets that message too, and not one about the instruction.</td><td><code>Other_language_versions_are_refused</code>, in <code>LoadingTests</code></td></tr>
   </table></div>
   <p>No test covers the installed manifest. The install script writes the list there from what <code>version --json</code> prints.</p>

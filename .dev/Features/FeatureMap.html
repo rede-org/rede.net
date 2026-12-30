@@ -11,7 +11,7 @@
 <header>
   <h1>Rede.Net: Feature Map</h1>
   <p>What the runtime and its bindings do, and how much of Rede they support. Each feature has a page that describes it as it is now, or the plan for it.</p>
-  <p class="small">Current as of 2026-12-29: runtime <a href="#v020">0.2.0</a>, bytecode version 0, languages 0.1.0 and 0.2.0. What is wrong now is in the <a href="../Issues/KnownIssues.html">known issues</a>.</p>
+  <p class="small">Current as of 2026-12-30: runtime <a href="#v020">0.2.0</a>, bytecode version 0, languages 0.1.0 and 0.2.0. What is wrong now is in the <a href="../Issues/KnownIssues.html">known issues</a>.</p>
 </header>
 
 <section id="features">
@@ -59,7 +59,7 @@ Start :: operation when initialized?
   </ul>
 
   <h3 id="v020-examples">The examples in the tests</h3>
-  <p>The examples are Rede.Language's test programs, already compiled by Rede.Compiler for its own tests. They were copied from Rede.Compiler's <code>feature/language-0.2-complete</code>, commit <code>e6fccf2</code>. The expected traces were worked out from the rules, because neither project runs programs.</p>
+  <p>The examples are Rede.Language's test programs, already compiled by Rede.Compiler for its own tests. They were copied from Rede.Compiler's <code>feature/language-0.2-complete</code>, commit <code>652e3dc</code>. The expected traces were worked out from the rules, because neither project runs programs.</p>
   <p>Five of them have no operation at startup: <code>reading-data</code>, <code>arithmetic</code>, <code>converting</code>, <code>text-with-values</code> and <code>changing-data</code>. They load, but nothing occurs when they are run as they are. Their tests therefore add an operation that evaluates the contexts they need.</p>
 </section>
 
