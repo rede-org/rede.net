@@ -1,0 +1,33 @@
+start
+  perform $app:Start                                    (when initialized)
+    evaluate $app:Order { price: 3, quantity: 5, total: 0 }
+      perform $app:Total Order
+        change order(total) to 15
+        evaluate rede.console:Console Message { itself: "15" }
+          perform rede.console:Write Console Message    (external → binding)
+            binding received message = { itself: "15" }
+        evaluate finished
+      $app:Total Order finished
+    evaluate finished
+    evaluate <$app:Offset { x: 10, y: -1 }, $app:Position { x: 1, y: 2 }>
+      perform $app:Move
+        change position(x) to 11
+        change position(y) to 1
+      $app:Move finished
+    evaluate finished
+    evaluate $app:Score { itself: 9 }
+      perform $app:Add Point
+        change score(itself) to 10
+      $app:Add Point finished
+    evaluate finished
+    evaluate $app:Score { itself: 10 }
+      skip $app:Add Point                               (10 < 10 doesn't hold)
+    evaluate finished
+    evaluate $app:Segment { start: { x: 3, y: 4 }, finish: { x: 0, y: 4 } }
+      perform $app:Flatten
+        change segment(finish) to { x: 3, y: 4 }
+        change segment(finish)(x) to 4
+      $app:Flatten finished
+    evaluate finished
+  $app:Start finished
+end

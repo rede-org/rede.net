@@ -40,6 +40,7 @@ end</code></pre>
     <tr><td><code>perform …</code></td><td>An operation occurs. A remark says if that is because the application started, or if a binding performs it. Without a remark, the evaluation around it caused it.</td></tr>
     <tr><td><code>skip …</code></td><td>It was an operation's turn, but it doesn't occur. The remark says why, such as the values for which a <a href="N013_Conditions.html">condition</a> doesn't hold.</td></tr>
     <tr><td><code>evaluate …</code></td><td>A context is evaluated, shown with all of its data, defaults included. Contexts that are evaluated together are on one line, as in <code>evaluate &lt;a { … }, b { … }&gt;</code>.</td></tr>
+    <tr><td><code>change … to …</code></td><td>The operation around it <a href="N011_ReadingAndChangingData.html">changed</a> this data to this value, as in <code>change order(total) to 15</code>.</td></tr>
     <tr><td><code>binding received …</code></td><td>A binding is called with these arguments.</td></tr>
     <tr><td><code>… finished</code></td><td>The operation or evaluation is done, and so is everything it caused. External operations have no such line.</td></tr>
     <tr><td><code>failed: …</code></td><td>The run stopped here, for this reason. Nothing that was in progress has a “finished” line.</td></tr>
@@ -72,7 +73,7 @@ end</code></pre>
     </svg>
     <figcaption>What happened, and how it is written down, are separate.</figcaption>
   </figure>
-  <p>The interpreter reports each step as a <code>TraceEvent</code>, to a function it is given in its options. Without one, it reports nothing. There is a type of event for each thing that can happen, with the facts about it, such as <code>EvaluationStarted</code> with the contexts and their data.</p>
+  <p>The interpreter reports each step as a <code>TraceEvent</code>, to a function it is given in its options. Without one, it reports nothing. There is a type of event for each thing that can happen, with the facts about it, such as <code>EvaluationStarted</code> with the contexts and their data. An event has the data as they were at that moment, so a tool can keep it, whatever the program changes later.</p>
   <p><code>TraceWriter</code> turns events into text. It writes one line per event, except for the end of an external operation, and keeps track of the depth to indent by. Numbers are written in <a href="N010_NumbersAndArithmetic.html">their one shortest form</a>. Strings are escaped as in JSON, so a line break in a message can't break the trace's layout, while letters such as é stay readable. Records are written without nested calls, so tracing can't overflow the stack however deep they go.</p>
 
   <h3>What keeps runs identical</h3>
@@ -97,6 +98,7 @@ end</code></pre>
     <tr><td>Contexts evaluated together are on one line, in the order written</td><td><code>Several_contexts_give_the_expected_trace</code>, in <code>ExecutionTests</code></td></tr>
     <tr><td>Two runs give identical traces</td><td><code>Two_runs_give_identical_traces</code>, in <code>ExecutionTests</code></td></tr>
     <tr><td>An operation that is passed over has a line with the reason</td><td><code>Conditions_give_the_expected_trace</code>, in <code>ConditionTests</code></td></tr>
+    <tr><td>Each place that is changed has a line, and events that were kept don't change</td><td><code>Changing_data_gives_the_expected_trace</code>, <code>Kept_arguments_and_events_do_not_change</code>, in <code>DataTests</code></td></tr>
     <tr><td>Strings, numbers, records and empty records are written correctly</td><td><code>Traces_show_every_kind_of_value</code>, in <code>ExecutionTests</code></td></tr>
     <tr><td>Records nested 20,000 deep are written in full</td><td><code>Records_can_be_nested_very_deeply</code>, in <code>ExecutionTests</code></td></tr>
     <tr><td>A failed run ends its trace with the reason</td><td><code>An_external_operation_without_a_binding_fails_when_it_occurs</code>, in <code>ExecutionTests</code></td></tr>
@@ -130,7 +132,6 @@ end</code></pre>
   <p><span class="chip none">planned</span> &nbsp;A trace will also show what 0.2 adds. Programs that use nothing new keep exactly the traces they have. The rest of this page describes the runtime as it is now.</p>
   <div class="scroll"><table>
     <tr><th>From</th><th>What changes here</th></tr>
-    <tr><td class="id"><a href="N011_ReadingAndChangingData.html">N011</a></td><td>A change has a line: <code>change order(total) to 15</code>. Events hold the data as they were at that moment, not a context that can change later.</td></tr>
     <tr><td class="id"><a href="N015_StartingWithContexts.html">N015</a></td><td>Each context that the application was started with has a line after <code>start</code>: <code>given $app:Settings { … }</code>. An operation at startup whose contexts weren't given has one too: <code>skip $app:Greet ($app:Settings wasn't given)</code>.</td></tr>
   </table></div>
   <p class="small"><a href="FeatureMap.html#v020">All of version 0.2.0</a></p>

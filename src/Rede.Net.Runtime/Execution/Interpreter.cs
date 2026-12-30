@@ -250,8 +250,32 @@ public sealed class Interpreter
             case AsInstruction @as:
                 stack.Push(_instances.CreateWithPrimary(@as.Context, (DataValue)stack.Pop()));
                 break;
+            case ChangeInstruction { Places: var places }:
+                Change(places, occurrence);
+                break;
             default:
                 throw new InvalidOperationException($"Unknown instruction {instruction.GetType()}.");
+        }
+    }
+
+    /// <summary>
+    /// Sets the places from the first to the last (S-DATA-2). Every value has been worked out before, and each place is
+    /// found in the data that the one before it left.
+    /// </summary>
+    private void Change(IReadOnlyList<BytecodePlace> places, Occurrence occurrence)
+    {
+        // The value for the last place is on top.
+        var values = new DataValue[places.Count];
+        for (var position = places.Count - 1; position >= 0; position--)
+        {
+            values[position] = (DataValue)occurrence.Stack.Pop();
+        }
+
+        foreach (var (place, value) in places.Zip(values))
+        {
+            var context = occurrence.Input(place.Name);
+            context.Data = InstanceFactory.Replace(context.Data, place.Path, value);
+            Trace(new DataChanged(place.Name, place.Path, value));
         }
     }
 
@@ -290,7 +314,7 @@ public sealed class Interpreter
     }
 
     /// <summary>The data of a context or record, as they are now (S-DATA-1).</summary>
-    private static DataObject DataOf(object instance) => instance is ContextInstance context ? context.Value : (DataObject)instance;
+    private static DataObject DataOf(object instance) => instance is ContextInstance context ? context.Data : (DataObject)instance;
 
     /// <summary>
     /// Performs every operation the instances qualify together, each once, and returns when all have finished (S-EVAL-1,
@@ -307,15 +331,19 @@ public sealed class Interpreter
                 _evaluations[^1].Location);
         }
 
-        Trace(new EvaluationStarted(instances));
+        Trace(new EvaluationStarted(DataNow(instances)));
         foreach (var operation in _qualifying[GroupKey(instances.Select(instance => instance.Context))])
         {
             Perform(operation, OperationCause.Evaluation, Inputs(operation, instances));
         }
 
-        Trace(new EvaluationFinished(instances));
+        Trace(new EvaluationFinished(DataNow(instances)));
         _evaluations.RemoveAt(_evaluations.Count - 1);
     }
+
+    /// <summary>The contexts with the data they have now, for a trace event, which must not show later changes.</summary>
+    private static List<ContextData> DataNow(IReadOnlyList<ContextInstance> instances) =>
+        [.. instances.Select(instance => new ContextData(instance.Context, instance.Data))];
 
     /// <summary>The contexts' symbol ids in a fixed order, so that the same types and as many of each give the same key.</summary>
     private static string GroupKey(IEnumerable<string> contexts) => string.Join('\n', contexts.Order(StringComparer.Ordinal));
@@ -347,7 +375,7 @@ public sealed class Interpreter
 
         var call = new BindingCall(
             operation.Id,
-            new([.. operation.Parameters.Zip(inputs, (parameter, input) => KeyValuePair.Create<string, DataValue>(parameter.Name, input.Value))]));
+            new([.. operation.Parameters.Zip(inputs, (parameter, input) => KeyValuePair.Create<string, DataValue>(parameter.Name, input.Data))]));
         Trace(new BindingCalled(bindingId, call));
         try
         {

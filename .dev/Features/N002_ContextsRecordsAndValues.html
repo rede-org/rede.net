@@ -53,10 +53,10 @@
   </figure>
 
   <h3>Nothing is shared</h3>
-  <p>Every instance gets records of its own. Two messages created from the same declaration never hold the same <code>position</code>, and two fields of the same record type in one context don't share either. Nothing can change a record today, so a program can't tell the difference. It will matter as soon as contexts can change.</p>
+  <p>Every instance gets records of its own. Changing the <code>position</code> of one message never changes that of another, and the same goes for two fields of one record type in the same context.</p>
 
-  <h3>Values don't change</h3>
-  <p>Once created, a value stays as it is. A context lasts until the evaluation it was created for has finished, and isn't kept anywhere afterwards. Until then, the operations it was given to <a href="N003_StartupAndEvaluation.html#inputs">can evaluate it again</a>, and that is the same instance.</p>
+  <h3>Contexts change, values don't</h3>
+  <p>Operations can <a href="N011_ReadingAndChangingData.html">change the data of a context</a>, and everyone who has the context sees it. Numbers, texts and records are values, and a value stays as it is. A change gives the context other values. A context lasts until the evaluation it was created for has finished, and isn't kept anywhere afterwards. Until then, the operations it was given to <a href="N003_StartupAndEvaluation.html#inputs">can evaluate it again</a>, and that is the same instance.</p>
 </section>
 
 <section id="rules">
@@ -65,14 +65,14 @@
     <tr><th>Rule</th><th>What the runtime does</th><th>Notes</th></tr>
     <tr><td class="id">S-STATE-1</td><td>Gives every value of a new instance its default, going into records as deep as they go.</td><td></td></tr>
     <tr><td class="id">S-AS-1</td><td>Creates a new instance each time, with the given primary value.</td><td>Provisional: an instance isn't kept after its evaluation. The language leaves open how long it lives.</td></tr>
-    <tr><td class="id">S-MODEL-1</td><td>Keeps contexts and records apart: only contexts are evaluated, and only records are nested.</td><td>Contexts can't change, so no evaluation happens in response to a change.</td></tr>
+    <tr><td class="id">S-MODEL-1</td><td>Keeps contexts and records apart: only contexts are evaluated, and only records are nested.</td><td>No evaluation happens in response to a change.</td></tr>
   </table></div>
 </section>
 
 <section id="how">
   <h2>How it works</h2>
   <p>Values are <code>DataValue</code>s: a <code>TextValue</code>, a <code>NumberValue</code>, or a <code>DataObject</code> with named values. They live in <code>Rede.Net.Bindings</code> because they are also what a binding receives. Their shape is kept to what JSON can express, so that the same values can later be sent to a binding in another process.</p>
-  <p>A <code>ContextInstance</code> is a <code>DataObject</code> together with the symbol ID of its context. The ID is what an evaluation uses to find the operations that respond. A record needs no such type at run time. It is only a <code>DataObject</code>, which leaves no way to evaluate it.</p>
+  <p>A <code>ContextInstance</code> is the symbol ID of a context together with the <code>DataObject</code> it has now, which a change replaces. The ID is what an evaluation uses to find the operations that respond. A record needs no such type at run time. It is only a <code>DataObject</code>, which leaves no way to evaluate it.</p>
 
   <h3>Creating an instance</h3>
   <p><code>InstanceFactory</code> goes through the fields of the type in order, and takes the first of these that applies:</p>
@@ -85,7 +85,7 @@
   <p>The language sets no limit on how deep records can be nested, so the instances in progress are kept in a list instead of in nested calls, which could overflow the stack.</p>
 
   <h3>An instance is itself, not its values</h3>
-  <p>Values that are equal are interchangeable, but two contexts with equal values are still two contexts. <code>ContextInstance</code> is therefore a class that is equal only to itself and has no way to be copied. That keeps <a href="N003_StartupAndEvaluation.html#inputs">inputs</a> the same instance, and will matter more once contexts can change.</p>
+  <p>Values that are equal are interchangeable, but two contexts with equal values are still two contexts. <code>ContextInstance</code> is therefore a class that is equal only to itself and has no way to be copied. That keeps <a href="N003_StartupAndEvaluation.html#inputs">inputs</a> the same instance, so a change to one is a change to the context that was evaluated.</p>
 
   <h3>Where the code is</h3>
   <div class="scroll"><table>
@@ -115,8 +115,8 @@
   <div class="scroll"><table>
     <tr><th>Decision</th><th>Reason</th></tr>
     <tr><td>One set of value types for the interpreter and for bindings</td><td>Values reach a binding without being converted.</td></tr>
-    <tr><td>Values that can't change</td><td>A binding can't alter the program's state through the values it receives.</td></tr>
-    <tr><td>New records for each instance, though sharing them would be invisible today</td><td>S-STATE-1 asks for new instances, and shared ones would become a fault once contexts can change.</td></tr>
+    <tr><td>Values that can't change</td><td>A binding can't alter the program's state through the values it receives, and records don't have to be copied.</td></tr>
+    <tr><td>New records for each instance, though sharing them would be invisible</td><td>S-STATE-1 asks for new instances, and creating them keeps the code as simple as the rule.</td></tr>
   </table></div>
 </section>
 
@@ -124,15 +124,14 @@
   <h2>Limitations</h2>
   <ul>
     <li><code>String</code> and <code>Num</code> are the only built-in types, as in the language.</li>
-    <li>A context can't be changed, kept, or found again later.</li>
+    <li>A context can't be kept, or found again later.</li>
   </ul>
 </section>
 <section id="v020">
   <h2>Changes in 0.2.0</h2>
-  <p><span class="chip none">planned</span> &nbsp;Contexts can change, and values still can't. The parts of this page about contexts that never change will no longer hold. The rest of this page describes the runtime as it is now.</p>
+  <p><span class="chip none">planned</span> &nbsp;Contexts can be created with more of their data given, and can have names. The rest of this page describes the runtime as it is now.</p>
   <div class="scroll"><table>
     <tr><th>From</th><th>What changes here</th></tr>
-    <tr><td class="id"><a href="N011_ReadingAndChangingData.html">N011</a></td><td>A context can be given new data. Records can then be shared safely, because no value can change.</td></tr>
     <tr><td class="id"><a href="N014_NewInstancesAndNamedValues.html">N014</a></td><td>An instance can be made with any of its data given, and lasts as long as something has it, such as a name.</td></tr>
   </table></div>
   <p class="small"><a href="FeatureMap.html#v020">All of version 0.2.0</a></p>

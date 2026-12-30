@@ -96,6 +96,24 @@ public sealed class ConditionTests
         Assert.Contains("      skip rede.console:Write Console Message           (not \"quiet\" = \"quiet\" doesn't hold)\n", trace, StringComparison.Ordinal);
     }
 
+    /// <summary>The first operation changes the message, so the second doesn't occur, though it would have at first.</summary>
+    [Fact]
+    public void A_condition_sees_what_earlier_operations_changed()
+    {
+        var (trace, _) = _binding.Run(Load(module =>
+        {
+            module.AddOperation($$"""
+                { "id": "$app:Empty", "parameters": [{ "name": "m", "type": "{{ConsoleMessage}}" }], "body": [{{Push("")}}, {{Change("m itself")}}] }
+                """);
+            module.AddOperation($$"""
+                { "id": "$app:Not Empty", "parameters": [{ "name": "m", "type": "{{ConsoleMessage}}" }],
+                  "qualifications": [{{Condition("equal", true, Input("m"), Read("itself"), Push(""))}}] }
+                """);
+        }));
+
+        Assert.Contains("      skip $app:Not Empty                               (not \"\" = \"\" doesn't hold)\n", trace, StringComparison.Ordinal);
+    }
+
     /// <summary>Tools get the values and the place in the source, which the text of a trace doesn't have.</summary>
     [Fact]
     public void The_event_says_which_condition_failed()

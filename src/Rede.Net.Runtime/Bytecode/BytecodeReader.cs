@@ -82,11 +82,11 @@ internal static class BytecodeReader
             Check(operation.Qualifications, "qualifications");
             foreach (var condition in operation.Qualifications.OfType<ConditionQualification>())
             {
-                Check(condition.Values, "values");
+                CheckInstructions(condition.Values, "values");
             }
 
             Check(operation.Ordering, "ordering");
-            Check(operation.Body, "body");
+            CheckInstructions(operation.Body, "body");
         }
 
         if (module.Debug is { } debug)
@@ -96,6 +96,19 @@ internal static class BytecodeReader
             foreach (var symbol in debug.Symbols)
             {
                 Check(symbol.Conditions ?? [], "conditions");
+            }
+        }
+
+        static void CheckInstructions(IReadOnlyList<BytecodeInstruction> instructions, string name)
+        {
+            Check(instructions, name);
+            foreach (var change in instructions.OfType<ChangeInstruction>())
+            {
+                Check(change.Places, "places");
+                foreach (var place in change.Places)
+                {
+                    Check(place.Path, "path");
+                }
             }
         }
 

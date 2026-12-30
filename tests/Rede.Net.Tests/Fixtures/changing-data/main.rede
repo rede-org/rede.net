@@ -1,0 +1,23 @@
+Order :: Num, Num, Num : context price, quantity, total.
+Position :: Num, Num : context x, y.
+Offset :: Num, Num : context x, y.
+Point :: Num, Num : record x, y.
+Segment :: from one Point to another Point : context start, finish.
+Score :: a Num of points : context.
+
+Total Order :: works out the total of an Order : operation <order>?
+    order(total) is order(quantity) * order(price),
+    evaluate order(total) to Console Message.
+
+`Every value is worked out before any is set.`
+Move :: moves a Position by an Offset : operation <position, offset>?
+    position(x, y) is {position(x) + offset(x), position(y) + offset(y)}.
+
+`A context's own name sets its primary value, and 'itself' is what is replaced.`
+Add Point :: adds to a Score : operation <score> when score < 10?
+    score is itself + 1.
+
+`A record is copied, and changed through the context it is in.`
+Flatten :: flattens a Segment : operation <segment>?
+    segment(finish) is segment(start),
+    segment(finish)(x) is itself + 1.

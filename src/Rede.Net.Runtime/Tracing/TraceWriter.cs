@@ -34,9 +34,12 @@ public sealed class TraceWriter(TextWriter output)
                 Line($"skip {skipped.Operation}", $"({ReasonFor(skipped)})");
                 break;
             case EvaluationStarted started:
-                var evaluated = string.Join(", ", started.Instances.Select(instance => $"{instance.Context} {Format(instance.Value)}"));
-                Line(started.Instances.Count == 1 ? $"evaluate {evaluated}" : $"evaluate <{evaluated}>");
+                var evaluated = string.Join(", ", started.Contexts.Select(context => $"{context.Context} {Format(context.Data)}"));
+                Line(started.Contexts.Count == 1 ? $"evaluate {evaluated}" : $"evaluate <{evaluated}>");
                 _depth++;
+                break;
+            case DataChanged changed:
+                Line($"change {changed.Name}{string.Concat(changed.Path.Select(name => $"({name})"))} to {Format(changed.Value)}");
                 break;
             case BindingCalled { Call.Arguments.Fields: var arguments }:
                 Line("binding received " + (arguments.Count == 0

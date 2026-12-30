@@ -109,7 +109,8 @@ public sealed class LoadingTests
         { "operations/0/qualifications", """[{ "kind": "condition", "comparison": "equal", "values": [{ "op": "push", "value": { "type": "Num", "value": "1" } }, { "op": "push", "value": { "type": "String", "value": "" } }] }]""", "Operation '$app:Output Hello World', condition 0: 'equal' can't compare 'Num' with 'String'." },
         { "operations/0/qualifications", """[{ "kind": "condition", "comparison": "less", "values": [{ "op": "push", "value": { "type": "String", "value": "" } }, { "op": "push", "value": { "type": "String", "value": "" } }] }]""", "Operation '$app:Output Hello World', condition 0: 'less' can't compare 'String' with 'String'." },
         { "operations/0/qualifications", """[{ "kind": "condition", "comparison": "equal", "values": [{ "op": "push", "value": { "type": "Num", "value": "1" } }, { "op": "as", "context": "rede.console:Console Message" }] }]""", "Operation '$app:Output Hello World', condition 0, instruction 1: 'as' received 'Num'" },
-        { "operations/0/qualifications", """[{ "kind": "condition", "comparison": "equal", "values": [{ "op": "push", "value": { "type": "String", "value": "" } }, { "op": "as", "context": "rede.console:Console Message" }, { "op": "evaluate" }] }]""", "Operation '$app:Output Hello World', condition 0: a condition can't evaluate anything." },
+        { "operations/0/qualifications", """[{ "kind": "condition", "comparison": "equal", "values": [{ "op": "push", "value": { "type": "String", "value": "" } }, { "op": "as", "context": "rede.console:Console Message" }, { "op": "evaluate" }] }]""", "Operation '$app:Output Hello World', condition 0: a condition can't evaluate or change anything." },
+        { "operations/0/qualifications", """[{ "kind": "condition", "comparison": "equal", "values": [{ "op": "push", "value": { "type": "String", "value": "" } }, { "op": "change", "places": [] }] }]""", "Operation '$app:Output Hello World', condition 0: a condition can't evaluate or change anything." },
         { "operations/0/qualifications", """[{ "kind": "condition", "comparison": "equal", "values": [{ "op": "input", "name": "message" }] }]""", "Operation '$app:Output Hello World', condition 0, instruction 0: 'input' names 'message'" },
         { "operations/0/qualifications", """[{ "kind": "condition", "comparison": "equal", "values": [null] }]""", "\"values\" has a null entry." },
         { "operations/0/qualifications", """[{ "kind": "condition", "values": [] }]""", "It isn't valid Rede bytecode: " },
@@ -164,6 +165,26 @@ public sealed class LoadingTests
         Assert.Equal(
             $"Symbol '{Modules.ConsoleMessage}' is declared more than once.",
             Refuse(Modules.HelloWorld(module => module["types"]!.AsArray().Add(module["types"]![0]!.DeepClone()))));
+
+    /// <summary>In an operation that is given a message, whose only data is its text.</summary>
+    [Theory]
+    [InlineData("[]", "'change' has no places.")]
+    [InlineData("[null]", "\"places\" has a null entry.")]
+    [InlineData("""[{ "name": "message", "path": [null] }]""", "\"path\" has a null entry.")]
+    [InlineData("""[{ "name": "other", "path": ["itself"] }]""", "'change' names 'other(itself)', which is no place that can be changed.")]
+    [InlineData("""[{ "name": "message", "path": [] }]""", "'change' names 'message', which is no place that can be changed.")]
+    [InlineData("""[{ "name": "message", "path": ["title"] }]""", "'change' names 'message(title)', which is no place that can be changed.")]
+    [InlineData("""[{ "name": "message", "path": ["itself", "itself"] }]""", "'change' names 'message(itself)(itself)', which is no place that can be changed.")]
+    [InlineData("""[{ "name": "message", "path": ["itself"] }]""", "'change' received 'Num' for 'message(itself)', which is 'String'.")]
+    [InlineData("""[{ "name": "message", "path": ["itself"] }, { "name": "message", "path": ["itself"] }]""", "'change' needs 2 value(s) on the stack, but it has 1.")]
+    public void Changes_that_can_not_be_made_are_refused(string places, string problem) =>
+        Assert.Contains(
+            problem,
+            Refuse(Modules.HelloWorld(module => module.AddOperation($$"""
+                { "id": "$app:Change", "parameters": [{ "name": "message", "type": "{{Modules.ConsoleMessage}}" }],
+                  "body": [{{Modules.PushNum("1")}}, { "op": "change", "places": {{places}} }] }
+                """))),
+            StringComparison.Ordinal);
 
     /// <summary>An input is a context, so it can't be the value of <c>as</c>.</summary>
     [Fact]
