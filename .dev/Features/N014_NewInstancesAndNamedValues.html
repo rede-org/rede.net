@@ -10,8 +10,8 @@
 <main>
 <header>
   <h1>N014 · New Instances and Named Values</h1>
-  <p><span class="chip none">planned</span> &nbsp;Will carry out S-NEW-1, for L016</p>
-  <p class="small">Part of <a href="FeatureMap.html#v020">version 0.2.0</a>. Nothing on this page is built yet. <a href="FeatureMap.html">Back to the feature map</a></p>
+  <p><span class="chip good">implemented</span> &nbsp;Carries out S-NEW-1, for L016</p>
+  <p class="small"><a href="FeatureMap.html">Back to the feature map</a></p>
 </header>
 
 <section id="purpose">
@@ -37,10 +37,10 @@
 <section id="rules">
   <h2>Language rules</h2>
   <div class="scroll"><table>
-    <tr><th>Rule</th><th>What the runtime will do</th></tr>
-    <tr><td class="id">S-NEW-1</td><td>Create instances with the given data, and keep names for as long as the operation runs.</td></tr>
-    <tr><td class="id">S-STATE-1</td><td>Fill in the defaults of everything that isn't given, as today.</td></tr>
-    <tr><td class="id">S-DATA-3</td><td>Share a named context, and treat every other named value as a copy.</td></tr>
+    <tr><th>Rule</th><th>What the runtime does</th></tr>
+    <tr><td class="id">S-NEW-1</td><td>Creates instances with the given data, and keeps names for as long as the operation runs.</td></tr>
+    <tr><td class="id">S-STATE-1</td><td>Fills in the defaults of everything that isn't given.</td></tr>
+    <tr><td class="id">S-DATA-3</td><td>Shares a named context, and treats every other named value as a copy.</td></tr>
   </table></div>
 </section>
 
@@ -48,26 +48,29 @@
   <h2>How it works</h2>
   <div class="scroll"><table>
     <tr><th>Instruction</th><th>What the interpreter does</th></tr>
-    <tr><td class="id"><code>new</code></td><td>Takes a value for each field it lists, and creates the context or record. <code>InstanceFactory</code> already fills in defaults, and will accept a value for any field instead of only the primary one.</td></tr>
+    <tr><td class="id"><code>new</code></td><td>Takes a value for each field it lists, and creates the context or record. <code>InstanceFactory</code> fills in the defaults of the others.</td></tr>
     <tr><td class="id"><code>name</code></td><td>Takes a value from the stack and keeps it under the name.</td></tr>
     <tr><td class="id"><code>named</code></td><td>Puts what has the name on the stack.</td></tr>
     <tr><td class="id"><code>change</code> with an empty path</td><td>Replaces a named number, text or record as a whole.</td></tr>
   </table></div>
   <p>The names are kept beside the operation's inputs for each occurrence, and are gone when it has finished. A named record can also be changed inside, with a path. Since values can't change, that gives the name a new record, and any other use of the old one keeps what it had.</p>
   <p>Loading checks that a name is given once, is given before it is used, and isn't one of the parameters. The interpreter relies on that.</p>
-  <p>The changes are in <code>Bytecode/</code> and <code>Execution/</code>, under <code>src/Rede.Net.Runtime/</code>.</p>
+  <p>The instructions and the checks are in <code>Bytecode/</code>, and what they do is in <code>Execution/Interpreter.cs</code> and <code>Execution/InstanceFactory.cs</code>, under <code>src/Rede.Net.Runtime/</code>.</p>
 </section>
 
 <section id="verification">
   <h2>Verification</h2>
-  <p>What the tests have to show:</p>
-  <ul>
-    <li>Rede.Compiler's <code>order-total</code> example prints <code>3 items cost 15.</code>, through the runner as well.</li>
-    <li>Its <code>named-values</code> example gives the expected trace, including <code>Hello, 1 and 0</code>, where a changed number leaves its copy alone.</li>
-    <li>An operation that causes itself has separate names each time.</li>
-    <li>Changing a named record doesn't change the context it was read from, or the other way round.</li>
-    <li>Names given twice, used too early or taken from a parameter are refused, and so is replacing a context as a whole.</li>
-  </ul>
+  <p>They are in <code>NamedValueTests</code>, except where noted.</p>
+  <div class="scroll"><table>
+    <tr><th>Behaviour</th><th>Test</th></tr>
+    <tr><td>Rede.Compiler's <code>order-total</code> and <code>named-values</code> examples give the expected traces and messages. In the second, a changed number leaves its copy alone.</td><td><code>Named_values_give_the_expected_trace</code></td></tr>
+    <tr><td><code>order-total</code> prints <code>3 items cost 15.</code> through the runner</td><td><code>Order_total_prints_its_total</code>, in <code>RunnerTests</code></td></tr>
+    <tr><td>An operation that causes itself has separate names each time</td><td><code>An_operation_that_causes_itself_has_names_of_its_own_each_time</code></td></tr>
+    <tr><td>Changing a named record doesn't change the context it was read from or given to, or the other way round</td><td><code>A_named_record_is_a_copy</code></td></tr>
+    <tr><td>Two names of one context show each other's changes, and a new instance has the defaults</td><td><code>Two_names_of_one_context_are_the_same_context</code></td></tr>
+    <tr><td>Data can be given in any order</td><td><code>Data_can_be_given_in_any_order</code></td></tr>
+    <tr><td>Names given twice, used too early or taken from a parameter are refused, and so are wrong data and replacing a context as a whole</td><td><code>Wrong_names_and_new_instances_are_refused</code>, in <code>LoadingTests</code></td></tr>
+  </table></div>
 </section>
 
 <section id="decisions">

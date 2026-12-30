@@ -109,8 +109,9 @@ public sealed class LoadingTests
         { "operations/0/qualifications", """[{ "kind": "condition", "comparison": "equal", "values": [{ "op": "push", "value": { "type": "Num", "value": "1" } }, { "op": "push", "value": { "type": "String", "value": "" } }] }]""", "Operation '$app:Output Hello World', condition 0: 'equal' can't compare 'Num' with 'String'." },
         { "operations/0/qualifications", """[{ "kind": "condition", "comparison": "less", "values": [{ "op": "push", "value": { "type": "String", "value": "" } }, { "op": "push", "value": { "type": "String", "value": "" } }] }]""", "Operation '$app:Output Hello World', condition 0: 'less' can't compare 'String' with 'String'." },
         { "operations/0/qualifications", """[{ "kind": "condition", "comparison": "equal", "values": [{ "op": "push", "value": { "type": "Num", "value": "1" } }, { "op": "as", "context": "rede.console:Console Message" }] }]""", "Operation '$app:Output Hello World', condition 0, instruction 1: 'as' received 'Num'" },
-        { "operations/0/qualifications", """[{ "kind": "condition", "comparison": "equal", "values": [{ "op": "push", "value": { "type": "String", "value": "" } }, { "op": "as", "context": "rede.console:Console Message" }, { "op": "evaluate" }] }]""", "Operation '$app:Output Hello World', condition 0: a condition can't evaluate or change anything." },
-        { "operations/0/qualifications", """[{ "kind": "condition", "comparison": "equal", "values": [{ "op": "push", "value": { "type": "String", "value": "" } }, { "op": "change", "places": [] }] }]""", "Operation '$app:Output Hello World', condition 0: a condition can't evaluate or change anything." },
+        { "operations/0/qualifications", """[{ "kind": "condition", "comparison": "equal", "values": [{ "op": "push", "value": { "type": "String", "value": "" } }, { "op": "as", "context": "rede.console:Console Message" }, { "op": "evaluate" }] }]""", "Operation '$app:Output Hello World', condition 0: a condition can't evaluate, change or name anything." },
+        { "operations/0/qualifications", """[{ "kind": "condition", "comparison": "equal", "values": [{ "op": "push", "value": { "type": "String", "value": "" } }, { "op": "change", "places": [] }] }]""", "Operation '$app:Output Hello World', condition 0: a condition can't evaluate, change or name anything." },
+        { "operations/0/qualifications", """[{ "kind": "condition", "comparison": "equal", "values": [{ "op": "push", "value": { "type": "String", "value": "" } }, { "op": "name", "name": "a" }] }]""", "Operation '$app:Output Hello World', condition 0: a condition can't evaluate, change or name anything." },
         { "operations/0/qualifications", """[{ "kind": "condition", "comparison": "equal", "values": [{ "op": "input", "name": "message" }] }]""", "Operation '$app:Output Hello World', condition 0, instruction 0: 'input' names 'message'" },
         { "operations/0/qualifications", """[{ "kind": "condition", "comparison": "equal", "values": [null] }]""", "\"values\" has a null entry." },
         { "operations/0/qualifications", """[{ "kind": "condition", "values": [] }]""", "It isn't valid Rede bytecode: " },
@@ -165,6 +166,33 @@ public sealed class LoadingTests
         Assert.Equal(
             $"Symbol '{Modules.ConsoleMessage}' is declared more than once.",
             Refuse(Modules.HelloWorld(module => module["types"]!.AsArray().Add(module["types"]![0]!.DeepClone()))));
+
+    /// <summary>S-NEW-1, in an operation that is given a message, whose only data is its text.</summary>
+    [Theory]
+    [InlineData("""{ "op": "name", "name": "a" }""", "'name' needs a value on the stack.")]
+    [InlineData("""1, { "op": "name", "name": "message" }""", "'name' gives the name 'message', which the operation already has.")]
+    [InlineData("""1, { "op": "name", "name": "a" }, 1, { "op": "name", "name": "a" }""", "'name' gives the name 'a', which the operation already has.")]
+    [InlineData("""{ "op": "named", "name": "a" }""", "'named' uses 'a', which hasn't been given as a name.")]
+    [InlineData("""{ "op": "named", "name": "message" }""", "'named' uses 'message', which hasn't been given as a name.")]
+    [InlineData("""1, { "op": "change", "places": [{ "name": "a", "path": [] }] }""", "'change' names 'a', which is no place that can be changed.")]
+    [InlineData("""{ "op": "input", "name": "message" }, { "op": "name", "name": "a" }, { "op": "input", "name": "message" }, { "op": "change", "places": [{ "name": "a", "path": [] }] }""",
+        "'change' names 'a', which is no place that can be changed.")]
+    [InlineData("""1, { "op": "name", "name": "a" }, { "op": "input", "name": "message" }, { "op": "change", "places": [{ "name": "a", "path": [] }] }""",
+        "'change' received 'rede.console:Console Message' for 'a', which is 'Num'.")]
+    [InlineData("""{ "op": "new", "type": "Num", "data": [] }""", "'new' names 'Num', which is not a context or record.")]
+    [InlineData("""{ "op": "new", "type": "rede.console:Console Message", "data": [null] }""", "\"data\" has a null entry.")]
+    [InlineData("""{ "op": "new", "type": "rede.console:Console Message", "data": ["itself"] }""", "'new' needs 1 value(s) on the stack, but it has 0.")]
+    [InlineData("""1, { "op": "new", "type": "rede.console:Console Message", "data": ["title"] }""", "'new' gives 'title', which 'rede.console:Console Message' doesn't have.")]
+    [InlineData("""1, { "op": "new", "type": "rede.console:Console Message", "data": ["itself"] }""", "'new' received 'Num' for 'itself', which is 'String'.")]
+    [InlineData("""1, 1, { "op": "new", "type": "rede.console:Console Message", "data": ["itself", "itself"] }""", "'new' gives the same data more than once.")]
+    public void Wrong_names_and_new_instances_are_refused(string body, string problem) =>
+        Assert.Contains(
+            problem,
+            Refuse(Modules.HelloWorld(module => module.AddOperation($$"""
+                { "id": "$app:Try", "parameters": [{ "name": "message", "type": "{{Modules.ConsoleMessage}}" }],
+                  "body": [{{body.Replace("1,", Modules.PushNum("1") + ",", StringComparison.Ordinal)}}] }
+                """))),
+            StringComparison.Ordinal);
 
     /// <summary>In an operation that is given a message, whose only data is its text.</summary>
     [Theory]

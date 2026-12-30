@@ -23,13 +23,20 @@ internal sealed class ContextInstance(string context, DataObject data)
 /// <summary>Creates values and instances. Every instance gets values of its own, never ones shared with another.</summary>
 internal sealed class InstanceFactory(IReadOnlyDictionary<string, BytecodeType> types)
 {
-    /// <summary><c>value as Type</c> (S-AS-1): a <see cref="ContextInstance"/>, or a record's <see cref="DataObject"/>.</summary>
-    public object CreateWithPrimary(string typeId, DataValue primary)
+    /// <summary>
+    /// A new instance with the data given, by name, and defaults for the rest (S-NEW-1, S-STATE-1): a
+    /// <see cref="ContextInstance"/>, or a record's <see cref="DataObject"/>.
+    /// </summary>
+    public object Create(string typeId, IReadOnlyDictionary<string, DataValue> given)
     {
         var type = types[typeId];
-        var data = Create(type, primary);
+        var data = Create(type, given);
         return type.Kind == BytecodeTypeKind.Context ? new ContextInstance(typeId, data) : data;
     }
+
+    /// <summary><c>value as Type</c> (S-AS-1).</summary>
+    public object CreateWithPrimary(string typeId, DataValue primary) =>
+        Create(typeId, new Dictionary<string, DataValue>(StringComparer.Ordinal) { [PrimaryName(typeId)] = primary });
 
     /// <summary>
     /// A new instance with another primary value, and the other data of <paramref name="original"/> (S-NUM-3). Values
@@ -38,22 +45,22 @@ internal sealed class InstanceFactory(IReadOnlyDictionary<string, BytecodeType> 
     public object CreateWithOtherPrimary(string typeId, DataObject original, DataValue primary)
     {
         var type = types[typeId];
-        var name = type.Fields.First(field => field.IsPrimary).Name;
-        var data = With(original, name, primary);
+        var data = With(original, PrimaryName(typeId), primary);
         return type.Kind == BytecodeTypeKind.Context ? new ContextInstance(typeId, data) : data;
     }
 
     /// <summary>
     /// Data with one value replaced, which the path leads to from the outside in. Everything beside the path is the same as
-    /// in the original. Records can be nested deeper than calls can be, so this goes down the path and back up in loops.
+    /// in the original. An empty path leads to the original itself, which can then be a number or text too. Records can be nested deeper than calls can be, so this goes down the path and back up in loops.
     /// </summary>
-    public static DataObject Replace(DataObject original, IReadOnlyList<string> path, DataValue value)
+    public static DataValue Replace(DataValue original, IReadOnlyList<string> path, DataValue value)
     {
         var outer = new DataObject[path.Count];
-        outer[0] = original;
-        for (var level = 1; level < path.Count; level++)
+        var inner = original;
+        for (var level = 0; level < path.Count; level++)
         {
-            outer[level] = (DataObject)outer[level - 1][path[level - 1]];
+            outer[level] = (DataObject)inner;
+            inner = outer[level][path[level]];
         }
 
         for (var level = path.Count - 1; level >= 0; level--)
@@ -61,14 +68,16 @@ internal sealed class InstanceFactory(IReadOnlyDictionary<string, BytecodeType> 
             value = With(outer[level], path[level], value);
         }
 
-        return (DataObject)value;
+        return value;
     }
 
     private static DataObject With(DataObject original, string name, DataValue value) =>
         new([.. original.Fields.Select(field => field.Key == name ? new(name, value) : field)]);
 
     /// <summary>The primary value of a context or record.</summary>
-    public DataValue PrimaryOf(string typeId, DataObject data) => data[types[typeId].Fields.First(field => field.IsPrimary).Name];
+    public DataValue PrimaryOf(string typeId, DataObject data) => data[PrimaryName(typeId)];
+
+    private string PrimaryName(string typeId) => types[typeId].Fields.First(field => field.IsPrimary).Name;
 
     public static DataValue CreateConstant(BytecodeValue constant) => constant.Type switch
     {
@@ -78,10 +87,10 @@ internal sealed class InstanceFactory(IReadOnlyDictionary<string, BytecodeType> 
     };
 
     /// <summary>
-    /// Creates an instance with every value at its effective default (S-STATE-1), except a given primary value. Records
+    /// Creates an instance with every value at its effective default (S-STATE-1), except those that are given. Records
     /// can be nested deeper than the thread's stack allows calls to be, so those in progress are kept in a list instead.
     /// </summary>
-    private DataObject Create(BytecodeType type, DataValue? primary = null)
+    private DataObject Create(BytecodeType type, IReadOnlyDictionary<string, DataValue> given)
     {
         var open = new Stack<(BytecodeType Type, List<KeyValuePair<string, DataValue>> Values)>();
         open.Push((type, []));
@@ -91,9 +100,9 @@ internal sealed class InstanceFactory(IReadOnlyDictionary<string, BytecodeType> 
             if (values.Count < current.Fields.Count)
             {
                 var field = current.Fields[values.Count];
-                if (field.IsPrimary && open.Count == 1 && primary is not null)
+                if (open.Count == 1 && given.TryGetValue(field.Name, out var value))
                 {
-                    values.Add(new(field.Name, primary));
+                    values.Add(new(field.Name, value));
                 }
                 else if (field.Default is { } constant)
                 {

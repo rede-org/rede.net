@@ -51,12 +51,13 @@
     </svg>
     <figcaption>Where each value of a new context comes from.</figcaption>
   </figure>
+  <p>A program can also <a href="N014_NewInstancesAndNamedValues.html">give any of the data</a>, as in <code>Console Message ["Hello World!", label["greeting"]]</code>. The rest gets defaults in the same way.</p>
 
   <h3>Nothing is shared</h3>
   <p>Every instance gets records of its own. Changing the <code>position</code> of one message never changes that of another, and the same goes for two fields of one record type in the same context.</p>
 
   <h3>Contexts change, values don't</h3>
-  <p>Operations can <a href="N011_ReadingAndChangingData.html">change the data of a context</a>, and everyone who has the context sees it. Numbers, texts and records are values, and a value stays as it is. A change gives the context other values. A context lasts until the evaluation it was created for has finished, and isn't kept anywhere afterwards. Until then, the operations it was given to <a href="N003_StartupAndEvaluation.html#inputs">can evaluate it again</a>, and that is the same instance.</p>
+  <p>Operations can <a href="N011_ReadingAndChangingData.html">change the data of a context</a>, and everyone who has the context sees it. Numbers, texts and records are values, and a value stays as it is. A change gives the context other values. A context lasts as long as something has it. That can be an evaluation in progress, <a href="N003_StartupAndEvaluation.html#inputs">an operation it was given to</a>, or <a href="N014_NewInstancesAndNamedValues.html">a name</a>, which lasts until its operation has finished. Afterwards it isn't kept anywhere.</p>
 </section>
 
 <section id="rules">
@@ -64,7 +65,7 @@
   <div class="scroll"><table>
     <tr><th>Rule</th><th>What the runtime does</th><th>Notes</th></tr>
     <tr><td class="id">S-STATE-1</td><td>Gives every value of a new instance its default, going into records as deep as they go.</td><td></td></tr>
-    <tr><td class="id">S-AS-1</td><td>Creates a new instance each time, with the given primary value.</td><td>Provisional: an instance isn't kept after its evaluation. The language leaves open how long it lives.</td></tr>
+    <tr><td class="id">S-AS-1</td><td>Creates a new instance each time, with the given primary value.</td><td>Provisional: an instance isn't kept once nothing has it. The language leaves open how long it lives, and a program can't tell.</td></tr>
     <tr><td class="id">S-MODEL-1</td><td>Keeps contexts and records apart: only contexts are evaluated, and only records are nested.</td><td>No evaluation happens in response to a change.</td></tr>
   </table></div>
 </section>
@@ -77,7 +78,7 @@
   <h3>Creating an instance</h3>
   <p><code>InstanceFactory</code> goes through the fields of the type in order, and takes the first of these that applies:</p>
   <ol>
-    <li>the value given to <code>as</code>, if the field is the primary one;</li>
+    <li>the value that was given for the field. <code>as</code> gives one for the primary field, and <code>new</code> for any fields;</li>
     <li>the default that the bytecode states for the field;</li>
     <li>a new instance of the field's record type, created in the same way.</li>
   </ol>
@@ -124,17 +125,8 @@
   <h2>Limitations</h2>
   <ul>
     <li><code>String</code> and <code>Num</code> are the only built-in types, as in the language.</li>
-    <li>A context can't be kept, or found again later.</li>
+    <li>A context can't be kept for longer than an operation runs, or found again later.</li>
   </ul>
-</section>
-<section id="v020">
-  <h2>Changes in 0.2.0</h2>
-  <p><span class="chip none">planned</span> &nbsp;Contexts can be created with more of their data given, and can have names. The rest of this page describes the runtime as it is now.</p>
-  <div class="scroll"><table>
-    <tr><th>From</th><th>What changes here</th></tr>
-    <tr><td class="id"><a href="N014_NewInstancesAndNamedValues.html">N014</a></td><td>An instance can be made with any of its data given, and lasts as long as something has it, such as a name.</td></tr>
-  </table></div>
-  <p class="small"><a href="FeatureMap.html#v020">All of version 0.2.0</a></p>
 </section>
 </main>
 </body>

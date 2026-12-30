@@ -55,7 +55,7 @@ Finish :: ends a Count : operation &lt;count&gt; when count = 0?
 <section id="how">
   <h2>How it works</h2>
   <p>What an operation requires never changes during a run, so the interpreter keeps a lookup from contexts to operations. It leaves out those that are <code>when initialized</code>. Conditions are checked just before each operation would be performed.</p>
-  <p>A condition in the bytecode has a comparison, whether it is negated, and the instructions that work out its two values. They run like a body, with the operation's inputs and a stack of their own, and leave the left and the right value. Loading refuses instructions there that evaluate or change anything, so checking a condition can't have an effect.</p>
+  <p>A condition in the bytecode has a comparison, whether it is negated, and the instructions that work out its two values. They run like a body, with the operation's inputs and a stack of their own, and leave the left and the right value. Loading refuses instructions there that evaluate, change or name anything, so checking a condition can't have an effect.</p>
   <p>Conditions are checked in order, and the first that doesn't hold settles it. A program can't tell, because they have no effects.</p>
   <p>Arithmetic reports a division by zero in one way, and whoever runs the instructions decides what it means: a body stops the program, and a condition doesn't hold.</p>
   <div class="scroll"><table>

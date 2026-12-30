@@ -1,0 +1,13 @@
+start
+  perform $app:Start                                    (when initialized)
+    evaluate $app:Order { quantity: 3, price: 5, total: 0 }
+      perform $app:Total Order
+        change order(total) to 15
+      $app:Total Order finished
+    evaluate finished
+    evaluate rede.console:Console Message { itself: "3 items cost 15." }
+      perform rede.console:Write Console Message        (external → binding)
+        binding received message = { itself: "3 items cost 15." }
+    evaluate finished
+  $app:Start finished
+end

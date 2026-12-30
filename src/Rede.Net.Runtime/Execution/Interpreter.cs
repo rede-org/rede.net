@@ -224,6 +224,23 @@ public sealed class Interpreter
                 // The instance itself, never a copy (S-INPUT-1).
                 stack.Push(occurrence.Input(input.Name));
                 break;
+            case NamedInstruction named:
+                stack.Push(occurrence.Names[named.Name]);
+                break;
+            case NameInstruction name:
+                // A context keeps being that instance. Everything else is as good as copied, since values never change (S-DATA-3).
+                occurrence.Names.Add(name.Name, stack.Pop());
+                break;
+            case NewInstruction { Type: var type, Data: var data }:
+                // The value for the last field is on top.
+                var given = new Dictionary<string, DataValue>(StringComparer.Ordinal);
+                foreach (var field in data.Reverse())
+                {
+                    given.Add(field, (DataValue)stack.Pop());
+                }
+
+                stack.Push(_instances.Create(type, given));
+                break;
             case ReadInstruction read:
                 stack.Push(DataOf(stack.Pop())[read.Name]);
                 break;
@@ -273,8 +290,17 @@ public sealed class Interpreter
 
         foreach (var (place, value) in places.Zip(values))
         {
-            var context = occurrence.Input(place.Name);
-            context.Data = InstanceFactory.Replace(context.Data, place.Path, value);
+            if (occurrence.Names.TryGetValue(place.Name, out var named) && named is DataValue current)
+            {
+                // Only this name gets the new value. Whatever else has the current one keeps it.
+                occurrence.Names[place.Name] = InstanceFactory.Replace(current, place.Path, value);
+            }
+            else
+            {
+                var context = (ContextInstance?)named ?? occurrence.Input(place.Name);
+                context.Data = (DataObject)InstanceFactory.Replace(context.Data, place.Path, value);
+            }
+
             Trace(new DataChanged(place.Name, place.Path, value));
         }
     }
@@ -414,6 +440,9 @@ public sealed class Interpreter
 
         /// <summary>Holds DataValues and ContextInstances. Validation has checked that each instruction finds what it needs.</summary>
         public Stack<object> Stack { get; } = new();
+
+        /// <summary>What the body has named so far (S-NEW-1). Each occurrence has names of its own.</summary>
+        public Dictionary<string, object> Names { get; } = new(StringComparer.Ordinal);
 
         public ContextInstance Input(string name) => inputs[Operation.Parameters.TakeWhile(parameter => parameter.Name != name).Count()];
     }

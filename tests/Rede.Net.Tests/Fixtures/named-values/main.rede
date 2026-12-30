@@ -1,0 +1,26 @@
+Order :: Num, Num, Num : context price, quantity[1], total.
+Log Message :: a String and a Num : context itself, level[1].
+Point :: Num, Num : record x, y.
+Marker :: a Point : context place.
+
+Total Order :: works out the total of an Order : operation <order>?
+    order(total) is order(price) * order(quantity).
+
+`The name is the same context that was evaluated, so the total is there.`
+Start :: operation when initialized?
+    evaluate order is Order [price[5], quantity[3]],
+    evaluate "The total is \(order(total))." as Console Message.
+
+`Without brackets every value is its default, and the primary value has no name.`
+Make Instances :: operation when initialized?
+    evaluate Order,
+    evaluate Log Message ["Ready", level[2]],
+    evaluate Marker [place[Point [x[1]]]].
+
+`Numbers and text belong to the operation, and changing one doesn't change a copy.`
+Count :: operation when initialized?
+    count is Num,
+    copy is count,
+    count is itself + 1,
+    greeting is "Hello",
+    evaluate "\(greeting), \(count) and \(copy)" as Console Message.

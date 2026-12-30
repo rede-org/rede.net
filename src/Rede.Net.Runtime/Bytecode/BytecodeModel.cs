@@ -153,12 +153,15 @@ public sealed record BytecodeOrdering
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "op")]
 [JsonDerivedType(typeof(PushInstruction), "push")]
 [JsonDerivedType(typeof(InputInstruction), "input")]
+[JsonDerivedType(typeof(NamedInstruction), "named")]
+[JsonDerivedType(typeof(NewInstruction), "new")]
 [JsonDerivedType(typeof(ReadInstruction), "read")]
 [JsonDerivedType(typeof(OperatorInstruction), "operator")]
 [JsonDerivedType(typeof(NegativeInstruction), "negative")]
 [JsonDerivedType(typeof(ConvertInstruction), "convert")]
 [JsonDerivedType(typeof(TextInstruction), "text")]
 [JsonDerivedType(typeof(AsInstruction), "as")]
+[JsonDerivedType(typeof(NameInstruction), "name")]
 [JsonDerivedType(typeof(ChangeInstruction), "change")]
 [JsonDerivedType(typeof(EvaluateInstruction), "evaluate")]
 [JsonDerivedType(typeof(EvaluateTogetherInstruction), "evaluateTogether")]
@@ -178,6 +181,29 @@ public sealed record InputInstruction : BytecodeInstruction
 {
     /// <summary>The name of one of the operation's own parameters.</summary>
     public required string Name { get; init; }
+}
+
+/// <summary>
+/// A name used as a value (S-NEW-1): pushes what has the name, as it is at that moment. A context is that instance itself.
+/// Stack: … → …, value.
+/// </summary>
+public sealed record NamedInstruction : BytecodeInstruction
+{
+    /// <summary>One that a <see cref="NameInstruction"/> gave earlier in the body.</summary>
+    public required string Name { get; init; }
+}
+
+/// <summary>
+/// <c>Type [name[value]]</c> (S-NEW-1): a new instance with these data, and the rest at their defaults. The values were
+/// pushed in the order of <see cref="Data"/>. Stack: …, value 1, …, value n → …, instance.
+/// </summary>
+public sealed record NewInstruction : BytecodeInstruction
+{
+    /// <summary>A context's or record's symbol id.</summary>
+    public required string Type { get; init; }
+
+    /// <summary>The names of the fields that are given, possibly none.</summary>
+    public required IReadOnlyList<string> Data { get; init; }
 }
 
 /// <summary>
@@ -254,6 +280,15 @@ public sealed record AsInstruction : BytecodeInstruction
 }
 
 /// <summary>
+/// <c>name is value</c> (S-NEW-1): names a value until the operation has finished. Stack: …, value → ….
+/// </summary>
+public sealed record NameInstruction : BytecodeInstruction
+{
+    /// <summary>A body gives each name once, and never one of the operation's parameters.</summary>
+    public required string Name { get; init; }
+}
+
+/// <summary>
 /// <c>target is value</c> (S-DATA-2): sets the places from the first to the last, each to the value that was pushed for
 /// it. Stack: …, value 1, …, value n → ….
 /// </summary>
@@ -266,10 +301,13 @@ public sealed record ChangeInstruction : BytecodeInstruction
 /// <summary>Data that can be changed, such as <c>segment(start)(x)</c>.</summary>
 public sealed record BytecodePlace
 {
-    /// <summary>What the data are in: one of the operation's own parameters.</summary>
+    /// <summary>What the data are in: one of the operation's own parameters, or a name it gave earlier.</summary>
     public required string Name { get; init; }
 
-    /// <summary>The names of the fields that lead to the data, from the outside in.</summary>
+    /// <summary>
+    /// The names of the fields that lead to the data, from the outside in. Empty for a named number, text or record that is
+    /// replaced as a whole.
+    /// </summary>
     public required IReadOnlyList<string> Path { get; init; }
 
     public override string ToString() => Name + string.Concat(Path.Select(name => $"({name})"));

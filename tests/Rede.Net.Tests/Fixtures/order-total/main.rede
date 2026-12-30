@@ -1,0 +1,9 @@
+Order :: a Num of items, a Num for the price of each and a Num for the total : context
+    quantity, price, total.
+
+Total Order :: works out the total of an Order : operation <order>?
+    order(total) is order(quantity) * order(price).
+
+Start :: operation when initialized?
+    evaluate order is Order [quantity[3], price[5]],
+    evaluate "\(order(quantity)) items cost \(order(total))." as Console Message.
