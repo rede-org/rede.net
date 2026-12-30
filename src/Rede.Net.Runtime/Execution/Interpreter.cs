@@ -106,6 +106,9 @@ public sealed class Interpreter
                     // The instance itself, never a copy (S-INPUT-1).
                     stack.Push(inputs[operation.Parameters.TakeWhile(parameter => parameter.Name != input.Name).Count()]);
                     break;
+                case ReadInstruction read:
+                    stack.Push(DataOf(stack.Pop())[read.Name]);
+                    break;
                 case AsInstruction @as:
                     stack.Push(_instances.CreateWithPrimary(@as.Context, (DataValue)stack.Pop()));
                     break;
@@ -127,6 +130,9 @@ public sealed class Interpreter
             }
         }
     }
+
+    /// <summary>The data of a context or record, as they are now (S-DATA-1).</summary>
+    private static DataObject DataOf(object instance) => instance is ContextInstance context ? context.Value : (DataObject)instance;
 
     /// <summary>
     /// Performs every operation the instances qualify together, each once, and returns when all have finished (S-EVAL-1,

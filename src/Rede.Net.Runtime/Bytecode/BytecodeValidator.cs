@@ -179,6 +179,28 @@ internal sealed class BytecodeValidator
                     stack.Push(parameter.Type);
                     break;
 
+                case ReadInstruction { Name: var name }:
+                    if (!stack.TryPop(out var readType))
+                    {
+                        _problems.Add($"{at}: 'read' needs a context or record on the stack.");
+                        return;
+                    }
+
+                    if (!_types.ContainsKey(readType))
+                    {
+                        _problems.Add($"{at}: 'read' received '{readType}', which has no data.");
+                        return;
+                    }
+
+                    if (FieldOf(readType, name) is not { } read)
+                    {
+                        _problems.Add($"{at}: 'read' names '{name}', which '{readType}' doesn't have.");
+                        return;
+                    }
+
+                    stack.Push(read.Type);
+                    break;
+
                 case AsInstruction { Context: var context }:
                     if (!_types.TryGetValue(context, out var created))
                     {
@@ -272,6 +294,9 @@ internal sealed class BytecodeValidator
                 $"{where}: '{value.Value}' is not a Num in its shortest form.");
         }
     }
+
+    private BytecodeField? FieldOf(string type, string name) =>
+        _types.GetValueOrDefault(type)?.Fields.FirstOrDefault(field => field.Name == name);
 
     private bool IsContext(string type) => _types.TryGetValue(type, out var declared) && declared.Kind == BytecodeTypeKind.Context;
 
