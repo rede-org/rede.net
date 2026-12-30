@@ -44,7 +44,7 @@
   </figure>
 
   <h3>When the application starts</h3>
-  <p>Every operation qualified <code>when initialized</code> occurs once, if its <a href="N013_Conditions.html">conditions</a> hold. When the last of them has finished, and so has everything they caused, the program ends. A program without such operations starts and ends without doing anything.</p>
+  <p>Every operation qualified <code>when initialized</code> occurs once, if its <a href="N013_Conditions.html">conditions</a> hold. One that requires contexts occurs only if <a href="N015_StartingWithContexts.html">the application was started with them</a>. When the last of them has finished, and so has everything they caused, the program ends. A program without such operations starts and ends without doing anything.</p>
 
   <h3>When a context is evaluated</h3>
   <p>The runtime performs every operation that the evaluated context qualifies, each exactly once. An operation qualifies when both of these hold:</p>
@@ -124,7 +124,7 @@ Say Together :: Console Message with Console Message :
   <h2>Language rules</h2>
   <div class="scroll"><table>
     <tr><th>Rule</th><th>What the runtime does</th></tr>
-    <tr><td class="id">S-INIT-1</td><td>Performs every <code>when initialized</code> operation once, at startup. Refuses a program in which such an operation has parameters.</td></tr>
+    <tr><td class="id">S-INIT-1</td><td>Performs every <code>when initialized</code> operation once, at startup, if the contexts it requires were given.</td></tr>
     <tr><td class="id">S-EVAL-1</td><td>Performs every qualifying operation once, and waits for all of them.</td></tr>
     <tr><td class="id">S-INPUT-1</td><td>Gives a body the instances its operation was given, by parameter name. It can evaluate them, and read and change their data.</td></tr>
     <tr><td class="id">S-ORD-1</td><td>Performs operations in the module's order. Provisional: ignores <code>before</code> and <code>after</code>, with a warning at load.</td></tr>
@@ -171,7 +171,7 @@ Say Together :: Console Message with Console Message :
     <tr><td><code>Interpreter</code></td><td>Startup, selection, bodies, evaluation, and calls to bindings</td><td class="id"><code>Execution/Interpreter.cs</code></td></tr>
     <tr><td><code>InterpreterOptions</code></td><td>The nesting limit, and who receives the trace</td><td class="id"><code>Execution/Interpreter.cs</code></td></tr>
     <tr><td><code>RedeRuntimeException</code></td><td>A run that had to stop, with its location</td><td class="id"><code>Execution/RedeRuntimeException.cs</code></td></tr>
-    <tr><td><code>RedeProgram</code></td><td>The validated program, its warnings, and source locations. Refuses <code>when initialized</code> operations with parameters.</td><td class="id"><code>RedeProgram.cs</code></td></tr>
+    <tr><td><code>RedeProgram</code></td><td>The validated program, its warnings, and source locations</td><td class="id"><code>RedeProgram.cs</code></td></tr>
     <tr><td><code>BytecodeOperation</code>, <code>BytecodeInstruction</code></td><td>Operations and instructions as the bytecode has them</td><td class="id"><code>Bytecode/BytecodeModel.cs</code></td></tr>
   </table></div>
   <p>It builds on <a href="N001_ProgramLoading.html">Program Loading</a> for a valid program, on <a href="N002_ContextsRecordsAndValues.html">Contexts, Records and Values</a> for instances, and on <a href="N004_CapabilityBindings.html">Capability Bindings</a> for external operations. <a href="N006_Tracing.html">Tracing</a> reports each step.</p>
@@ -185,7 +185,7 @@ Say Together :: Console Message with Console Message :
     <tr><td>Hello world gives the exact trace that Rede.Language specifies</td><td><code>Hello_world_gives_the_expected_trace</code></td></tr>
     <tr><td>Each <code>when initialized</code> operation occurs once, even if the qualification is repeated</td><td><code>Every_operation_when_initialized_occurs_once</code></td></tr>
     <tr><td>Nothing at startup means nothing happens</td><td><code>A_program_with_nothing_at_startup_does_nothing</code></td></tr>
-    <tr><td><code>when initialized</code> with parameters is refused</td><td><code>Operations_at_startup_with_parameters_are_refused</code>, in <code>LoadingTests</code></td></tr>
+    <tr><td><code>when initialized</code> operations that require contexts occur only if those were given</td><td><code>Operations_occur_if_the_contexts_they_require_were_given</code>, in <code>StartingContextsTests</code></td></tr>
     <tr><td>Every qualifying operation occurs once</td><td><code>One_evaluation_performs_every_qualifying_operation_once</code></td></tr>
     <tr><td>Operations occur in the module's order, at startup and for an evaluation</td><td><code>Operations_with_the_same_cause_occur_in_the_modules_order</code></td></tr>
     <tr><td>Nothing qualifying isn't an error</td><td><code>An_evaluation_that_nothing_qualifies_for_does_nothing</code></td></tr>
@@ -211,7 +211,6 @@ Say Together :: Console Message with Console Message :
   <div class="scroll"><table>
     <tr><th>Decision</th><th>Reason</th></tr>
     <tr><td>Keep to the module's order</td><td>The order is then decided once, by the compiler, and every runtime that does the same agrees. A tool can show it without running the program.</td></tr>
-    <tr><td>Refuse <code>when initialized</code> operations with parameters</td><td>Nothing can supply contexts at startup yet. Refusing the program shows the problem before anything has happened.</td></tr>
     <tr><td>Limit how deep evaluations nest</td><td>S-TERM-1 allows a limit. Without one, evaluations that keep causing each other would overflow the stack, which ends the process with no useful error.</td></tr>
     <tr><td>Warn about a missing binding at load, and fail only if the operation occurs</td><td>A program may never reach that operation in a given run.</td></tr>
     <tr><td>Block while an asynchronous binding works</td><td>S-EVAL-1 says that the evaluating operation waits, and S-CONC-1 that only one operation runs at a time.</td></tr>
@@ -225,15 +224,6 @@ Say Together :: Console Message with Console Message :
     <li>A run can't be cancelled from within the runtime. Stopping it means ending the process.</li>
     <li>The nesting limit catches evaluations that go too deep. It doesn't limit how long a run takes, or how long a binding may work.</li>
   </ul>
-</section>
-<section id="v020">
-  <h2>Changes in 0.2.0</h2>
-  <p><span class="chip none">planned</span> &nbsp;What occurs will also depend on what the application was started with. Waiting, order and the nesting limit stay as they are. The rest of this page describes the runtime as it is now.</p>
-  <div class="scroll"><table>
-    <tr><th>From</th><th>What changes here</th></tr>
-    <tr><td class="id"><a href="N015_StartingWithContexts.html">N015</a></td><td>Operations at startup can require contexts, and occur if those were given. If not, they are passed over without an error or a warning.</td></tr>
-  </table></div>
-  <p class="small"><a href="FeatureMap.html#v020">All of version 0.2.0</a></p>
 </section>
 </main>
 </body>

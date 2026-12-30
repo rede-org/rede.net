@@ -37,8 +37,9 @@ end</code></pre>
   <div class="scroll"><table>
     <tr><th>Line</th><th>Meaning</th></tr>
     <tr><td><code>start</code>, <code>end</code></td><td>The application started, and ended normally.</td></tr>
+    <tr><td><code>given …</code></td><td>The application was <a href="N015_StartingWithContexts.html">started with this context</a>, shown with all of its data.</td></tr>
     <tr><td><code>perform …</code></td><td>An operation occurs. A remark says if that is because the application started, or if a binding performs it. Without a remark, the evaluation around it caused it.</td></tr>
-    <tr><td><code>skip …</code></td><td>It was an operation's turn, but it doesn't occur. The remark says why, such as the values for which a <a href="N013_Conditions.html">condition</a> doesn't hold.</td></tr>
+    <tr><td><code>skip …</code></td><td>It was an operation's turn, but it doesn't occur. The remark says why: the values for which a <a href="N013_Conditions.html">condition</a> doesn't hold, or the contexts that an operation at startup requires and that weren't given.</td></tr>
     <tr><td><code>evaluate …</code></td><td>A context is evaluated, shown with all of its data, defaults included. Contexts that are evaluated together are on one line, as in <code>evaluate &lt;a { … }, b { … }&gt;</code>.</td></tr>
     <tr><td><code>change … to …</code></td><td>The operation around it <a href="N011_ReadingAndChangingData.html">changed</a> this data to this value, as in <code>change order(total) to 15</code>.</td></tr>
     <tr><td><code>binding received …</code></td><td>A binding is called with these arguments.</td></tr>
@@ -97,7 +98,7 @@ end</code></pre>
     <tr><td>Hello world gives the expected trace, character for character</td><td><code>Hello_world_gives_the_expected_trace</code>, in <code>ExecutionTests</code></td></tr>
     <tr><td>Contexts evaluated together are on one line, in the order written</td><td><code>Several_contexts_give_the_expected_trace</code>, in <code>ExecutionTests</code></td></tr>
     <tr><td>Two runs give identical traces</td><td><code>Two_runs_give_identical_traces</code>, in <code>ExecutionTests</code></td></tr>
-    <tr><td>An operation that is passed over has a line with the reason</td><td><code>Conditions_give_the_expected_trace</code>, in <code>ConditionTests</code></td></tr>
+    <tr><td>An operation that is passed over has a line with the reason</td><td><code>Conditions_give_the_expected_trace</code>, in <code>ConditionTests</code>; <code>A_trace_shows_what_was_given_and_what_was_not</code>, in <code>StartingContextsTests</code></td></tr>
     <tr><td>Each place that is changed has a line, and events that were kept don't change</td><td><code>Changing_data_gives_the_expected_trace</code>, <code>Kept_arguments_and_events_do_not_change</code>, in <code>DataTests</code></td></tr>
     <tr><td>Strings, numbers, records and empty records are written correctly</td><td><code>Traces_show_every_kind_of_value</code>, in <code>ExecutionTests</code></td></tr>
     <tr><td>Records nested 20,000 deep are written in full</td><td><code>Records_can_be_nested_very_deeply</code>, in <code>ExecutionTests</code></td></tr>
@@ -123,18 +124,10 @@ end</code></pre>
   <ul>
     <li>The runner writes a trace only as text. The events are available to C# code that uses the runtime directly, but not to other programs.</li>
     <li>A trace doesn't give places in the Rede source.</li>
+    <li>A trace shows every value, so it can have secrets that the application was started with.</li>
     <li>A trace can't be limited to part of a program, and a long run gives a long trace.</li>
     <li>The evaluation that exceeds the nesting limit isn't in the trace as an <code>evaluate</code> line. The failure's message names it.</li>
   </ul>
-</section>
-<section id="v020">
-  <h2>Changes in 0.2.0</h2>
-  <p><span class="chip none">planned</span> &nbsp;A trace will also show what 0.2 adds. Programs that use nothing new keep exactly the traces they have. The rest of this page describes the runtime as it is now.</p>
-  <div class="scroll"><table>
-    <tr><th>From</th><th>What changes here</th></tr>
-    <tr><td class="id"><a href="N015_StartingWithContexts.html">N015</a></td><td>Each context that the application was started with has a line after <code>start</code>: <code>given $app:Settings { … }</code>. An operation at startup whose contexts weren't given has one too: <code>skip $app:Greet ($app:Settings wasn't given)</code>.</td></tr>
-  </table></div>
-  <p class="small"><a href="FeatureMap.html#v020">All of version 0.2.0</a></p>
 </section>
 </main>
 </body>

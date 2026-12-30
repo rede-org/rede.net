@@ -21,18 +21,21 @@ internal static class CliApp
     public const int BytecodeRefused = 3;
     public const int BindingLoadFailure = 4;
     public const int InternalError = 5;
+    public const int ContextsRefused = 6;
 
     private const string Usage = """
         Usage:
-          rede-net run <program.redebc> [<binding folder>...] [--trace] [--max-depth <n>]
+          rede-net run <program.redebc> [<binding folder>...] [--contexts <file.json>] [--trace] [--max-depth <n>]
               Runs a program with exactly the bindings given.
+              --contexts starts it with the contexts in a file: { "$app:Settings": { "greeting": "Hi" } }
               --trace writes what happens to stderr.
               --max-depth sets how deep evaluations may nest before the run fails (default 1000).
           rede-net version [--json]
           rede-net help
 
         Exit codes: 0 normal end, 1 the program failed, 2 incorrect usage, 3 bytecode refused,
-                    4 a binding can't be loaded, 5 an error in rede-net itself.
+                    4 a binding can't be loaded, 5 an error in rede-net itself,
+                    6 the contexts can't be used.
         """;
 
     public static int Run(string[] args, TextWriter stdout, TextWriter stderr)
@@ -58,6 +61,15 @@ internal static class CliApp
 
             return BytecodeRefused;
         }
+        catch (ContextsRefusedException exception)
+        {
+            foreach (var problem in exception.Problems)
+            {
+                stderr.WriteLine($"error: The contexts can't be used. {problem}");
+            }
+
+            return ContextsRefused;
+        }
         catch (BindingLoadException exception)
         {
             stderr.WriteLine($"error: {exception.Message}");
@@ -78,6 +90,7 @@ internal static class CliApp
     private static int RunProgram(string[] args, TextWriter stderr)
     {
         var paths = new List<string>();
+        string? contextsPath = null;
         var trace = false;
         var maxDepth = InterpreterOptions.DefaultMaxEvaluationDepth;
         for (var index = 0; index < args.Length; index++)
@@ -86,6 +99,14 @@ internal static class CliApp
             {
                 case "--trace":
                     trace = true;
+                    break;
+                case "--contexts":
+                    if (contextsPath is not null || ++index == args.Length)
+                    {
+                        return Misused(stderr, "--contexts needs one file, and can be given once.");
+                    }
+
+                    contextsPath = args[index];
                     break;
                 case "--max-depth":
                     if (++index == args.Length
@@ -110,6 +131,7 @@ internal static class CliApp
         }
 
         var program = RedeProgram.Load(ReadBytecode(paths[0]));
+        var contexts = contextsPath is null ? StartingContexts.None : StartingContexts.Read(ReadContexts(contextsPath), program);
         var bindings = BindingSet.Create(program, [.. paths.Skip(1).Select(BindingPackage.FromFolder)]);
         foreach (var warning in program.Warnings.Concat(bindings.Warnings))
         {
@@ -120,7 +142,7 @@ internal static class CliApp
         {
             MaxEvaluationDepth = maxDepth,
             Trace = trace ? new TraceWriter(stderr).Write : null,
-        }).Run();
+        }).Run(contexts);
         return Success;
     }
 
@@ -134,6 +156,19 @@ internal static class CliApp
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             throw new BytecodeRefusedException($"It can't be read: {exception.Message}");
+        }
+    }
+
+    /// <summary>Reads the whole file and closes it, since a tool may delete it once the program has started.</summary>
+    private static byte[] ReadContexts(string path)
+    {
+        try
+        {
+            return File.ReadAllBytes(path);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            throw new ContextsRefusedException([$"They can't be read: {exception.Message}"]);
         }
     }
 

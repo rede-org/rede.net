@@ -225,12 +225,14 @@ public sealed class LoadingTests
                 """))),
             StringComparison.Ordinal);
 
-    /// <summary>S-INIT-1: nothing can supply contexts at startup yet. rede-lang rejects these programs too.</summary>
+    /// <summary>S-INIT-2: at most one context of each type can be given.</summary>
     [Fact]
-    public void Operations_at_startup_with_parameters_are_refused() =>
+    public void Operations_at_startup_that_require_two_contexts_of_one_type_are_refused() =>
         Assert.Contains(
-            "'$app:Output Hello World' occurs when initialized but has parameters",
-            Refuse(Modules.HelloWorld(module => module["operations"]![0]!["parameters"] = module["operations"]![1]!["parameters"]!.DeepClone())),
+            "Operation '$app:Output Hello World' occurs when initialized, so it can't require two contexts of one type.",
+            Refuse(Modules.HelloWorld(module => module["operations"]![0]!["parameters"] = JsonNode.Parse($$"""
+                [{ "name": "a", "type": "{{Modules.ConsoleMessage}}" }, { "name": "b", "type": "{{Modules.ConsoleMessage}}" }]
+                """))),
             StringComparison.Ordinal);
 
     /// <summary>The last colon separates a symbol id's origin from its name, since package ids may have colons of their own.</summary>

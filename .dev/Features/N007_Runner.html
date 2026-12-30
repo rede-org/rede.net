@@ -21,26 +21,32 @@
 
 <section id="behaviour">
   <h2>Behaviour</h2>
-  <pre><code>rede-net run &lt;program.redebc&gt; [&lt;binding folder&gt;...] [--trace] [--max-depth &lt;n&gt;]
+  <pre><code>rede-net run &lt;program.redebc&gt; [&lt;binding folder&gt;...]
+    [--contexts &lt;file.json&gt;] [--trace] [--max-depth &lt;n&gt;]
 rede-net version [--json]
 rede-net help</code></pre>
 
   <h3>Running a program</h3>
   <p>The first path is the program, and every path after it is the folder of a binding. A run goes through the steps below, and the exit code says how far it got.</p>
   <figure>
-    <svg viewBox="0 0 820 186" role="img" aria-label="Steps of a run and their exit codes: read the arguments, 2 on incorrect usage; load the program, 3 when refused; load the bindings, 4 when one can't be used; run, 1 when the program fails; otherwise 0.">
+    <svg viewBox="0 0 820 186" role="img" aria-label="Steps of a run and their exit codes: read the arguments, 2 on incorrect usage; load the program, 3 when refused; read the contexts, 6 when they can't be used; load the bindings, 4 when one can't be used; run, 1 when the program fails; otherwise 0.">
       <defs><marker id="head" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path class="headfill" d="M0 0 L8 4 L0 8 z" /></marker></defs>
-      <rect class="op" x="10" y="20" width="150" height="56" rx="8" /><text class="mid" x="85" y="53">Read the arguments</text>
-      <rect class="op" x="195" y="20" width="150" height="56" rx="8" /><text class="mid" x="270" y="53">Load the program</text>
-      <rect class="op" x="380" y="20" width="150" height="56" rx="8" /><text class="mid" x="455" y="53">Load the bindings</text>
-      <rect class="op" x="565" y="20" width="110" height="56" rx="8" /><text class="mid" x="620" y="53">Run</text>
-      <rect class="ext" x="710" y="20" width="100" height="56" rx="8" /><text class="mid" x="760" y="44" font-weight="600">0</text><text class="sub mid" x="760" y="63">normal end</text>
-      <path class="arrow" d="M160 48 H193" /><path class="arrow" d="M345 48 H378" /><path class="arrow" d="M530 48 H563" /><path class="arrow" d="M675 48 H708" />
-      <path class="arrow dashed" d="M85 76 V122" /><path class="arrow dashed" d="M270 76 V122" /><path class="arrow dashed" d="M455 76 V122" /><path class="arrow dashed" d="M620 76 V122" />
-      <rect class="eval" x="10" y="124" width="150" height="52" rx="8" /><text class="mid" x="85" y="146" font-weight="600">2</text><text class="sub mid" x="85" y="165">incorrect usage</text>
-      <rect class="eval" x="195" y="124" width="150" height="52" rx="8" /><text class="mid" x="270" y="146" font-weight="600">3</text><text class="sub mid" x="270" y="165">bytecode refused</text>
-      <rect class="eval" x="380" y="124" width="150" height="52" rx="8" /><text class="mid" x="455" y="146" font-weight="600">4</text><text class="sub mid" x="455" y="165">binding can't be used</text>
-      <rect class="eval" x="560" y="124" width="120" height="52" rx="8" /><text class="mid" x="620" y="146" font-weight="600">1</text><text class="sub mid" x="620" y="165">program failed</text>
+      <rect class="op" x="10" y="20" width="135" height="56" rx="8" /><text class="mid" x="77.5" y="44">Read the</text><text class="mid" x="77.5" y="62">arguments</text>
+      <path class="arrow" d="M145 48 H168" /><path class="arrow dashed" d="M77.5 76 V122" />
+      <rect class="eval" x="10" y="124" width="135" height="52" rx="8" /><text class="mid" x="77.5" y="146" font-weight="600">2</text><text class="sub mid" x="77.5" y="165">incorrect usage</text>
+      <rect class="op" x="170" y="20" width="135" height="56" rx="8" /><text class="mid" x="237.5" y="44">Load the</text><text class="mid" x="237.5" y="62">program</text>
+      <path class="arrow" d="M305 48 H328" /><path class="arrow dashed" d="M237.5 76 V122" />
+      <rect class="eval" x="170" y="124" width="135" height="52" rx="8" /><text class="mid" x="237.5" y="146" font-weight="600">3</text><text class="sub mid" x="237.5" y="165">bytecode refused</text>
+      <rect class="op" x="330" y="20" width="135" height="56" rx="8" /><text class="mid" x="397.5" y="44">Read the</text><text class="mid" x="397.5" y="62">contexts</text>
+      <path class="arrow" d="M465 48 H488" /><path class="arrow dashed" d="M397.5 76 V122" />
+      <rect class="eval" x="330" y="124" width="135" height="52" rx="8" /><text class="mid" x="397.5" y="146" font-weight="600">6</text><text class="sub mid" x="397.5" y="165">can't be used</text>
+      <rect class="op" x="490" y="20" width="135" height="56" rx="8" /><text class="mid" x="557.5" y="44">Load the</text><text class="mid" x="557.5" y="62">bindings</text>
+      <path class="arrow" d="M625 48 H648" /><path class="arrow dashed" d="M557.5 76 V122" />
+      <rect class="eval" x="490" y="124" width="135" height="52" rx="8" /><text class="mid" x="557.5" y="146" font-weight="600">4</text><text class="sub mid" x="557.5" y="165">can't be used</text>
+      <rect class="op" x="650" y="20" width="75" height="56" rx="8" /><text class="mid" x="687.5" y="53">Run</text>
+      <path class="arrow" d="M725 48 H748" /><path class="arrow dashed" d="M687.5 76 V122" />
+      <rect class="eval" x="650" y="124" width="75" height="52" rx="8" /><text class="mid" x="687.5" y="146" font-weight="600">1</text><text class="sub mid" x="687.5" y="165">failed</text>
+      <rect class="ext" x="750" y="20" width="65" height="56" rx="8" /><text class="mid" x="782" y="44" font-weight="600">0</text><text class="sub mid" x="782" y="63">normal</text>
     </svg>
     <figcaption>Exit code 5, not shown, means an error in <code>rede-net</code> itself, at any step.</figcaption>
   </figure>
@@ -57,6 +63,7 @@ rede-net help</code></pre>
 
   <h3>Options</h3>
   <ul>
+    <li><code>--contexts</code> names a file with the contexts that the application is started with. See <a href="N015_StartingWithContexts.html">Starting with Contexts</a>.</li>
     <li><code>--trace</code> writes what happens to stderr. See <a href="N006_Tracing.html">Tracing</a>.</li>
     <li><code>--max-depth</code> sets how deep evaluations may nest, 1000 by default. See <a href="N003_StartupAndEvaluation.html">Startup and Evaluation</a>.</li>
   </ul>
@@ -73,14 +80,14 @@ rede-net help</code></pre>
 
 <section id="how">
   <h2>How it works</h2>
-  <p><code>CliApp.Run</code> takes the arguments and two writers, and returns the exit code. For <code>run</code>, it loads the program with <code>RedeProgram.Load</code>, creates the <code>BindingSet</code>, prints the warnings of both, and hands them to an <code>Interpreter</code>.</p>
-  <p>Each feature below it reports failure with an exception of its own type: <code>BytecodeRefusedException</code>, <code>BindingLoadException</code> or <code>RedeRuntimeException</code>. The runner turns each type into one exit code in a single place. Any other exception is a mistake in <code>rede-net</code>, and is printed in full with exit code 5.</p>
+  <p><code>CliApp.Run</code> takes the arguments and two writers, and returns the exit code. For <code>run</code>, it loads the program with <code>RedeProgram.Load</code>, reads the contexts with <code>StartingContexts.Read</code>, creates the <code>BindingSet</code>, prints the warnings of both, and hands them to an <code>Interpreter</code>.</p>
+  <p>Each feature below it reports failure with an exception of its own type: <code>BytecodeRefusedException</code>, <code>ContextsRefusedException</code>, <code>BindingLoadException</code> or <code>RedeRuntimeException</code>. The runner turns each type into one exit code in a single place. Any other exception is a mistake in <code>rede-net</code>, and is printed in full with exit code 5.</p>
 
   <h3>The console's encoding</h3>
   <p>Bindings write UTF-8 bytes, and a Windows console shows them correctly only when it is set to UTF-8. <code>Program</code> sets that before the run. The setting belongs to the console and not to the process, so it is put back at the end. Otherwise it would affect whatever the user runs next in the same window.</p>
 
   <h3>Being replaced and being stopped</h3>
-  <p>The bytecode file is read whole and closed before the program starts, so that a new build can replace it during a run. A tool may stop a program by ending the process without notice. The runner holds nothing that would be left behind, and starts no other processes.</p>
+  <p>The bytecode file is read whole and closed before the program starts, so that a new build can replace it during a run. The file with the contexts is too, so a tool can delete it. A tool may stop a program by ending the process without notice. The runner holds nothing that would be left behind, and starts no other processes.</p>
 
   <h3>Where the code is</h3>
   <div class="scroll"><table>
@@ -104,6 +111,7 @@ rede-net help</code></pre>
     <tr><td>A missing binding gives a warning, then an error with its place in the source, and exit code 1</td><td><code>Without_the_binding_the_run_fails_naming_the_operation_and_the_source</code></td></tr>
     <tr><td>Exit code 3 for refused or missing bytecode</td><td><code>Refused_bytecode_has_its_own_exit_code</code></td></tr>
     <tr><td>Exit code 4 for a binding that doesn't fit or isn't there</td><td><code>A_binding_that_cannot_be_loaded_has_its_own_exit_code</code></td></tr>
+    <tr><td>Contexts come from a file, and exit code 6 means that they can't be used</td><td><code>Contexts_are_given_in_a_file</code>, <code>Contexts_that_can_not_be_used_have_their_own_exit_code</code></td></tr>
     <tr><td>Exit code 2 and the usage for incorrect commands</td><td><code>Incorrect_usage_has_its_own_exit_code</code></td></tr>
     <tr><td><code>version --json</code> gives the manifest's facts</td><td><code>Version_json_has_the_manifests_facts</code></td></tr>
     <tr><td><code>version</code> shows the commit</td><td><code>Version_shows_the_commit_it_was_built_from</code></td></tr>
@@ -137,7 +145,6 @@ rede-net help</code></pre>
   <p><span class="chip none">planned</span> &nbsp;The commands, the streams and the existing exit codes stay as they are. The rest of this page describes the runtime as it is now.</p>
   <div class="scroll"><table>
     <tr><th>From</th><th>What changes here</th></tr>
-    <tr><td class="id"><a href="N015_StartingWithContexts.html">N015</a></td><td><code>run</code> gets the option <code>--contexts &lt;file.json&gt;</code>, and exit code 6 when the contexts in it can't be used.</td></tr>
     <tr><td class="id"><a href="N016_LanguageVersions.html">N016</a></td><td><code>version</code> also gives the language versions that the runtime supports. <code>run</code> refuses a program in another one with exit code 3.</td></tr>
   </table></div>
   <p class="small"><a href="FeatureMap.html#v020">All of version 0.2.0</a></p>

@@ -36,12 +36,7 @@ public sealed class RedeProgram
             throw new BytecodeRefusedException(problems);
         }
 
-        // Valid, but nothing can supply contexts at startup yet (S-INIT-1). rede-lang rejects these too (RL2013).
-        var undefined = module.Operations
-            .Where(operation => operation.IsWhenInitialized && operation.Parameters.Count > 0)
-            .Select(operation => $"Operation '{operation.Id}' occurs when initialized but has parameters, and nothing can supply contexts at startup yet (S-INIT-1).")
-            .ToList();
-        return undefined.Count == 0 ? new RedeProgram(module) : throw new BytecodeRefusedException(undefined);
+        return new RedeProgram(module);
     }
 
     /// <summary>Where a declaration starts, when the debug section says.</summary>

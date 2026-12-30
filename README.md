@@ -35,12 +35,12 @@ $console = "src/Rede.Net.Bindings.Console/bin/Debug/net11.0"
 ```
 
 ```text
-rede-net run <program.redebc> [<binding folder>...] [--trace] [--max-depth <n>]
+rede-net run <program.redebc> [<binding folder>...] [--contexts <file.json>] [--trace] [--max-depth <n>]
 rede-net version [--json]
 rede-net help
 ```
 
-`run` uses exactly the bindings it is given and never looks for others. A program's output goes to stdout; warnings, errors and the trace go to stderr. Both are UTF-8. An error starts with its place in the Rede source when the bytecode has debug information, as in `main.rede(3,9): error: …`.
+`run` uses exactly the bindings it is given and never looks for others. `--contexts` starts the program with [the contexts in a file](.dev/Features/N015_StartingWithContexts.html), such as `{ "$app:Settings": { "greeting": "Hi" } }`. A program's output goes to stdout; warnings, errors and the trace go to stderr. Both are UTF-8. An error starts with its place in the Rede source when the bytecode has debug information, as in `main.rede(3,9): error: …`.
 
 | Exit code | Meaning |
 |---|---|
@@ -50,6 +50,7 @@ rede-net help
 | 3 | The bytecode was refused: unreadable, another version, or invalid. |
 | 4 | A binding can't be loaded, or doesn't fit the program or this runtime. |
 | 5 | An error in `rede-net` itself. |
+| 6 | The contexts can't be used: unreadable, or they don't suit the program. |
 
 `version --json` prints the facts of the installed manifest under the same names, and the commit it was built from: `{"id":"rede.net","version":"0.2.0","commit":"…","bytecodeVersions":[0],"bindingContractVersions":[0]}`. `version` prints them for people.
 

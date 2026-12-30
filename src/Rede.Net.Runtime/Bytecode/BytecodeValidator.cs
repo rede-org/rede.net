@@ -132,6 +132,11 @@ internal sealed class BytecodeValidator
             Require(IsContext(parameter.Type), $"{where}: parameter '{parameter.Name}' has type '{parameter.Type}', which is not a context.");
         }
 
+        // At most one context of each type can be given at startup (S-INIT-2).
+        Require(
+            !operation.IsWhenInitialized || operation.Parameters.DistinctBy(parameter => parameter.Type).Count() == operation.Parameters.Count,
+            $"{where} occurs when initialized, so it can't require two contexts of one type.");
+
         var conditions = operation.Qualifications.OfType<ConditionQualification>().ToList();
         for (var index = 0; index < conditions.Count; index++)
         {

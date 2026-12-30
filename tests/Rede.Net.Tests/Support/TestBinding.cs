@@ -1,3 +1,4 @@
+using System.Text;
 using Rede.Net.Bindings;
 using Rede.Net.Runtime;
 using Rede.Net.Runtime.Bindings;
@@ -36,8 +37,12 @@ internal sealed class TestBinding(Func<BindingCall, Task>? perform = null) : ICa
     public (string Trace, RedeRuntimeException? Failure) Run(RedeProgram program, int maxDepth = InterpreterOptions.DefaultMaxEvaluationDepth) =>
         Run(program, [Package()], maxDepth);
 
+    /// <summary>The same, started with contexts as JSON.</summary>
+    public (string Trace, RedeRuntimeException? Failure) Run(RedeProgram program, string contexts) =>
+        Run(program, [Package()], contexts: StartingContexts.Read(Encoding.UTF8.GetBytes(contexts), program));
+
     public static (string Trace, RedeRuntimeException? Failure) Run(
-        RedeProgram program, IReadOnlyList<BindingPackage> packages, int maxDepth = InterpreterOptions.DefaultMaxEvaluationDepth)
+        RedeProgram program, IReadOnlyList<BindingPackage> packages, int maxDepth = InterpreterOptions.DefaultMaxEvaluationDepth, StartingContexts? contexts = null)
     {
         using var trace = new StringWriter();
         var interpreter = new Interpreter(
@@ -47,7 +52,7 @@ internal sealed class TestBinding(Func<BindingCall, Task>? perform = null) : ICa
         RedeRuntimeException? failure = null;
         try
         {
-            interpreter.Run();
+            interpreter.Run(contexts);
         }
         catch (RedeRuntimeException exception)
         {
