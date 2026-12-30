@@ -75,6 +75,8 @@ internal static class Modules
 
     public static string Convert(string type = "String") => $$"""{ "op": "convert", "type": "{{type}}" }""";
 
+    public static string Text(int count) => $$"""{ "op": "text", "count": {{count}} }""";
+
     public static string As(string type) => $$"""{ "op": "as", "context": "{{type}}" }""";
 
     /// <summary>The instruction for one context, or for several that were pushed.</summary>

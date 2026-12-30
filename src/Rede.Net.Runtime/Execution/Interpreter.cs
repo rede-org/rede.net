@@ -161,6 +161,16 @@ public sealed class Interpreter
             case ConvertInstruction:
                 stack.Push(new TextValue(((NumberValue)stack.Pop()).Value.ToString()));
                 break;
+            case TextInstruction { Count: var count }:
+                // The last part is on top.
+                var parts = new string[count];
+                for (var position = count - 1; position >= 0; position--)
+                {
+                    parts[position] = ((TextValue)stack.Pop()).Value;
+                }
+
+                stack.Push(new TextValue(string.Concat(parts)));
+                break;
             case AsInstruction @as:
                 stack.Push(_instances.CreateWithPrimary(@as.Context, (DataValue)stack.Pop()));
                 break;
@@ -184,12 +194,17 @@ public sealed class Interpreter
         return _instances.CreateWithOtherPrimary(type, data, calculate(_instances.PrimaryOf(type, data)));
     }
 
-    private NumberValue Calculate(string name, DataValue left, DataValue right, BytecodeOperation operation, int instruction)
+    private DataValue Calculate(string name, DataValue left, DataValue right, BytecodeOperation operation, int instruction)
     {
+        if (name == Operators.Join)
+        {
+            return new TextValue(((TextValue)left).Value + ((TextValue)right).Value);
+        }
+
         var (a, b) = (((NumberValue)left).Value, ((NumberValue)right).Value);
         try
         {
-            return new(name switch
+            return new NumberValue(name switch
             {
                 Operators.Add => Arithmetic.Add(a, b),
                 Operators.Subtract => Arithmetic.Subtract(a, b),

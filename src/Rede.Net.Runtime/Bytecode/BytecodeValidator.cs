@@ -247,6 +247,22 @@ internal sealed class BytecodeValidator
                     stack.Push(type);
                     break;
 
+                case TextInstruction { Count: var parts }:
+                    if (!Require(parts >= 1, $"{at}: 'text' has count {parts}, but needs at least 1.")
+                        || !Require(stack.Count >= parts, $"{at}: 'text' needs {parts} texts on the stack, but it has {stack.Count} value(s)."))
+                    {
+                        return;
+                    }
+
+                    for (var popped = 0; popped < parts; popped++)
+                    {
+                        var part = stack.Pop();
+                        Require(part == BuiltInTypes.String, $"{at}: 'text' received '{part}', which is not a String.");
+                    }
+
+                    stack.Push(BuiltInTypes.String);
+                    break;
+
                 case AsInstruction { Context: var context }:
                     if (!_types.TryGetValue(context, out var created))
                     {
