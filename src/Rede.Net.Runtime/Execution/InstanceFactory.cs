@@ -26,6 +26,21 @@ internal sealed class InstanceFactory(IReadOnlyDictionary<string, BytecodeType> 
         return type.Kind == BytecodeTypeKind.Context ? new ContextInstance(typeId, data) : data;
     }
 
+    /// <summary>
+    /// A new instance with another primary value, and the other data of <paramref name="original"/> (S-NUM-3). Values
+    /// can't change, so the two can hold the same ones.
+    /// </summary>
+    public object CreateWithOtherPrimary(string typeId, DataObject original, DataValue primary)
+    {
+        var type = types[typeId];
+        var name = type.Fields.First(field => field.IsPrimary).Name;
+        var data = new DataObject([.. original.Fields.Select(field => field.Key == name ? new(name, primary) : field)]);
+        return type.Kind == BytecodeTypeKind.Context ? new ContextInstance(typeId, data) : data;
+    }
+
+    /// <summary>The primary value of a context or record.</summary>
+    public DataValue PrimaryOf(string typeId, DataObject data) => data[types[typeId].Fields.First(field => field.IsPrimary).Name];
+
     public static DataValue CreateConstant(BytecodeValue constant) => constant.Type switch
     {
         BuiltInTypes.Num => new NumberValue(Number.Parse(constant.Value)),

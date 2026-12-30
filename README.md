@@ -45,7 +45,7 @@ rede-net help
 | Exit code | Meaning |
 |---|---|
 | 0 | The program ended normally. |
-| 1 | The program failed: a binding failed, an external operation without a binding occurred, or evaluations nested too deep. |
+| 1 | The program failed: a binding failed, an external operation without a binding occurred, it divided by zero, or evaluations nested too deep. |
 | 2 | Incorrect usage. |
 | 3 | The bytecode was refused: unreadable, another version, or invalid. |
 | 4 | A binding can't be loaded, or doesn't fit the program or this runtime. |

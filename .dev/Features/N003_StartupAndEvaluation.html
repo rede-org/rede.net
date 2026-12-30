@@ -110,12 +110,13 @@ Say Together :: Console Message with Console Message :
   </figure>
 
   <h3>When a run has to stop</h3>
-  <p>A run stops at the first failure. Nothing else occurs, and nothing that was in progress finishes. The error says what went wrong and, when the bytecode has debug information, where in the Rede source the <code>evaluate</code> is that led to it. For an operation that occurred at startup, it gives the place where the operation is declared.</p>
+  <p>A run stops at the first failure. Nothing else occurs, and nothing that was in progress finishes. The error says what went wrong. When the bytecode has debug information, it also gives the place in the Rede source: of the <code>evaluate</code> that led to it, of the division if that was the problem, or of the declaration if the operation occurred at startup.</p>
   <div class="scroll"><table>
     <tr><th>Cause</th><th>What the error names</th></tr>
     <tr><td>An external operation occurs and no binding performs it</td><td>The operation, and its capability with its version</td></tr>
     <tr><td>A binding fails</td><td>The binding, the operation, its capability with its version, and the binding's own message</td></tr>
     <tr><td>Evaluations are nested too deep, 1000 unless <code>--max-depth</code> says otherwise</td><td>The limit, and the six innermost evaluations with the operations that caused them, which usually shows the cycle</td></tr>
+    <tr><td>An operation's logic <a href="N010_NumbersAndArithmetic.html">divides by zero</a></td><td>The operation</td></tr>
   </table></div>
 </section>
 
@@ -129,7 +130,7 @@ Say Together :: Console Message with Console Message :
     <tr><td class="id">S-ORD-1</td><td>Performs operations in the module's order. Provisional: ignores <code>before</code> and <code>after</code>, with a warning at load.</td></tr>
     <tr><td class="id">S-CONC-1</td><td>Performs one operation at a time, and waits for asynchronous bindings.</td></tr>
     <tr><td class="id">S-TERM-1</td><td>Limits how deep evaluations nest. The limit is Rede.Net's own, and programs must not rely on it.</td></tr>
-    <tr><td class="id">S-ERR-1</td><td>Stops at a missing or failing binding, and names the operation, its capability and the place in the source.</td></tr>
+    <tr><td class="id">S-ERR-1</td><td>Stops at a missing or failing binding, and names the operation, its capability and the place in the source. Does the same when an operation divides by zero.</td></tr>
   </table></div>
 </section>
 
@@ -162,7 +163,7 @@ Say Together :: Console Message with Console Message :
 
   <h3>Nesting and waiting</h3>
   <p>Performing an operation and evaluating a context are methods that call each other, so waiting comes from ordinary C# calls: <code>Evaluate</code> returns only when everything it caused has returned. Everything runs on the thread that called <code>Run</code>. A binding can be asynchronous, and the interpreter blocks until its task completes.</p>
-  <p>The interpreter also keeps a list of the evaluations in progress, each with its place in the Rede source. The list's length is what the nesting limit is compared with, and its last entry gives an error its location. Before going deeper, the interpreter also checks how much of the thread's stack is left. A very high limit therefore still ends in a Rede error instead of a crash.</p>
+  <p>The interpreter also keeps a list of the evaluations in progress, each with its place in the Rede source. The list's length is what the nesting limit is compared with, and its last entry gives an error its location. Before going deeper, the interpreter also checks how much of the thread's stack is left. A very high limit therefore still ends in a Rede error instead of a crash. The methods that evaluations nest through are kept small, and instructions that only work with values run in a method of their own, so that the default limit fits on the stack with room to spare.</p>
 
   <h3>Where the code is</h3>
   <div class="scroll"><table>
@@ -230,7 +231,6 @@ Say Together :: Console Message with Console Message :
   <p><span class="chip none">planned</span> &nbsp;What occurs will also depend on conditions and on what the application was started with. Waiting, order and the nesting limit stay as they are. The rest of this page describes the runtime as it is now.</p>
   <div class="scroll"><table>
     <tr><th>From</th><th>What changes here</th></tr>
-    <tr><td class="id"><a href="N010_NumbersAndArithmetic.html">N010</a></td><td>Dividing by zero in a body is a new reason for a run to stop. The error gives the place of the division, not of an <code>evaluate</code>.</td></tr>
     <tr><td class="id"><a href="N011_ReadingAndChangingData.html">N011</a></td><td>An operation can change its inputs, so it matters that they are the same instance, and the order of operations can change a result.</td></tr>
     <tr><td class="id"><a href="N013_Conditions.html">N013</a></td><td>An operation that the contexts qualify still has to meet its conditions when its turn comes.</td></tr>
     <tr><td class="id"><a href="N014_NewInstancesAndNamedValues.html">N014</a></td><td>Each occurrence of an operation keeps names beside its inputs.</td></tr>

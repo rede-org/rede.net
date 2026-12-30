@@ -201,6 +201,36 @@ internal sealed class BytecodeValidator
                     stack.Push(read.Type);
                     break;
 
+                case OperatorInstruction { Operator: var name, Type: var type }:
+                    if (Operators.OperandType(name) is not { } operandType)
+                    {
+                        _problems.Add($"{at}: '{name}' is not an operator.");
+                        return;
+                    }
+
+                    if (!stack.TryPop(out var right) || !stack.TryPop(out var left))
+                    {
+                        _problems.Add($"{at}: '{name}' needs two values on the stack.");
+                        return;
+                    }
+
+                    Require(
+                        left == type && right == operandType && IsOrHolds(type, operandType),
+                        $"{at}: '{name}' for '{type}' received '{left}' and '{right}'.");
+                    stack.Push(type);
+                    break;
+
+                case NegativeInstruction { Type: var type }:
+                    if (!stack.TryPop(out var negated))
+                    {
+                        _problems.Add($"{at}: 'negative' needs a value on the stack.");
+                        return;
+                    }
+
+                    Require(negated == type && IsOrHolds(type, BuiltInTypes.Num), $"{at}: 'negative' for '{type}' received '{negated}'.");
+                    stack.Push(type);
+                    break;
+
                 case AsInstruction { Context: var context }:
                     if (!_types.TryGetValue(context, out var created))
                     {
@@ -294,6 +324,10 @@ internal sealed class BytecodeValidator
                 $"{where}: '{value.Value}' is not a Num in its shortest form.");
         }
     }
+
+    /// <summary>Whether a type is the built-in one, or a context or record whose primary value is.</summary>
+    private bool IsOrHolds(string type, string builtIn) =>
+        type == builtIn || _types.GetValueOrDefault(type)?.Fields.FirstOrDefault(field => field.IsPrimary)?.Type == builtIn;
 
     private BytecodeField? FieldOf(string type, string name) =>
         _types.GetValueOrDefault(type)?.Fields.FirstOrDefault(field => field.Name == name);

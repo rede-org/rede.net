@@ -91,43 +91,115 @@ public sealed class Interpreter
         Trace(new OperationFinished(operation.Id, operation.IsExternal));
     }
 
+    /// <summary>
+    /// Evaluations nest through this method, so its stack frame has to stay small: whatever else instructions need is in
+    /// methods that have returned by then.
+    /// </summary>
     private void RunBody(BytecodeOperation operation, IReadOnlyList<ContextInstance> inputs)
     {
-        // Holds DataValues and ContextInstances. Validation has checked that each instruction finds what it needs.
-        var stack = new Stack<object>();
+        var occurrence = new Occurrence(operation, inputs);
         for (var index = 0; index < operation.Body.Count; index++)
         {
-            switch (operation.Body[index])
+            if (TakeEvaluated(operation.Body[index], occurrence.Stack) is { } instances)
             {
-                case PushInstruction push:
-                    stack.Push(InstanceFactory.CreateConstant(push.Value));
-                    break;
-                case InputInstruction input:
-                    // The instance itself, never a copy (S-INPUT-1).
-                    stack.Push(inputs[operation.Parameters.TakeWhile(parameter => parameter.Name != input.Name).Count()]);
-                    break;
-                case ReadInstruction read:
-                    stack.Push(DataOf(stack.Pop())[read.Name]);
-                    break;
-                case AsInstruction @as:
-                    stack.Push(_instances.CreateWithPrimary(@as.Context, (DataValue)stack.Pop()));
-                    break;
-                case EvaluateInstruction:
-                    Evaluate([(ContextInstance)stack.Pop()], operation, index);
-                    break;
-                case EvaluateTogetherInstruction together:
-                    // The last instance written is on top.
-                    var instances = new ContextInstance[together.Count];
-                    for (var position = instances.Length - 1; position >= 0; position--)
-                    {
-                        instances[position] = (ContextInstance)stack.Pop();
-                    }
-
-                    Evaluate(instances, operation, index);
-                    break;
-                case var unknown:
-                    throw new InvalidOperationException($"Unknown instruction {unknown.GetType()}.");
+                Evaluate(instances, operation, index);
             }
+            else
+            {
+                RunInstruction(operation.Body[index], index, occurrence);
+            }
+        }
+    }
+
+    /// <summary>What an instruction evaluates, taken from the stack, or null if it isn't one that evaluates.</summary>
+    private static ContextInstance[]? TakeEvaluated(BytecodeInstruction instruction, Stack<object> stack)
+    {
+        var count = instruction switch
+        {
+            EvaluateInstruction => 1,
+            EvaluateTogetherInstruction together => together.Count,
+            _ => 0,
+        };
+        if (count == 0)
+        {
+            return null;
+        }
+
+        // The last instance written is on top.
+        var instances = new ContextInstance[count];
+        for (var position = count - 1; position >= 0; position--)
+        {
+            instances[position] = (ContextInstance)stack.Pop();
+        }
+
+        return instances;
+    }
+
+    /// <summary>Runs an instruction that only works with values.</summary>
+    private void RunInstruction(BytecodeInstruction instruction, int index, Occurrence occurrence)
+    {
+        var (operation, stack) = (occurrence.Operation, occurrence.Stack);
+        switch (instruction)
+        {
+            case PushInstruction push:
+                stack.Push(InstanceFactory.CreateConstant(push.Value));
+                break;
+            case InputInstruction input:
+                // The instance itself, never a copy (S-INPUT-1).
+                stack.Push(occurrence.Input(input.Name));
+                break;
+            case ReadInstruction read:
+                stack.Push(DataOf(stack.Pop())[read.Name]);
+                break;
+            case OperatorInstruction { Operator: var name, Type: var type }:
+                var right = (DataValue)stack.Pop();
+                stack.Push(WithPrimary(type, stack.Pop(), left => Calculate(name, left, right, operation, index)));
+                break;
+            case NegativeInstruction { Type: var type }:
+                stack.Push(WithPrimary(type, stack.Pop(), value => new NumberValue(Arithmetic.Negative(((NumberValue)value).Value))));
+                break;
+            case AsInstruction @as:
+                stack.Push(_instances.CreateWithPrimary(@as.Context, (DataValue)stack.Pop()));
+                break;
+            default:
+                throw new InvalidOperationException($"Unknown instruction {instruction.GetType()}.");
+        }
+    }
+
+    /// <summary>
+    /// Replaces a value by what is calculated from it. For a context or record that is its primary value, and the result
+    /// is a new instance (S-NUM-3).
+    /// </summary>
+    private object WithPrimary(string type, object value, Func<DataValue, DataValue> calculate)
+    {
+        if (BuiltInTypes.IsBuiltIn(type))
+        {
+            return calculate((DataValue)value);
+        }
+
+        var data = DataOf(value);
+        return _instances.CreateWithOtherPrimary(type, data, calculate(_instances.PrimaryOf(type, data)));
+    }
+
+    private NumberValue Calculate(string name, DataValue left, DataValue right, BytecodeOperation operation, int instruction)
+    {
+        var (a, b) = (((NumberValue)left).Value, ((NumberValue)right).Value);
+        try
+        {
+            return new(name switch
+            {
+                Operators.Add => Arithmetic.Add(a, b),
+                Operators.Subtract => Arithmetic.Subtract(a, b),
+                Operators.Multiply => Arithmetic.Multiply(a, b),
+                Operators.Divide => Arithmetic.Divide(a, b),
+                Operators.Remainder => Arithmetic.Remainder(a, b),
+                _ => throw new InvalidOperationException($"Unknown operator '{name}'."),
+            });
+        }
+        catch (DivideByZeroException exception)
+        {
+            throw new RedeRuntimeException(
+                $"Operation '{operation.Id}' divided by zero.", _program.LocationOf(operation.Id, instruction), exception);
         }
     }
 
@@ -220,6 +292,17 @@ public sealed class Interpreter
     }
 
     private void Trace(TraceEvent traceEvent) => _options.Trace?.Invoke(traceEvent);
+
+    /// <summary>One occurrence of an operation, with the instances for its parameters, in the parameters' order.</summary>
+    private sealed class Occurrence(BytecodeOperation operation, IReadOnlyList<ContextInstance> inputs)
+    {
+        public BytecodeOperation Operation { get; } = operation;
+
+        /// <summary>Holds DataValues and ContextInstances. Validation has checked that each instruction finds what it needs.</summary>
+        public Stack<object> Stack { get; } = new();
+
+        public ContextInstance Input(string name) => inputs[Operation.Parameters.TakeWhile(parameter => parameter.Name != name).Count()];
+    }
 
     private sealed record ActiveEvaluation(IReadOnlyList<ContextInstance> Instances, string Operation, SourceLocation? Location);
 }

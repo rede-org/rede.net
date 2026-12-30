@@ -10,8 +10,8 @@
 <main>
 <header>
   <h1>N010 · Numbers and Arithmetic</h1>
-  <p><span class="chip none">planned</span> &nbsp;Carries out S-NUM-1 for L008, and will carry out S-NUM-2 and S-NUM-3 for L013</p>
-  <p class="small">Part of <a href="FeatureMap.html#v020">version 0.2.0</a>. The number type and <code>as</code> are built. Arithmetic is not. <a href="FeatureMap.html">Back to the feature map</a></p>
+  <p><span class="chip good">implemented</span> &nbsp;Carries out S-NUM-1, S-NUM-2 and S-NUM-3, for L008 and L013</p>
+  <p class="small"><a href="FeatureMap.html">Back to the feature map</a></p>
 </header>
 
 <section id="purpose">
@@ -44,20 +44,20 @@
 <section id="rules">
   <h2>Language rules</h2>
   <div class="scroll"><table>
-    <tr><th>Rule</th><th>What the runtime will do</th></tr>
-    <tr><td class="id">S-NUM-1</td><td>Keep exact decimals of any size, and compare them by value.</td></tr>
-    <tr><td class="id">S-NUM-2</td><td>Calculate as in the table above, with the left side worked out first.</td></tr>
-    <tr><td class="id">S-NUM-3</td><td>Give the result the type that the bytecode states, as a new instance if that is a context or record.</td></tr>
-    <tr><td class="id">S-AS-1</td><td>Make a record as well as a context with <code>as</code>.</td></tr>
-    <tr><td class="id">S-ERR-1</td><td>Stop the program when its logic divides by zero.</td></tr>
+    <tr><th>Rule</th><th>What the runtime does</th></tr>
+    <tr><td class="id">S-NUM-1</td><td>Keeps exact decimals of any size, and compares them by value.</td></tr>
+    <tr><td class="id">S-NUM-2</td><td>Calculates as in the table above, with the left side worked out first.</td></tr>
+    <tr><td class="id">S-NUM-3</td><td>Gives the result the type that the bytecode states, as a new instance if that is a context or record.</td></tr>
+    <tr><td class="id">S-AS-1</td><td>Makes a record as well as a context with <code>as</code>.</td></tr>
+    <tr><td class="id">S-ERR-1</td><td>Stops the program when its logic divides by zero.</td></tr>
   </table></div>
 </section>
 
 <section id="how">
   <h2>How it works</h2>
   <h3>The number type</h3>
-  <p>.NET has no exact decimal type without a limit: <code>decimal</code> stops at 28 digits. A new type, <code>Number</code>, holds a whole number of any size and how many of its digits are after the decimal point. <code>2.5</code> is 25 with one digit after the point. Zeros at the end are always removed, so equal numbers have equal parts.</p>
-  <p>It goes in <code>Rede.Net.Bindings</code>, since bindings receive numbers too. Its text form is the one that the <a href="https://github.com/rede-org/rede-compiler/blob/main/.dev/Reference/Bytecode.md#numbers">bytecode</a> uses. That form serves three purposes: reading constants, <a href="N012_TextFromValues.html">turning numbers into text</a>, and writing traces.</p>
+  <p>.NET has no exact decimal type without a limit: <code>decimal</code> stops at 28 digits. <code>Number</code> holds a whole number of any size and how many of its digits are after the decimal point. <code>2.5</code> is 25 with one digit after the point. Zeros at the end are always removed, so equal numbers have equal parts.</p>
+  <p>It is in <code>Rede.Net.Bindings</code>, since bindings receive numbers too. Its text form is the one that the <a href="https://github.com/rede-org/rede-compiler/blob/main/.dev/Reference/Bytecode.md#numbers">bytecode</a> uses. That form serves three purposes: reading constants, <a href="N012_TextFromValues.html">turning numbers into text</a>, and writing traces.</p>
 
   <h3>Dividing</h3>
   <p>Both sides are written as whole numbers and the fraction is reduced. Its digits end exactly when the lower part has no prime factors but 2 and 5, and then the quotient is worked out in full. Otherwise it is worked out to 34 significant digits and rounded. A quotient halfway between two such numbers would have digits that end, so the rounding never has a tie to settle.</p>
@@ -67,38 +67,42 @@
     <tr><th>Instruction</th><th>What the interpreter does</th></tr>
     <tr><td class="id"><code>push</code></td><td>Reads decimals. Loading accepts a <code>Num</code> only in its shortest form, so <code>2.50</code> or <code>-0</code> refuses the module.</td></tr>
     <tr><td class="id"><code>as</code></td><td>Makes a record if the type it names is one. The property is still called <code>context</code>.</td></tr>
-    <tr><td class="id"><code>operator</code></td><td>Takes the right value and then the left, and calculates. Its <code>type</code> says whether the result is a number or a new instance. <code>join</code> works the same way for text, and belongs to <a href="N012_TextFromValues.html">Text from Values</a>.</td></tr>
+    <tr><td class="id"><code>operator</code></td><td>Takes the right value and then the left, and calculates. Its <code>type</code> says whether the result is a number or a new instance. <code>join</code> is for text, and belongs to <a href="N012_TextFromValues.html">Text from Values</a>.</td></tr>
     <tr><td class="id"><code>negative</code></td><td>The same, for one value.</td></tr>
   </table></div>
-  <p>For a context or record, the calculation uses the primary value, which is always named <code>itself</code>, and replaces it in a copy of the data. Values can't change, so the other data can be shared with the original (<a href="N011_ReadingAndChangingData.html#how">why that is safe</a>).</p>
+  <p>For a context or record, the calculation uses the primary value, and replaces it in a copy of the data. Values can't change, so the other data can be shared with the original (<a href="N011_ReadingAndChangingData.html#how">why that is safe</a>).</p>
 
-  <h3>Where the code will be</h3>
+  <h3>Where the code is</h3>
   <div class="scroll"><table>
     <tr><th>What</th><th>File, under <code>src/</code></th></tr>
-    <tr><td><code>Number</code>, and <code>NumberValue</code> in place of <code>IntegerValue</code></td><td><code>Rede.Net.Bindings/</code></td></tr>
-    <tr><td>Arithmetic</td><td><code>Rede.Net.Runtime/Execution/Arithmetic.cs</code>, new</td></tr>
+    <tr><td><code>Number</code>, and <code>NumberValue</code>, which holds one as a value</td><td><code>Rede.Net.Bindings/Number.cs</code>, <code>DataValue.cs</code></td></tr>
+    <tr><td>Arithmetic</td><td><code>Rede.Net.Runtime/Execution/Arithmetic.cs</code></td></tr>
     <tr><td>The instructions, and checking them</td><td><code>Rede.Net.Runtime/Bytecode/</code></td></tr>
   </table></div>
 </section>
 
 <section id="bindings">
-  <h2>What changes for bindings</h2>
-  <p><a href="N004_CapabilityBindings.html#contract">The binding contract</a> says that a <code>Num</code> is a whole number, and now it can have decimals. In C#, <code>IntegerValue</code> becomes <code>NumberValue</code>. <code>GetNumber</code> is added. <code>GetInteger</code> stays, but fails with a clear message if the number has decimals.</p>
-  <p>The contract stays at version 0. A binding made for runtime 0.1.* is already kept away from 0.2.0 by the range in its manifest, and the console binding only uses text.</p>
+  <h2>What bindings receive</h2>
+  <p><a href="N004_CapabilityBindings.html#contract">The binding contract</a> lets a <code>Num</code> have decimals. In C#, <code>GetNumber</code> gives a <code>Number</code> with every digit. <code>GetInteger</code> gives a whole number, and fails with a clear message if there are decimals. Before runtime 0.2.0, every <code>Num</code> was whole.</p>
+  <p>The contract stayed at version 0. A binding made for runtime 0.1.* is already kept away from 0.2.0 by the range in its manifest, and the console binding only uses text.</p>
 </section>
 
 <section id="verification">
   <h2>Verification</h2>
-  <p>What the tests have to show:</p>
-  <ul>
-    <li>Rede.Compiler's <code>num-values</code> example gives the expected trace, with its 31-digit number intact.</li>
-    <li>Its <code>arithmetic</code> example gives the expected results. It has no operation at startup, so the test adds one (<a href="FeatureMap.html#v020-examples">why</a>).</li>
-    <li>Every operator, on numbers, a context and a record, with positive, negative and decimal values. For <code>%</code>, every combination of signs.</li>
-    <li>Quotients that end after more than 34 digits stay exact. <code>1 / 3</code> and <code>2 / 3</code> show rounding down and up, and very small results still have 34 significant digits.</li>
-    <li>The left side of <code>score + 1</code> is unchanged, and the result has its other data.</li>
-    <li>Dividing by zero names the operation and the place of the division, with and without debug information.</li>
-    <li>Numbers that aren't in their shortest form, unknown operators and unsuitable types are refused.</li>
-  </ul>
+  <p>They are in <code>NumberTests</code> and <code>ArithmeticTests</code>, except where noted.</p>
+  <div class="scroll"><table>
+    <tr><th>Behaviour</th><th>Test</th></tr>
+    <tr><td>Rede.Compiler's <code>num-values</code> example gives the expected trace, with its 31-digit number intact</td><td><code>Num_values_give_the_expected_trace</code>, in <code>ExecutionTests</code></td></tr>
+    <tr><td>Its <code>arithmetic</code> example gives the expected trace, with an operation at startup added (<a href="FeatureMap.html#v020-examples">why</a>)</td><td><code>Arithmetic_gives_the_expected_trace</code></td></tr>
+    <tr><td>Any text for a number gives its shortest form, however many zeros it has</td><td><code>Numbers_are_written_in_their_shortest_form</code>, <code>Any_count_of_zeros_at_the_end_is_removed</code></td></tr>
+    <tr><td>Numbers are compared by value, and written the same way in every region</td><td><code>Numbers_are_compared_by_value</code>, <code>The_computers_region_makes_no_difference</code></td></tr>
+    <tr><td>Every operator gives the right result, for every combination of signs, and rounds up or down as it should</td><td><code>Results_are_what_the_rules_say</code></td></tr>
+    <tr><td>20,000 pairs of numbers give quotients and remainders that satisfy the definitions in S-NUM-2</td><td><code>Quotients_and_remainders_satisfy_their_definitions</code></td></tr>
+    <tr><td>Quotients that end after more than 34 digits stay exact</td><td><code>Quotients_whose_digits_end_are_exact_however_long</code></td></tr>
+    <tr><td>A context or record gives a new one with its other data, and stays as it was</td><td><code>A_context_or_record_gives_a_new_one_and_does_not_change</code></td></tr>
+    <tr><td>Dividing by zero names the operation and, with debug information, the place of the division</td><td><code>Dividing_by_zero_stops_the_program</code></td></tr>
+    <tr><td>Numbers that aren't in their shortest form, unknown operators and unsuitable types are refused</td><td><code>Invalid_modules_are_refused</code>, in <code>LoadingTests</code></td></tr>
+  </table></div>
   <p>Rede.Compiler tests that arithmetic compiles, but runs nothing. These tests are therefore the only ones in the three projects that check the results.</p>
 </section>
 
