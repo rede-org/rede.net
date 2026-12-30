@@ -63,6 +63,15 @@ internal static class BytecodeReader
             throw new BytecodeRefusedException(
                 $"Its bytecode version is {version.GetRawText()}, but this runtime runs version {string.Join(", ", RuntimeInfo.BytecodeVersions)}.");
         }
+
+        // Before decoding, which would only say that it doesn't know some instruction of a newer language.
+        if (root.TryGetProperty("languageVersion", out var language)
+            && language.ValueKind == JsonValueKind.String
+            && !RuntimeInfo.LanguageVersions.Contains(language.GetString()))
+        {
+            throw new BytecodeRefusedException(
+                $"The program is written in Rede {language.GetString()}, but this runtime supports {string.Join(" and ", RuntimeInfo.LanguageVersions)}.");
+        }
     }
 
     /// <summary>The serializer rejects null properties, but lets null through as an entry of a list.</summary>

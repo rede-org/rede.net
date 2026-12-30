@@ -22,6 +22,12 @@ public static class RuntimeInfo
     /// <summary>The <c>.redebc</c> versions it runs.</summary>
     public static IReadOnlyList<int> BytecodeVersions { get; } = [0];
 
+    /// <summary>
+    /// Every version of the Rede language whose programs it runs, as <c>rede.project.json</c> writes them. The bytecode
+    /// version doesn't tell, since a new language version can add instructions without changing it.
+    /// </summary>
+    public static IReadOnlyList<string> LanguageVersions { get; } = ["0.1", "0.2"];
+
     /// <summary>The binding contract versions it hosts.</summary>
     public static IReadOnlyList<int> BindingContractVersions { get; } = [BindingContract.Version];
 }

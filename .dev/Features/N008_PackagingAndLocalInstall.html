@@ -76,6 +76,7 @@
   "version": "0.2.0",
   "displayName": "Rede.Net (interpreter)",
   "bytecodeVersions": [0],
+  "languageVersions": ["0.1", "0.2"],
   "bindingContractVersions": [0],
   "platforms": ["win-x64"],
   "run": {
@@ -90,16 +91,18 @@
     <tr><td class="id"><code>id</code>, <code>version</code></td><td>Which runtime this is. They are also the names of its folders.</td></tr>
     <tr><td class="id"><code>displayName</code></td><td>The name that the user sees.</td></tr>
     <tr><td class="id"><code>bytecodeVersions</code></td><td>The versions of <code>.redebc</code> that it runs.</td></tr>
+    <tr><td class="id"><code>languageVersions</code></td><td>The versions of the Rede language that it supports, as <code>rede.project.json</code> writes them. Without the property, <a href="N016_LanguageVersions.html#tools">it supports only 0.1</a>.</td></tr>
     <tr><td class="id"><code>bindingContractVersions</code></td><td>The versions of <a href="N004_CapabilityBindings.html#contract">the binding contract</a> that it hosts.</td></tr>
     <tr><td class="id"><code>platforms</code></td><td>The platforms that it runs on, as .NET runtime identifiers.</td></tr>
     <tr><td class="id"><code>run</code></td><td>How to <a href="#start">start it</a>.</td></tr>
   </table></div>
-  <p>All of these are required, except <code>contextArguments</code> in <code>run</code>. Reder treats a runtime as damaged if one is missing or null.</p>
+  <p>All of these are required, except <code>languageVersions</code>, and <code>contextArguments</code> in <code>run</code>. Reder treats a runtime as damaged if one is missing or null.</p>
 
   <h3 id="offer">Which runtimes and bindings fit</h3>
-  <p>A tool offers a runtime only if both of these are true:</p>
+  <p>A tool offers a runtime only if all of these are true:</p>
   <ul>
     <li><code>bytecodeVersions</code> has the version that the project's compiler writes;</li>
+    <li><code>languageVersions</code> has the project's language version;</li>
     <li><code>platforms</code> has this computer's .NET runtime identifier, exactly.</li>
   </ul>
   <p>It offers a binding for that runtime only if all of these are true of its <a href="N004_CapabilityBindings.html#manifest"><code>rede.binding.json</code></a>:</p>
@@ -213,10 +216,9 @@
 </section>
 <section id="v020">
   <h2>Changes in 0.2.0</h2>
-  <p><span class="chip none">planned</span> &nbsp;One addition concerns <a href="#relied-on">what tools rely on</a>. The rest of the contract stays as it is. The rest of this page describes the runtime as it is now.</p>
+  <p><span class="chip none">planned</span> &nbsp;The contract with tools is complete. The rest of this page describes the runtime as it is now.</p>
   <div class="scroll"><table>
     <tr><th>From</th><th>What changes here</th></tr>
-    <tr><td class="id"><a href="N016_LanguageVersions.html">N016</a></td><td>The runtime's manifest gets <code>languageVersions</code>, and a tool offers a runtime only if the project's language version is in it. Without the property, a runtime supports only 0.1. <a href="N016_LanguageVersions.html#tools">What changes for tools</a> has the details.</td></tr>
     <tr><td class="id">Release</td><td>The script's check also runs the <code>order-total</code> example.</td></tr>
   </table></div>
   <p class="small"><a href="FeatureMap.html#v020">All of version 0.2.0</a></p>
