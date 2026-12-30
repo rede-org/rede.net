@@ -80,6 +80,11 @@ internal static class BytecodeReader
         {
             Check(operation.Parameters, "parameters");
             Check(operation.Qualifications, "qualifications");
+            foreach (var condition in operation.Qualifications.OfType<ConditionQualification>())
+            {
+                Check(condition.Values, "values");
+            }
+
             Check(operation.Ordering, "ordering");
             Check(operation.Body, "body");
         }
@@ -88,6 +93,10 @@ internal static class BytecodeReader
         {
             Check(debug.Documents, "documents");
             Check(debug.Symbols, "symbols");
+            foreach (var symbol in debug.Symbols)
+            {
+                Check(symbol.Conditions ?? [], "conditions");
+            }
         }
 
         static void Check<T>(IReadOnlyList<T> entries, string name)

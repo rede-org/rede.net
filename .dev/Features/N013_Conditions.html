@@ -10,8 +10,8 @@
 <main>
 <header>
   <h1>N013 · Conditions</h1>
-  <p><span class="chip none">planned</span> &nbsp;Will carry out S-WHEN-1, for L010</p>
-  <p class="small">Part of <a href="FeatureMap.html#v020">version 0.2.0</a>. Nothing on this page is built yet. <a href="FeatureMap.html">Back to the feature map</a></p>
+  <p><span class="chip good">implemented</span> &nbsp;Carries out S-WHEN-1, for L010</p>
+  <p class="small"><a href="FeatureMap.html">Back to the feature map</a></p>
 </header>
 
 <section id="purpose">
@@ -35,49 +35,52 @@ Finish :: ends a Count : operation &lt;count&gt; when count = 0?
     <li><b>Dividing by zero in a condition</b> means that the operation doesn't occur, even with <code>not</code>. That isn't an error.</li>
     <li><b>Nothing occurring isn't an error</b> either.</li>
   </ul>
-  <p>A trace shows each operation that was passed over, with the values that were compared:</p>
+  <p>A <a href="N006_Tracing.html">trace</a> shows each operation that was passed over, with the values that were compared:</p>
   <pre><code>evaluate $app:Count { itself: 0 }
   skip $app:Count Down                                  (0 &gt; 0 doesn't hold)
   perform $app:Finish</code></pre>
+  <p>With <code>not</code>, the remark says <code>(not 0 = 0 doesn't hold)</code>. After a division by zero it says <code>(a condition divided by zero)</code>.</p>
 </section>
 
 <section id="rules">
   <h2>Language rules</h2>
   <div class="scroll"><table>
-    <tr><th>Rule</th><th>What the runtime will do</th></tr>
-    <tr><td class="id">S-WHEN-1</td><td>Check an operation's conditions at its turn, with the data as they are then.</td></tr>
-    <tr><td class="id">S-EVAL-1, S-EVAL-2</td><td>Select by the contexts first, as today, and then by the conditions.</td></tr>
-    <tr><td class="id">S-INIT-1</td><td>Check conditions at startup in the same way.</td></tr>
+    <tr><th>Rule</th><th>What the runtime does</th></tr>
+    <tr><td class="id">S-WHEN-1</td><td>Checks an operation's conditions at its turn, with the data as they are then.</td></tr>
+    <tr><td class="id">S-EVAL-1, S-EVAL-2</td><td>Selects by the contexts first, and then by the conditions.</td></tr>
+    <tr><td class="id">S-INIT-1</td><td>Checks conditions at startup in the same way.</td></tr>
   </table></div>
 </section>
 
 <section id="how">
   <h2>How it works</h2>
-  <p>What an operation requires never changes during a run, so the interpreter keeps its lookup from contexts to operations. Today the lookup leaves out every operation that has a qualification. It will leave out only those that are <code>when initialized</code>, and conditions are checked in the loop, just before each operation would be performed.</p>
-  <p>A condition in the bytecode has a comparison, whether it is negated, and the instructions that work out its two values. They run like a body, with the operation's inputs and a stack of their own, and leave the left and the right value. Loading refuses instructions there that evaluate, change or name anything, so checking a condition can't have an effect.</p>
+  <p>What an operation requires never changes during a run, so the interpreter keeps a lookup from contexts to operations. It leaves out those that are <code>when initialized</code>. Conditions are checked just before each operation would be performed.</p>
+  <p>A condition in the bytecode has a comparison, whether it is negated, and the instructions that work out its two values. They run like a body, with the operation's inputs and a stack of their own, and leave the left and the right value. Loading refuses instructions there that evaluate anything, so checking a condition can't have an effect.</p>
   <p>Conditions are checked in order, and the first that doesn't hold settles it. A program can't tell, because they have no effects.</p>
   <p>Arithmetic reports a division by zero in one way, and whoever runs the instructions decides what it means: a body stops the program, and a condition doesn't hold.</p>
   <div class="scroll"><table>
     <tr><th>What</th><th>File, under <code>src/Rede.Net.Runtime/</code></th></tr>
     <tr><td>Running a list of instructions, shared by bodies and conditions</td><td><code>Execution/Interpreter.cs</code></td></tr>
     <tr><td>The qualification, its comparisons, and checking them</td><td><code>Bytecode/</code></td></tr>
-    <tr><td>Places of conditions in the source</td><td><code>Bytecode/BytecodeModel.cs</code>, as <code>conditions</code> in the debug information</td></tr>
+    <tr><td>Places of conditions in the source, which the events have</td><td><code>Bytecode/BytecodeModel.cs</code>, as <code>conditions</code> in the debug information</td></tr>
     <tr><td>The event for an operation that was passed over, and its line</td><td><code>Tracing/</code></td></tr>
   </table></div>
 </section>
 
 <section id="verification">
   <h2>Verification</h2>
-  <p>What the tests have to show:</p>
-  <ul>
-    <li>Rede.Compiler's <code>conditions</code> example gives the expected trace. It has an operation at startup, so it runs as it is.</li>
-    <li>Each comparison, with and without <code>not</code>, for values that are less, equal and greater.</li>
-    <li>If the first of two operations sets a count to zero, the second, with <code>when count &gt; 0</code>, doesn't occur.</li>
-    <li>Dividing by zero prevents the operation, with and without <code>not</code>, and the program goes on.</li>
-    <li>The letter é stored in two different ways isn't equal.</li>
-    <li>Conditions on external operations and beside <code>when initialized</code> work.</li>
-    <li>Unknown comparisons, wrong numbers of values, and instructions that aren't allowed are refused.</li>
-  </ul>
+  <p>They are in <code>ConditionTests</code>, except where noted.</p>
+  <div class="scroll"><table>
+    <tr><th>Behaviour</th><th>Test</th></tr>
+    <tr><td>Rede.Compiler's <code>conditions</code> example gives the expected trace</td><td><code>Conditions_give_the_expected_trace</code></td></tr>
+    <tr><td>Each comparison is right for numbers that are less, equal and greater, with and without <code>not</code></td><td><code>Numbers_are_compared_by_value</code></td></tr>
+    <tr><td>Texts are equal only if every character is, so the letter é stored in two different ways isn't</td><td><code>Text_is_equal_only_if_every_character_is</code></td></tr>
+    <tr><td>Every condition has to hold, beside <code>when initialized</code></td><td><code>Every_condition_has_to_hold</code></td></tr>
+    <tr><td>Dividing by zero prevents the operation, with and without <code>not</code>, and the program goes on</td><td><code>Dividing_by_zero_in_a_condition_prevents_the_operation</code></td></tr>
+    <tr><td>Conditions on external operations work</td><td><code>An_external_operation_can_have_conditions</code></td></tr>
+    <tr><td>An event has the values, and the condition's place in the source</td><td><code>The_event_says_which_condition_failed</code></td></tr>
+    <tr><td>Unknown comparisons, wrong numbers of values, values that can't be compared, and instructions that aren't allowed are refused</td><td><code>Invalid_modules_are_refused</code>, in <code>LoadingTests</code></td></tr>
+  </table></div>
 </section>
 
 <section id="decisions">

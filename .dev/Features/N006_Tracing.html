@@ -38,6 +38,7 @@ end</code></pre>
     <tr><th>Line</th><th>Meaning</th></tr>
     <tr><td><code>start</code>, <code>end</code></td><td>The application started, and ended normally.</td></tr>
     <tr><td><code>perform …</code></td><td>An operation occurs. A remark says if that is because the application started, or if a binding performs it. Without a remark, the evaluation around it caused it.</td></tr>
+    <tr><td><code>skip …</code></td><td>It was an operation's turn, but it doesn't occur. The remark says why, such as the values for which a <a href="N013_Conditions.html">condition</a> doesn't hold.</td></tr>
     <tr><td><code>evaluate …</code></td><td>A context is evaluated, shown with all of its data, defaults included. Contexts that are evaluated together are on one line, as in <code>evaluate &lt;a { … }, b { … }&gt;</code>.</td></tr>
     <tr><td><code>binding received …</code></td><td>A binding is called with these arguments.</td></tr>
     <tr><td><code>… finished</code></td><td>The operation or evaluation is done, and so is everything it caused. External operations have no such line.</td></tr>
@@ -55,7 +56,7 @@ end</code></pre>
 
 <section id="rules">
   <h2>Language rules</h2>
-  <p>Tracing carries out no rule. It makes the others visible: S-INIT-1 as the operations marked <code>(when initialized)</code>, S-EVAL-1 and S-EVAL-2 as what is nested in each <code>evaluate</code>, and S-CAP-1 as the calls to bindings.</p>
+  <p>Tracing carries out no rule. It makes the others visible: S-INIT-1 as the operations marked <code>(when initialized)</code>, S-EVAL-1 and S-EVAL-2 as what is nested in each <code>evaluate</code>, and S-CAP-1 as the calls to bindings, and S-WHEN-1 as the operations that are passed over.</p>
 </section>
 
 <section id="how">
@@ -95,6 +96,7 @@ end</code></pre>
     <tr><td>Hello world gives the expected trace, character for character</td><td><code>Hello_world_gives_the_expected_trace</code>, in <code>ExecutionTests</code></td></tr>
     <tr><td>Contexts evaluated together are on one line, in the order written</td><td><code>Several_contexts_give_the_expected_trace</code>, in <code>ExecutionTests</code></td></tr>
     <tr><td>Two runs give identical traces</td><td><code>Two_runs_give_identical_traces</code>, in <code>ExecutionTests</code></td></tr>
+    <tr><td>An operation that is passed over has a line with the reason</td><td><code>Conditions_give_the_expected_trace</code>, in <code>ConditionTests</code></td></tr>
     <tr><td>Strings, numbers, records and empty records are written correctly</td><td><code>Traces_show_every_kind_of_value</code>, in <code>ExecutionTests</code></td></tr>
     <tr><td>Records nested 20,000 deep are written in full</td><td><code>Records_can_be_nested_very_deeply</code>, in <code>ExecutionTests</code></td></tr>
     <tr><td>A failed run ends its trace with the reason</td><td><code>An_external_operation_without_a_binding_fails_when_it_occurs</code>, in <code>ExecutionTests</code></td></tr>
@@ -129,7 +131,6 @@ end</code></pre>
   <div class="scroll"><table>
     <tr><th>From</th><th>What changes here</th></tr>
     <tr><td class="id"><a href="N011_ReadingAndChangingData.html">N011</a></td><td>A change has a line: <code>change order(total) to 15</code>. Events hold the data as they were at that moment, not a context that can change later.</td></tr>
-    <tr><td class="id"><a href="N013_Conditions.html">N013</a></td><td>An operation whose conditions don't hold has a line with the values: <code>skip $app:Count Down (0 &gt; 0 doesn't hold)</code>. If a condition divided by zero, the line says so.</td></tr>
     <tr><td class="id"><a href="N015_StartingWithContexts.html">N015</a></td><td>Each context that the application was started with has a line after <code>start</code>: <code>given $app:Settings { … }</code>. An operation at startup whose contexts weren't given has one too: <code>skip $app:Greet ($app:Settings wasn't given)</code>.</td></tr>
   </table></div>
   <p class="small"><a href="FeatureMap.html#v020">All of version 0.2.0</a></p>

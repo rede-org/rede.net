@@ -132,6 +132,12 @@ internal sealed class BytecodeValidator
             Require(IsContext(parameter.Type), $"{where}: parameter '{parameter.Name}' has type '{parameter.Type}', which is not a context.");
         }
 
+        var conditions = operation.Qualifications.OfType<ConditionQualification>().ToList();
+        for (var index = 0; index < conditions.Count; index++)
+        {
+            ValidateCondition($"{where}, condition {index}", operation, conditions[index]);
+        }
+
         foreach (var ordering in operation.Ordering)
         {
             Require(ordering.Relation is "before" or "after", $"{where}: ordering relation '{ordering.Relation}' is neither 'before' nor 'after'.");
@@ -145,23 +151,46 @@ internal sealed class BytecodeValidator
             return;
         }
 
-        ValidateBody(where, operation);
+        if (Follow(where, operation, operation.Body) is { } stack)
+        {
+            Require(stack.Count == 0, $"{where}: the body leaves {stack.Count} value(s) on the stack.");
+        }
     }
 
-    /// <summary>Follows the operand stack by type. Stops at the first problem that leaves the stack unknown.</summary>
-    private void ValidateBody(string where, BytecodeOperation operation)
+    private void ValidateCondition(string where, BytecodeOperation operation, ConditionQualification condition)
     {
-        var body = operation.Body;
+        if (!Require(Comparisons.IsKnown(condition.Comparison), $"{where}: '{condition.Comparison}' is not a comparison.")
+            || !Require(
+                !condition.Values.Any(instruction => instruction is EvaluateInstruction or EvaluateTogetherInstruction),
+                $"{where}: a condition can't evaluate anything.")
+            || Follow(where, operation, condition.Values) is not { } stack
+            || !Require(stack.Count == 2, $"{where}: it leaves {stack.Count} value(s) on the stack instead of 2."))
+        {
+            return;
+        }
+
+        var (right, left) = (stack.Pop(), stack.Pop());
+        Require(
+            left == right && Comparisons.CanCompare(condition.Comparison, left),
+            $"{where}: '{condition.Comparison}' can't compare '{left}' with '{right}'.");
+    }
+
+    /// <summary>
+    /// Follows the operand stack by type through a body or a condition's values. Returns the types that are left on it, or
+    /// null after a problem that leaves the stack unknown.
+    /// </summary>
+    private Stack<string>? Follow(string where, BytecodeOperation operation, IReadOnlyList<BytecodeInstruction> instructions)
+    {
         var stack = new Stack<string>();
-        for (var index = 0; index < body.Count; index++)
+        for (var index = 0; index < instructions.Count; index++)
         {
             var at = $"{where}, instruction {index}";
-            switch (body[index])
+            switch (instructions[index])
             {
                 case PushInstruction { Value: var value }:
                     if (!Require(BuiltInTypes.IsBuiltIn(value.Type), $"{at}: 'push' has type '{value.Type}', which is not a built-in type."))
                     {
-                        return;
+                        return null;
                     }
 
                     ValidateValue(value, value.Type, at);
@@ -173,7 +202,7 @@ internal sealed class BytecodeValidator
                     if (parameter is null)
                     {
                         _problems.Add($"{at}: 'input' names '{name}', which is not a parameter of the operation.");
-                        return;
+                        return null;
                     }
 
                     stack.Push(parameter.Type);
@@ -183,19 +212,19 @@ internal sealed class BytecodeValidator
                     if (!stack.TryPop(out var readType))
                     {
                         _problems.Add($"{at}: 'read' needs a context or record on the stack.");
-                        return;
+                        return null;
                     }
 
                     if (!_types.ContainsKey(readType))
                     {
                         _problems.Add($"{at}: 'read' received '{readType}', which has no data.");
-                        return;
+                        return null;
                     }
 
                     if (FieldOf(readType, name) is not { } read)
                     {
                         _problems.Add($"{at}: 'read' names '{name}', which '{readType}' doesn't have.");
-                        return;
+                        return null;
                     }
 
                     stack.Push(read.Type);
@@ -205,13 +234,13 @@ internal sealed class BytecodeValidator
                     if (Operators.OperandType(name) is not { } operandType)
                     {
                         _problems.Add($"{at}: '{name}' is not an operator.");
-                        return;
+                        return null;
                     }
 
                     if (!stack.TryPop(out var right) || !stack.TryPop(out var left))
                     {
                         _problems.Add($"{at}: '{name}' needs two values on the stack.");
-                        return;
+                        return null;
                     }
 
                     Require(
@@ -224,7 +253,7 @@ internal sealed class BytecodeValidator
                     if (!stack.TryPop(out var negated))
                     {
                         _problems.Add($"{at}: 'negative' needs a value on the stack.");
-                        return;
+                        return null;
                     }
 
                     Require(negated == type && IsOrHolds(type, BuiltInTypes.Num), $"{at}: 'negative' for '{type}' received '{negated}'.");
@@ -234,13 +263,13 @@ internal sealed class BytecodeValidator
                 case ConvertInstruction { Type: var type }:
                     if (!Require(type == BuiltInTypes.String, $"{at}: 'convert' can't convert to '{type}'."))
                     {
-                        return;
+                        return null;
                     }
 
                     if (!stack.TryPop(out var converted))
                     {
                         _problems.Add($"{at}: 'convert' needs a value on the stack.");
-                        return;
+                        return null;
                     }
 
                     Require(converted == BuiltInTypes.Num, $"{at}: 'convert' received '{converted}', which is not a Num.");
@@ -251,7 +280,7 @@ internal sealed class BytecodeValidator
                     if (!Require(parts >= 1, $"{at}: 'text' has count {parts}, but needs at least 1.")
                         || !Require(stack.Count >= parts, $"{at}: 'text' needs {parts} texts on the stack, but it has {stack.Count} value(s)."))
                     {
-                        return;
+                        return null;
                     }
 
                     for (var popped = 0; popped < parts; popped++)
@@ -267,20 +296,20 @@ internal sealed class BytecodeValidator
                     if (!_types.TryGetValue(context, out var created))
                     {
                         _problems.Add($"{at}: 'as' names '{context}', which is not a context or record.");
-                        return;
+                        return null;
                     }
 
                     var primary = created.Fields.FirstOrDefault(field => field.IsPrimary);
                     if (primary is null)
                     {
                         _problems.Add($"{at}: 'as' names '{context}', which has no primary value.");
-                        return;
+                        return null;
                     }
 
                     if (!stack.TryPop(out var valueType))
                     {
                         _problems.Add($"{at}: 'as' needs a value on the stack.");
-                        return;
+                        return null;
                     }
 
                     Require(valueType == primary.Type, $"{at}: 'as' received '{valueType}', but the primary value of '{context}' is '{primary.Type}'.");
@@ -291,7 +320,7 @@ internal sealed class BytecodeValidator
                     if (!stack.TryPop(out var evaluated))
                     {
                         _problems.Add($"{at}: 'evaluate' needs a context instance on the stack.");
-                        return;
+                        return null;
                     }
 
                     Require(IsContext(evaluated), $"{at}: 'evaluate' received '{evaluated}', which is not a context.");
@@ -301,7 +330,7 @@ internal sealed class BytecodeValidator
                     if (!Require(count >= 2, $"{at}: 'evaluateTogether' has count {count}, but needs at least 2.")
                         || !Require(stack.Count >= count, $"{at}: 'evaluateTogether' needs {count} context instances on the stack, but it has {stack.Count} value(s)."))
                     {
-                        return;
+                        return null;
                     }
 
                     for (var popped = 0; popped < count; popped++)
@@ -314,14 +343,14 @@ internal sealed class BytecodeValidator
             }
         }
 
-        Require(stack.Count == 0, $"{where}: the body leaves {stack.Count} value(s) on the stack.");
+        return stack;
     }
 
     private void ValidateDebug(BytecodeDebug debug)
     {
-        var bodyLengths = _module.Operations
+        var operations = _module.Operations
             .DistinctBy(operation => operation.Id)
-            .ToDictionary(operation => operation.Id, operation => operation.Body.Count, StringComparer.Ordinal);
+            .ToDictionary(operation => operation.Id, StringComparer.Ordinal);
         var described = new HashSet<string>(StringComparer.Ordinal);
         foreach (var symbol in debug.Symbols)
         {
@@ -332,11 +361,18 @@ internal sealed class BytecodeValidator
                 continue;
             }
 
-            var length = bodyLengths.GetValueOrDefault(symbol.Id);
+            var operation = operations.GetValueOrDefault(symbol.Id);
+            var length = operation?.Body.Count ?? 0;
             Require(
                 symbol.Instructions.Count == 0 || symbol.Instructions.Count == length,
                 $"{where} maps {symbol.Instructions.Count} instruction(s), but the body has {length}.");
-            foreach (var location in symbol.Instructions.Prepend(symbol.Location))
+            var conditions = symbol.Conditions ?? [];
+            Require(
+                symbol.Conditions is null || conditions.Select(condition => condition.Instructions.Count).SequenceEqual(
+                    (operation?.Qualifications ?? []).OfType<ConditionQualification>().Select(condition => condition.Values.Count)),
+                $"{where} doesn't map the instructions of its conditions.");
+            var locations = conditions.SelectMany(condition => condition.Instructions.Prepend(condition.Location));
+            foreach (var location in symbol.Instructions.Prepend(symbol.Location).Concat(locations))
             {
                 Require(
                     location is null || (location.Document >= 0 && location.Document < debug.Documents.Count),

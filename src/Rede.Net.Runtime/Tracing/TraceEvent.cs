@@ -14,6 +14,21 @@ public sealed record ProgramStarted : TraceEvent;
 /// <summary>An operation occurs, for the given reason.</summary>
 public sealed record OperationStarted(string Operation, OperationCause Cause, bool IsExternal) : TraceEvent;
 
+/// <summary>
+/// It was an operation's turn, but it doesn't occur, for the reason that the kind of event gives. That isn't an error.
+/// </summary>
+public abstract record OperationSkipped(string Operation) : TraceEvent;
+
+/// <summary>
+/// A condition doesn't hold for these values (S-WHEN-1). Conditions after it weren't checked. The comparison is one of
+/// <see cref="Bytecode.Comparisons"/>, and if the condition is negated, it does hold.
+/// </summary>
+public sealed record ConditionFailed(
+    string Operation, DataValue Left, string Comparison, DataValue Right, bool Negated, SourceLocation? Location) : OperationSkipped(Operation);
+
+/// <summary>A condition divided by zero, so it doesn't hold, whether or not it is negated (S-WHEN-1).</summary>
+public sealed record ConditionDividedByZero(string Operation, SourceLocation? Location) : OperationSkipped(Operation);
+
 /// <summary>One context instance is evaluated, or several together, in the order written.</summary>
 public sealed record EvaluationStarted(IReadOnlyList<ContextInstance> Instances) : TraceEvent;
 

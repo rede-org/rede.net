@@ -107,10 +107,40 @@ public sealed record BytecodeParameter
 
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
 [JsonDerivedType(typeof(WhenInitializedQualification), "whenInitialized")]
+[JsonDerivedType(typeof(ConditionQualification), "condition")]
 public abstract record BytecodeQualification;
 
 /// <summary><c>when initialized</c> (S-INIT-1).</summary>
 public sealed record WhenInitializedQualification : BytecodeQualification;
+
+/// <summary><c>when count &gt; 0</c> (S-WHEN-1): a comparison of two values that must hold, or must not.</summary>
+public sealed record ConditionQualification : BytecodeQualification
+{
+    /// <summary>Whether the comparison must not hold.</summary>
+    public bool Negated { get; set; }
+
+    /// <summary>One of <see cref="Comparisons"/>.</summary>
+    public required string Comparison { get; init; }
+
+    /// <summary>
+    /// Instructions that start with an empty stack and leave the left value and then the right. They have no effects.
+    /// </summary>
+    public required IReadOnlyList<BytecodeInstruction> Values { get; init; }
+}
+
+public static class Comparisons
+{
+    public const string Equal = "equal";
+    public const string Less = "less";
+    public const string Greater = "greater";
+    public const string LessOrEqual = "lessOrEqual";
+    public const string GreaterOrEqual = "greaterOrEqual";
+
+    public static bool IsKnown(string name) => name is Equal or Less or Greater or LessOrEqual or GreaterOrEqual;
+
+    /// <summary>Whether a known comparison can compare two values of a type. Text can only be equal or not.</summary>
+    public static bool CanCompare(string name, string type) => type == BuiltInTypes.Num || (type == BuiltInTypes.String && name == Equal);
+}
 
 public sealed record BytecodeOrdering
 {
@@ -253,6 +283,16 @@ public sealed record BytecodeSymbol
     public BytecodeLocation? Location { get; init; }
 
     /// <summary>Each body instruction's location, by index; null where there is none.</summary>
+    public IReadOnlyList<BytecodeLocation?> Instructions { get; set; } = [];
+
+    /// <summary>One entry for each of the operation's conditions, in order. Absent if there are none.</summary>
+    public IReadOnlyList<BytecodeConditionLocations>? Conditions { get; init; }
+}
+
+/// <summary>Where a condition and each of its <see cref="ConditionQualification.Values"/> start.</summary>
+public sealed record BytecodeConditionLocations
+{
+    public BytecodeLocation? Location { get; init; }
     public IReadOnlyList<BytecodeLocation?> Instructions { get; set; } = [];
 }
 

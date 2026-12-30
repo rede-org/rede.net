@@ -78,12 +78,13 @@
 
   <h3>Following the stack without running</h3>
   <p>To check a body, the validator goes through its instructions with a stack that holds the names of types instead of values. <code>push</code> adds a built-in type, <code>input</code> adds the type of the parameter it names, <code>read</code> replaces a context or record with the type of the field it names, <code>operator</code> replaces two values with one of the type it states, <code>convert</code> replaces a number with text, <code>text</code> replaces as many texts as it says with one, <code>as</code> replaces a value with a context or record after checking that its primary value has that type, <code>evaluate</code> removes a context, and <code>evaluateTogether</code> removes as many as it says. The interpreter later runs the same instructions on real values, and doesn't have to check them again.</p>
+  <p>The instructions of a <a href="N013_Conditions.html">condition</a> are followed in the same way. They have to leave two values that can be compared, and can't evaluate anything.</p>
 
   <h3>Finding records that contain themselves</h3>
   <p>The validator starts with the types that contain no records, since their defaults end. A type whose records all have defaults that end has one too, so it follows, and so on. Whatever is never reached contains itself, or contains a type that does. This takes one pass and no recursion, however long the chain of records is.</p>
 
   <h3>Places in the source</h3>
-  <p>When the module has debug information, the program can say where a declaration or an instruction is in the Rede source. Only error messages use it. It never affects what a program does, and it may be missing.</p>
+  <p>When the module has debug information, the program can say where a declaration or an instruction is in the Rede source. Error messages and some <a href="N006_Tracing.html">trace events</a> use it. It never affects what a program does, and it may be missing.</p>
 
   <h3>Where the code is</h3>
   <div class="scroll"><table>
@@ -144,7 +145,6 @@
   <div class="scroll"><table>
     <tr><th>From</th><th>What changes here</th></tr>
     <tr><td class="id"><a href="N011_ReadingAndChangingData.html">N011</a></td><td><code>change</code> is new. Following the stack then has to look up the types of places.</td></tr>
-    <tr><td class="id"><a href="N013_Conditions.html">N013</a></td><td>Conditions are a new qualification. Their instructions are followed like a body, and have to leave two values that can be compared. The debug information can have places for them.</td></tr>
     <tr><td class="id"><a href="N014_NewInstancesAndNamedValues.html">N014</a></td><td><code>new</code>, <code>name</code> and <code>named</code> are new. A body's names are followed along with its stack.</td></tr>
     <tr><td class="id"><a href="N015_StartingWithContexts.html">N015</a></td><td>Operations at startup may have parameters, but no two of one type. The step that checks for open rules then has only stated orders left to warn about.</td></tr>
     <tr><td class="id"><a href="N016_LanguageVersions.html">N016</a></td><td>The header check also covers the language version. A program in an unsupported one is refused with a message that names the versions, instead of one from the JSON library about an unknown instruction.</td></tr>

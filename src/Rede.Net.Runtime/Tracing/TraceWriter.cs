@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using Rede.Net.Bindings;
+using Rede.Net.Runtime.Bytecode;
 
 namespace Rede.Net.Runtime.Tracing;
 
@@ -28,6 +29,9 @@ public sealed class TraceWriter(TextWriter output)
             case OperationStarted started:
                 Line($"perform {started.Operation}", started.Cause == OperationCause.Initialization ? "(when initialized)" : "");
                 _depth++;
+                break;
+            case OperationSkipped skipped:
+                Line($"skip {skipped.Operation}", $"({ReasonFor(skipped)})");
                 break;
             case EvaluationStarted started:
                 var evaluated = string.Join(", ", started.Instances.Select(instance => $"{instance.Context} {Format(instance.Value)}"));
@@ -61,6 +65,24 @@ public sealed class TraceWriter(TextWriter output)
                 break;
         }
     }
+
+    private static string ReasonFor(OperationSkipped skipped) => skipped switch
+    {
+        ConditionFailed failed =>
+            $"{(failed.Negated ? "not " : "")}{Format(failed.Left)} {SignOf(failed.Comparison)} {Format(failed.Right)} doesn't hold",
+        ConditionDividedByZero => "a condition divided by zero",
+        _ => throw new ArgumentException($"Unknown event {skipped.GetType()}.", nameof(skipped)),
+    };
+
+    private static string SignOf(string comparison) => comparison switch
+    {
+        Comparisons.Equal => "=",
+        Comparisons.Less => "<",
+        Comparisons.Greater => ">",
+        Comparisons.LessOrEqual => "<=",
+        Comparisons.GreaterOrEqual => ">=",
+        _ => throw new ArgumentException($"Unknown comparison '{comparison}'.", nameof(comparison)),
+    };
 
     private void Line(string text, string remark = "")
     {

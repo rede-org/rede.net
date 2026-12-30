@@ -1,0 +1,190 @@
+start
+  perform $app:Start                                    (when initialized)
+    evaluate $app:Count { itself: 10 }
+      perform $app:In Range
+        evaluate rede.console:Console Message { itself: "In range" }
+          perform rede.console:Write Console Message    (external → binding)
+            binding received message = { itself: "In range" }
+        evaluate finished
+      $app:In Range finished
+      perform $app:Count Down
+        evaluate rede.console:Console Message { itself: "10" }
+          perform rede.console:Write Console Message    (external → binding)
+            binding received message = { itself: "10" }
+        evaluate finished
+        evaluate $app:Count { itself: 9 }
+          perform $app:In Range
+            evaluate rede.console:Console Message { itself: "In range" }
+              perform rede.console:Write Console Message (external → binding)
+                binding received message = { itself: "In range" }
+            evaluate finished
+          $app:In Range finished
+          perform $app:Count Down
+            evaluate rede.console:Console Message { itself: "9" }
+              perform rede.console:Write Console Message (external → binding)
+                binding received message = { itself: "9" }
+            evaluate finished
+            evaluate $app:Count { itself: 8 }
+              perform $app:In Range
+                evaluate rede.console:Console Message { itself: "In range" }
+                  perform rede.console:Write Console Message (external → binding)
+                    binding received message = { itself: "In range" }
+                evaluate finished
+              $app:In Range finished
+              perform $app:Count Down
+                evaluate rede.console:Console Message { itself: "8" }
+                  perform rede.console:Write Console Message (external → binding)
+                    binding received message = { itself: "8" }
+                evaluate finished
+                evaluate $app:Count { itself: 7 }
+                  perform $app:In Range
+                    evaluate rede.console:Console Message { itself: "In range" }
+                      perform rede.console:Write Console Message (external → binding)
+                        binding received message = { itself: "In range" }
+                    evaluate finished
+                  $app:In Range finished
+                  perform $app:Count Down
+                    evaluate rede.console:Console Message { itself: "7" }
+                      perform rede.console:Write Console Message (external → binding)
+                        binding received message = { itself: "7" }
+                    evaluate finished
+                    evaluate $app:Count { itself: 6 }
+                      perform $app:In Range
+                        evaluate rede.console:Console Message { itself: "In range" }
+                          perform rede.console:Write Console Message (external → binding)
+                            binding received message = { itself: "In range" }
+                        evaluate finished
+                      $app:In Range finished
+                      perform $app:Count Down
+                        evaluate rede.console:Console Message { itself: "6" }
+                          perform rede.console:Write Console Message (external → binding)
+                            binding received message = { itself: "6" }
+                        evaluate finished
+                        evaluate $app:Count { itself: 5 }
+                          perform $app:In Range
+                            evaluate rede.console:Console Message { itself: "In range" }
+                              perform rede.console:Write Console Message (external → binding)
+                                binding received message = { itself: "In range" }
+                            evaluate finished
+                          $app:In Range finished
+                          perform $app:Count Down
+                            evaluate rede.console:Console Message { itself: "5" }
+                              perform rede.console:Write Console Message (external → binding)
+                                binding received message = { itself: "5" }
+                            evaluate finished
+                            evaluate $app:Count { itself: 4 }
+                              perform $app:In Range
+                                evaluate rede.console:Console Message { itself: "In range" }
+                                  perform rede.console:Write Console Message (external → binding)
+                                    binding received message = { itself: "In range" }
+                                evaluate finished
+                              $app:In Range finished
+                              perform $app:Count Down
+                                evaluate rede.console:Console Message { itself: "4" }
+                                  perform rede.console:Write Console Message (external → binding)
+                                    binding received message = { itself: "4" }
+                                evaluate finished
+                                evaluate $app:Count { itself: 3 }
+                                  perform $app:In Range
+                                    evaluate rede.console:Console Message { itself: "In range" }
+                                      perform rede.console:Write Console Message (external → binding)
+                                        binding received message = { itself: "In range" }
+                                    evaluate finished
+                                  $app:In Range finished
+                                  perform $app:Count Down
+                                    evaluate rede.console:Console Message { itself: "3" }
+                                      perform rede.console:Write Console Message (external → binding)
+                                        binding received message = { itself: "3" }
+                                    evaluate finished
+                                    evaluate $app:Count { itself: 2 }
+                                      perform $app:In Range
+                                        evaluate rede.console:Console Message { itself: "In range" }
+                                          perform rede.console:Write Console Message (external → binding)
+                                            binding received message = { itself: "In range" }
+                                        evaluate finished
+                                      $app:In Range finished
+                                      perform $app:Count Down
+                                        evaluate rede.console:Console Message { itself: "2" }
+                                          perform rede.console:Write Console Message (external → binding)
+                                            binding received message = { itself: "2" }
+                                        evaluate finished
+                                        evaluate $app:Count { itself: 1 }
+                                          perform $app:In Range
+                                            evaluate rede.console:Console Message { itself: "In range" }
+                                              perform rede.console:Write Console Message (external → binding)
+                                                binding received message = { itself: "In range" }
+                                            evaluate finished
+                                          $app:In Range finished
+                                          perform $app:Count Down
+                                            evaluate rede.console:Console Message { itself: "1" }
+                                              perform rede.console:Write Console Message (external → binding)
+                                                binding received message = { itself: "1" }
+                                            evaluate finished
+                                            evaluate $app:Count { itself: 0 }
+                                              skip $app:In Range (0 >= 1 doesn't hold)
+                                              skip $app:Count Down (0 > 0 doesn't hold)
+                                              skip $app:Fizz (not 0 = 0 doesn't hold)
+                                              perform $app:Finish
+                                                evaluate rede.console:Console Message { itself: "Done!" }
+                                                  perform rede.console:Write Console Message (external → binding)
+                                                    binding received message = { itself: "Done!" }
+                                                evaluate finished
+                                              $app:Finish finished
+                                            evaluate finished
+                                          $app:Count Down finished
+                                          skip $app:Fizz (1 = 0 doesn't hold)
+                                          skip $app:Finish (1 = 0 doesn't hold)
+                                        evaluate finished
+                                      $app:Count Down finished
+                                      skip $app:Fizz    (2 = 0 doesn't hold)
+                                      skip $app:Finish  (2 = 0 doesn't hold)
+                                    evaluate finished
+                                  $app:Count Down finished
+                                  perform $app:Fizz
+                                    evaluate rede.console:Console Message { itself: "Fizz" }
+                                      perform rede.console:Write Console Message (external → binding)
+                                        binding received message = { itself: "Fizz" }
+                                    evaluate finished
+                                  $app:Fizz finished
+                                  skip $app:Finish      (3 = 0 doesn't hold)
+                                evaluate finished
+                              $app:Count Down finished
+                              skip $app:Fizz            (1 = 0 doesn't hold)
+                              skip $app:Finish          (4 = 0 doesn't hold)
+                            evaluate finished
+                          $app:Count Down finished
+                          skip $app:Fizz                (2 = 0 doesn't hold)
+                          skip $app:Finish              (5 = 0 doesn't hold)
+                        evaluate finished
+                      $app:Count Down finished
+                      perform $app:Fizz
+                        evaluate rede.console:Console Message { itself: "Fizz" }
+                          perform rede.console:Write Console Message (external → binding)
+                            binding received message = { itself: "Fizz" }
+                        evaluate finished
+                      $app:Fizz finished
+                      skip $app:Finish                  (6 = 0 doesn't hold)
+                    evaluate finished
+                  $app:Count Down finished
+                  skip $app:Fizz                        (1 = 0 doesn't hold)
+                  skip $app:Finish                      (7 = 0 doesn't hold)
+                evaluate finished
+              $app:Count Down finished
+              skip $app:Fizz                            (2 = 0 doesn't hold)
+              skip $app:Finish                          (8 = 0 doesn't hold)
+            evaluate finished
+          $app:Count Down finished
+          perform $app:Fizz
+            evaluate rede.console:Console Message { itself: "Fizz" }
+              perform rede.console:Write Console Message (external → binding)
+                binding received message = { itself: "Fizz" }
+            evaluate finished
+          $app:Fizz finished
+          skip $app:Finish                              (9 = 0 doesn't hold)
+        evaluate finished
+      $app:Count Down finished
+      skip $app:Fizz                                    (1 = 0 doesn't hold)
+      skip $app:Finish                                  (10 = 0 doesn't hold)
+    evaluate finished
+  $app:Start finished
+end
