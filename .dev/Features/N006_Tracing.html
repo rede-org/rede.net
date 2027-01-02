@@ -129,6 +129,20 @@ end</code></pre>
     <li>The evaluation that exceeds the nesting limit isn't in the trace as an <code>evaluate</code> line. The failure's message names it.</li>
   </ul>
 </section>
+
+<section id="v030">
+  <h2>Changes in 0.3.0</h2>
+  <p><span class="chip none">planned</span> &nbsp;Programs that use nothing new keep the traces they have. The rest of this page describes the runtime as it is now.</p>
+  <div class="scroll"><table>
+    <tr><th>From</th><th>What changes here</th></tr>
+    <tr><td class="id"><a href="N017_OrderAndDependence.html">N017</a></td><td><code>skip</code> has two new reasons: <code>(with …, which didn't occur)</code> and <code>(without …, which occurred)</code>.</td></tr>
+    <tr><td class="id"><a href="N018_OperationHierarchies.html">N018</a></td><td>A child is nested under its parent, with the remark <code>(child)</code>. A default that is passed over names a sibling that occurred.</td></tr>
+    <tr><td class="id"><a href="N019_BoolValuesAndLogic.html">N019</a></td><td>A <code>Bool</code> is written <code>True</code> or <code>False</code>. The remark for a condition has the part that settled it.</td></tr>
+    <tr><td class="id"><a href="N020_Qualifiers.html">N020</a></td><td>Asking a qualifier has no line. If it settles a condition, the remark has its phrase and the values it was given.</td></tr>
+    <tr><td class="id"><a href="N021_RulesThatMustHold.html">N021</a></td><td>A rule that holds has no line. One that doesn't is the reason in <code>failed: …</code>.</td></tr>
+  </table></div>
+  <p class="small"><a href="FeatureMap.html#v030">All of version 0.3.0</a></p>
+</section>
 </main>
 </body>
 </html>

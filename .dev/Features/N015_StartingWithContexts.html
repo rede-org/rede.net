@@ -147,6 +147,17 @@ Greet :: greets as the Settings say : operation &lt;settings&gt; when initialize
     <li>A trace shows the values that were given, secrets included.</li>
   </ul>
 </section>
+
+<section id="v030">
+  <h2>Changes in 0.3.0</h2>
+  <p><span class="chip none">planned</span> &nbsp;The option, the manifest entry and the shape of the file stay as they are. The rest of this page describes the runtime as it is now.</p>
+  <div class="scroll"><table>
+    <tr><th>From</th><th>What changes here</th></tr>
+    <tr><td class="id"><a href="N019_BoolValuesAndLogic.html">N019</a></td><td>A <code>Bool</code> is a JSON <code>true</code> or <code>false</code>. Today, those are always refused.</td></tr>
+    <tr><td class="id"><a href="N021_RulesThatMustHold.html">N021</a></td><td>After the values have been read, the rules of each context are checked. One that breaks a rule is refused, with exit code 6 and a message that names the context and the rule, but not the value.</td></tr>
+  </table></div>
+  <p class="small"><a href="FeatureMap.html#v030">All of version 0.3.0</a></p>
+</section>
 </main>
 </body>
 </html>

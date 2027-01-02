@@ -92,6 +92,18 @@
     <li>Runtime 0.1.0 doesn't check the language version. It refuses 0.2.0 programs that use something new because it doesn't know the instructions, with a less helpful message.</li>
   </ul>
 </section>
+
+<section id="v030">
+  <h2>Changes in 0.3.0</h2>
+  <p><span class="chip none">planned</span> &nbsp;The list of versions gets <code>"0.3.0"</code>, and 0.1.0 and 0.2.0 stay in it. The rest of this page describes the runtime as it is now.</p>
+  <h3>When 0.3.0 is stated</h3>
+  <p>For 0.2.0, the version was stated only in the last step, because every step before it supported only a part. This time it is stated in the first step. Each example of 0.3.0 says that it is in 0.3.0, so no step could run its example otherwise. It is safe, because loading refuses kinds that it doesn't know, and refuses <code>always</code> until rules are checked. A build from the middle of the work can therefore refuse a 0.3.0 program, but not run it wrongly. The decision above changes accordingly.</p>
+  <h3 id="mixed">A gap: capabilities in a newer version</h3>
+  <p>A capability states a language version of its own, and is checked by that version. The bytecode states only the program's. A program in 0.2.0 that uses a capability in 0.3.0 therefore compiles to bytecode that says 0.2.0, but has parts of 0.3.0.</p>
+  <p>This was tried on 2027-01-02 with a context from a 0.3.0 capability that has <code>always this &gt;= 0</code>. The installed runtime 0.2.0 accepted the program, evaluated the context with -5, and ended with exit code 0. It ignores properties that it doesn't know, as the format says, so the rule was dropped without a sign.</p>
+  <p>Runtime 0.3.0 runs such a program correctly, since it supports everything in it. Runtimes that are already installed can't be corrected. The gap has to be closed in Rede.Language or Rede.Compiler. The proposal is that a program can't use a capability in a newer language version than its own, and that this is an error when the program is checked.</p>
+  <p class="small"><a href="FeatureMap.html#v030">All of version 0.3.0</a></p>
+</section>
 </main>
 </body>
 </html>

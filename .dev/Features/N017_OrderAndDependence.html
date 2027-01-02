@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>N017: Order and Dependence</title>
+<link rel="stylesheet" href="features.css" />
+</head>
+<body>
+<main>
+<header>
+  <h1>N017 · Order and Dependence</h1>
+  <p><span class="chip none">planned</span> &nbsp;Will carry out S-ORD-2 and S-WITH-1, for L005 and L019</p>
+  <p class="small">Part of <a href="FeatureMap.html#v030">version 0.3.0</a>. Nothing on this page is built yet. <a href="FeatureMap.html">Back to the feature map</a></p>
+</header>
+
+<section id="purpose">
+  <h2>Purpose</h2>
+  <p>An operation can say that it has its turn <code>before</code> or <code>after</code> another, and that it occurs only <code>with</code> or <code>without</code> another. Until now, the order of operations that respond to the same thing was up to the compiler, and no operation could depend on whether another had occurred.</p>
+  <p>This extends how <a href="N003_StartupAndEvaluation.html">Startup and Evaluation</a> selects operations. Rede.Language calls the features <a href="https://github.com/rede-org/rede-language/blob/main/.dev/Features/L005_OperationOrdering.html">L005</a> and <a href="https://github.com/rede-org/rede-language/blob/main/.dev/Features/L019_WithAndWithout.html">L019</a>.</p>
+</section>
+
+<section id="behaviour">
+  <h2>Behaviour</h2>
+  <pre><code>Divisible By Fifteen :: checks a Count : operation &lt;count&gt; when count % 15 = 0?
+    evaluate "Fizz Buzz" as Console Message.
+
+Divisible By Three :: checks a Count : operation &lt;count&gt; when count % 3 = 0, without Divisible By Fifteen?
+    evaluate "Fizz" as Console Message.
+
+Report :: reports on a Count : operation &lt;count&gt; after all?
+    evaluate "Done." as Console Message.</code></pre>
+  <h3>Order</h3>
+  <ul>
+    <li><b>The runtime follows the list in the bytecode,</b> as it does today. The compiler has already put the operations in an order that satisfies every <code>before</code>, <code>after</code>, <code>before all</code> and <code>after all</code>.</li>
+    <li><b>The warning that an order is ignored goes away,</b> because it no longer is.</li>
+    <li><b>An order doesn't depend on what occurs.</b> If an operation is passed over, the others keep their places.</li>
+  </ul>
+  <h3>Dependence</h3>
+  <ul>
+    <li><b><code>with</code></b> holds if the named operation occurred for the same reason, and <b><code>without</code></b> if it didn't. The named operation always has its turn first.</li>
+    <li><b>The same reason</b> means this startup, this <code>evaluate</code>, or this occurrence of the parent. What happened at an earlier one never counts, and neither does a nested one.</li>
+    <li><b>An operation has occurred once its logic has run,</b> even if it has none. One that was passed over hasn't occurred, whatever the reason was.</li>
+    <li><b>It combines with conditions.</b> All of an operation's qualifications have to hold.</li>
+  </ul>
+  <p>A trace says why an operation was passed over, as it does for conditions:</p>
+  <pre><code>evaluate $app:Count { itself: 30 }
+  perform $app:Divisible By Fifteen
+    …
+  $app:Divisible By Fifteen finished
+  skip $app:Divisible By Three                          (without $app:Divisible By Fifteen, which occurred)
+  perform $app:Report</code></pre>
+  <p>For <code>with</code>, the remark is <code>(with $app:Divisible By Fifteen, which didn't occur)</code>.</p>
+</section>
+
+<section id="rules">
+  <h2>Language rules</h2>
+  <div class="scroll"><table>
+    <tr><th>Rule</th><th>What the runtime will do</th></tr>
+    <tr><td class="id">S-ORD-2</td><td>Perform operations in the module's order, which satisfies every stated order. Refuse a module whose list contradicts one.</td></tr>
+    <tr><td class="id">S-ORD-1</td><td>Stay as it is, for operations without a stated order.</td></tr>
+    <tr><td class="id">S-WITH-1</td><td>Keep track of what occurred for each reason, and check <code>with</code> and <code>without</code> against it.</td></tr>
+  </table></div>
+</section>
+
+<section id="how">
+  <h2>How it works</h2>
+  <p>The interpreter performs the operations of one reason in a loop. That loop gets a set of the operations that have occurred in it. An operation is added when its logic or its binding has finished. The set belongs to the loop, so a nested evaluation has one of its own, and nothing has to be cleared. It is made only when one of the operations has a <code>with</code>, <code>without</code> or <code>default</code> that will look at it.</p>
+  <p>Qualifications are checked in the order in which the bytecode has them, and the first that doesn't hold settles it. A program can't tell, because checking has no effects.</p>
+  <h3>What loading checks</h3>
+  <ul>
+    <li>The relations <code>before</code> and <code>after</code> name an operation that exists, and <code>beforeAll</code> and <code>afterAll</code> name none.</li>
+    <li><code>with</code> and <code>without</code> name an operation that is considered for the same reason, and that is earlier in the list.</li>
+    <li>The list satisfies every stated order. If it doesn't, the module is refused, because running it would do something other than what the program says.</li>
+  </ul>
+  <div class="scroll"><table>
+    <tr><th>What</th><th>File, under <code>src/Rede.Net.Runtime/</code></th></tr>
+    <tr><td class="id">Relations without an operation, and the new qualifications</td><td><code>Bytecode/BytecodeModel.cs</code>, <code>Bytecode/BytecodeReader.cs</code></td></tr>
+    <tr><td class="id">The checks above</td><td><code>Bytecode/BytecodeValidator.cs</code></td></tr>
+    <tr><td class="id">The warning that goes away</td><td><code>RedeProgram.cs</code></td></tr>
+    <tr><td class="id">What has occurred, and checking it</td><td><code>Execution/Interpreter.cs</code></td></tr>
+    <tr><td class="id">The new reasons for being passed over</td><td><code>Tracing/</code></td></tr>
+  </table></div>
+</section>
+
+<section id="verification">
+  <h2>Verification</h2>
+  <p>What the tests have to show:</p>
+  <ul>
+    <li>Rede.Compiler's <code>operation-ordering</code> example gives the expected trace, and no warning. It has operations at startup, so it runs as it is.</li>
+    <li>Its <code>with-and-without</code> example gives the expected traces for 30, 9 and 7. It needs an operation at startup.</li>
+    <li>An operation that was passed over, for any reason, hasn't occurred. One without logic has.</li>
+    <li>Evaluating twice doesn't carry anything over, and neither does an evaluation inside another.</li>
+    <li><code>with</code> and <code>without</code> work at startup, also when the named operation's contexts weren't given.</li>
+    <li>Modules are refused if their list contradicts a stated order, or if <code>with</code> names an operation that is later, missing, or considered for another reason.</li>
+  </ul>
+</section>
+
+<section id="decisions">
+  <h2>Decisions</h2>
+  <div class="scroll"><table>
+    <tr><th>Decision</th><th>Reason</th></tr>
+    <tr><td>Check the list against the stated orders at load, instead of sorting it again</td><td>The compiler decides the order, so that every runtime and tool agrees on it. Checking is cheap, and finds a module that was damaged or made by something else.</td></tr>
+    <tr><td>Name the other operation in the trace</td><td>It is the reason that the operation was passed over, and the lines above show what happened to it.</td></tr>
+  </table></div>
+</section>
+
+<section id="limitations">
+  <h2>Limitations</h2>
+  <ul>
+    <li>A trace doesn't show which orders were stated, only the order that results.</li>
+  </ul>
+</section>
+</main>
+</body>
+</html>

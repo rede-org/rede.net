@@ -140,6 +140,21 @@
     <li>The whole module is held in memory.</li>
   </ul>
 </section>
+
+<section id="v030">
+  <h2>Changes in 0.3.0</h2>
+  <p><span class="chip none">planned</span> &nbsp;Loading learns the new parts of the format. The bytecode version stays 0. The step that warns about open rules has nothing left to warn about. The rest of this page describes the runtime as it is now.</p>
+  <div class="scroll"><table>
+    <tr><th>From</th><th>What changes here</th></tr>
+    <tr><td class="id"><a href="N017_OrderAndDependence.html">N017</a></td><td><code>beforeAll</code> and <code>afterAll</code> are new, and name no operation. The list of operations has to satisfy every stated order. <code>with</code> and <code>without</code> are new qualifications. The warning about ordering goes away.</td></tr>
+    <tr><td class="id"><a href="N018_OperationHierarchies.html">N018</a></td><td><code>childOf</code> and <code>default</code> are new qualifications. Families have to be listed together and can't contain themselves. Names in a child's logic belong to an operation above it.</td></tr>
+    <tr><td class="id"><a href="N019_BoolValuesAndLogic.html">N019</a></td><td><code>Bool</code> is a new built-in type. <code>compare</code>, <code>not</code> and <code>logic</code> are new, and so is the qualification <code>holds</code>. <code>logic</code> has instructions inside it, so the JSON can be up to 300 deep.</td></tr>
+    <tr><td class="id"><a href="N020_Qualifiers.html">N020</a></td><td>Types can have <code>qualifiers</code>, and <code>this</code> and <code>ask</code> are new. No qualifier can ask itself.</td></tr>
+    <tr><td class="id"><a href="N021_RulesThatMustHold.html">N021</a></td><td>Contexts can have rules in <code>always</code>, and <code>verify</code> is a new qualification. Until this is built, a module that has <code>always</code> is refused, because ignoring it would change what the program does.</td></tr>
+    <tr><td class="id"><a href="N016_LanguageVersions.html#v030">N016</a></td><td>The header check accepts 0.3.0.</td></tr>
+  </table></div>
+  <p class="small"><a href="FeatureMap.html#v030">All of version 0.3.0</a></p>
+</section>
 </main>
 </body>
 </html>
