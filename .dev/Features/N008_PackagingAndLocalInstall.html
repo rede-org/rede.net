@@ -213,6 +213,20 @@
     <li>There is no uninstall. Removing a package means deleting its folder.</li>
     <li>The binding's version is written in its manifest by hand. A test fails if it differs from the runtime's.</li>
   </ul>
-</section></main>
+</section>
+
+<section id="v030">
+  <h2>Changes in 0.3.0</h2>
+  <p><span class="chip none">planned</span> &nbsp;<b>These changes concern <a href="#contract">what tools rely on</a>.</b> The manifests' properties, the arguments, the streams and the bytecode version stay as they are. The rest of this page describes the runtime as it is now.</p>
+  <div class="scroll"><table>
+    <tr><th>From</th><th>What changes here</th></tr>
+    <tr><td class="id"><a href="N016_LanguageVersions.html#v030">N016</a></td><td><code>languageVersions</code> in the runtime's manifest gets <code>"0.3.0"</code>, so tools that compare it as exact text offer this runtime for projects in 0.3.0 without being changed.</td></tr>
+    <tr><td class="id"><a href="N019_BoolValuesAndLogic.html">N019</a></td><td>In the file with starting contexts, a <code>Bool</code> is a JSON <code>true</code> or <code>false</code>. A tool that lets someone fill in values needs a way to enter one.</td></tr>
+    <tr><td class="id"><a href="N021_RulesThatMustHold.html">N021</a></td><td>Starting contexts can be refused because they break a rule of the program, with the exit code that exists for contexts that can't be used. A tool that checks values itself can't find this from their types.</td></tr>
+    <tr><td class="id">Release</td><td>The runtime and the console binding become 0.3.0, and are installed beside 0.1.0 and 0.2.0. A project keeps the runtime that it chose. One that moves to runtime 0.3.0 also needs the console binding 0.3.0. The script's check also runs the <code>order-handling</code> example, which prints two lines, so it has to compare more than one.</td></tr>
+  </table></div>
+  <p class="small"><a href="FeatureMap.html#v030">All of version 0.3.0</a></p>
+</section>
+</main>
 </body>
 </html>

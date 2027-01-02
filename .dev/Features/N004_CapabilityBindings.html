@@ -194,6 +194,17 @@
     <li>A binding can be slow or never finish. There is no time limit.</li>
   </ul>
 </section>
+
+<section id="v030">
+  <h2>Changes in 0.3.0</h2>
+  <p><span class="chip none">planned</span> &nbsp;Two additions concern <a href="#contract">the binding contract</a>. It stays at version 0, since bindings that exist work as before. The rest of this page describes the runtime as it is now.</p>
+  <div class="scroll"><table>
+    <tr><th>From</th><th>What changes here</th></tr>
+    <tr><td class="id"><a href="N018_OperationHierarchies.html">N018</a></td><td>A capability's operation without logic can be a child. Its binding receives the contexts of the closest operation above that requires some, under that operation's parameter names. An operation that only groups children is performed without a binding.</td></tr>
+    <tr><td class="id"><a href="N019_BoolValuesAndLogic.html">N019</a></td><td>A <code>Bool</code> is a JSON <code>true</code> or <code>false</code> in a call, and <code>GetBool</code> reads it in C#. A binding that uses it needs the contract's assembly from 0.3.0, so its manifest should name runtime 0.3.* or later.</td></tr>
+  </table></div>
+  <p class="small"><a href="FeatureMap.html#v030">All of version 0.3.0</a></p>
+</section>
 </main>
 </body>
 </html>

@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>N021: Rules That Must Hold</title>
+<link rel="stylesheet" href="features.css" />
+</head>
+<body>
+<main>
+<header>
+  <h1>N021 · Rules That Must Hold</h1>
+  <p><span class="chip none">in design</span> &nbsp;Will carry out S-RULE-1 and S-RULE-2, for L026, and adds a reason to refuse starting contexts</p>
+  <p class="small">Part of <a href="FeatureMap.html#v030">version 0.3.0</a>. Nothing on this page is built yet. <a href="FeatureMap.html">Back to the feature map</a></p>
+</header>
+
+<section id="purpose">
+  <h2>Purpose</h2>
+  <p>A context can say what <code>always</code> holds for its data, and an operation what it <code>verify</code>s when it is done. If such a rule doesn't hold, the program has a mistake, and the runtime stops it. A condition is different: it passes over a case that doesn't apply.</p>
+  <p>Rede.Language calls the feature <a href="https://github.com/rede-org/rede-language/blob/main/.dev/Features/L026_RulesThatMustHold.html">L026</a>. <b>Rules are checked while a program runs, and nothing proves them beforehand.</b> The runtime's messages and pages must not suggest otherwise.</p>
+</section>
+
+<section id="behaviour">
+  <h2>Behaviour</h2>
+  <pre><code>Balance :: Num : context;
+    this is in credit : =&gt; this &gt;= 0;
+    this covers Num : amount =&gt; this &gt;= amount;
+    always this is in credit;
+    always this % 1 = 0.
+
+Fee :: Num : context.
+
+Charge :: takes from a Balance what a Fee says : operation &lt;balance, fee&gt;
+    verify balance covers fee?
+        balance is balance - fee.</code></pre>
+  <h3>When rules are checked</h3>
+  <div class="scroll"><table>
+    <tr><th>When</th><th>What is checked</th></tr>
+    <tr><td class="id">Before the program starts</td><td>Every <code>always</code> of each context that the application is started with</td></tr>
+    <tr><td class="id">At an <code>evaluate</code></td><td>Every <code>always</code> of the contexts that it evaluates, from left to right, before any operation is considered</td></tr>
+    <tr><td class="id">When an operation is done, with everything it evaluated and all of its children</td><td>Every <code>always</code> of the contexts it was given, in the order of its parameters, and then each of its <code>verify</code></td></tr>
+  </table></div>
+  <ul>
+    <li><b>In between, a rule may be broken.</b> An operation can change data in several steps, and a child can finish what its parent began.</li>
+    <li><b>A child completes nothing on its own,</b> since it has no parameters. Only its <code>verify</code> is checked when it is done.</li>
+    <li><b>A context that is never evaluated is never checked,</b> even if it has a name.</li>
+    <li><b>If the operation doesn't occur, its <code>verify</code> isn't checked.</b></li>
+    <li><b>Dividing by zero in a rule</b> means that it doesn't hold.</li>
+  </ul>
+  <h3 id="broken">When a rule doesn't hold</h3>
+  <p>The run stops, as for a binding that fails, with exit code 1. The error starts with the place where the check happened, and says which rule it was, for which context, and in which operation:</p>
+  <pre><code>main.rede(14,5): error: $app:Balance { itself: -4 } breaks its rule "is in credit". $app:Start evaluated it.
+main.rede(9,1): error: $app:Balance { itself: 0.5 } breaks its rule at main.rede(5,5) after $app:Charge.
+main.rede(9,1): error: $app:Charge doesn't verify "covers Num". It was given $app:Balance { itself: 2 }, $app:Fee { itself: 3 }.</code></pre>
+  <p>A rule has no name. If it only asks a qualifier, the error uses its phrase, and otherwise its place in the source. Without debug information, it says which of the rules it is by number, as in <code>breaks its rule 2</code>.</p>
+  <h3 id="starting">Contexts that the application is started with</h3>
+  <p>If one of them breaks a rule, the program doesn't start. That is one more reason for <a href="N015_StartingWithContexts.html">exit code 6</a>. As with every problem there, the error doesn't show the value, which may be a secret:</p>
+  <pre><code>error: The contexts can't be used. '$app:Settings' breaks its rule "has an address".</code></pre>
+  <h3>In a trace</h3>
+  <p>A rule that holds has no line. One that doesn't gives the last line, <code>failed: …</code>, with the same message. The line of an <code>evaluate</code> comes before its check, so the data that broke the rule are right above the failure.</p>
+</section>
+
+<section id="rules">
+  <h2>Language rules</h2>
+  <div class="scroll"><table>
+    <tr><th>Rule</th><th>What the runtime will do</th></tr>
+    <tr><td class="id">S-RULE-1</td><td>Check <code>always</code> at the three points above, and stop if one doesn't hold.</td></tr>
+    <tr><td class="id">S-RULE-2</td><td>Check an operation's <code>verify</code> after everything else about it is done.</td></tr>
+    <tr><td class="id">S-INIT-2</td><td>Refuse to start with a context that breaks a rule.</td></tr>
+    <tr><td class="id">S-ERR-1</td><td>Stop in the same way as for a binding that fails. What already happened isn't undone.</td></tr>
+  </table></div>
+</section>
+
+<section id="how">
+  <h2>How it works</h2>
+  <p>In the bytecode, a context type has its rules in <code>always</code>, and <code>verify</code> is a kind of qualification that has no part in whether an operation occurs. Both are instructions that leave one <code>Bool</code>. No instruction asks for a check. The runtime finds the points itself, from what is evaluated and from the parameters.</p>
+  <p>The interpreter checks rules with the code that works out <a href="N020_Qualifiers.html">qualifiers</a>. Most types have no rules, so it notes at load which do, and the others cost nothing.</p>
+  <p>Starting contexts are checked right after they are read. Making instances of them and working out rules needs the program but no bindings, so the order stays as it is: the contexts are refused before any binding is looked at.</p>
+  <div class="scroll"><table>
+    <tr><th>What</th><th>File, under <code>src/Rede.Net.Runtime/</code></th></tr>
+    <tr><td class="id"><code>always</code> and <code>verify</code>, and the checks at load</td><td><code>Bytecode/</code></td></tr>
+    <tr><td class="id">The checks at an evaluation and when an operation is done</td><td><code>Execution/Interpreter.cs</code></td></tr>
+    <tr><td class="id">The check before the start</td><td><code>Execution/StartingContexts.cs</code></td></tr>
+    <tr><td class="id">The places of rules in the source</td><td><code>Bytecode/BytecodeModel.cs</code>, as <code>always</code> in the debug information</td></tr>
+  </table></div>
+</section>
+
+<section id="verification">
+  <h2>Verification</h2>
+  <p>What the tests have to show:</p>
+  <ul>
+    <li>Rede.Compiler's <code>rules</code> and <code>order-handling</code> examples give the expected traces. Both have an operation at startup.</li>
+    <li>Rede.Language's <code>rules-between-statements</code> example runs to its end, which shows that rules can be broken in between. Rede.Compiler has no compiled copy of it yet.</li>
+    <li>Each of the three points stops a program that breaks a rule there, and nothing that is later occurs.</li>
+    <li>The order of checks: contexts from left to right, rules in the order of their declaration, parameters before <code>verify</code>, and a child's <code>verify</code> before its parent's.</li>
+    <li>A child can mend what its parent's logic broke. A named context that is never evaluated isn't checked.</li>
+    <li>A rule that divides by zero doesn't hold.</li>
+    <li>The message for a rule with a phrase, with a place, and without debug information.</li>
+    <li>Starting contexts that break a rule give exit code 6, and no message has their values.</li>
+    <li>Rules of records, and rules that don't leave a <code>Bool</code>, are refused.</li>
+  </ul>
+</section>
+
+<section id="decisions">
+  <h2>Decisions</h2>
+  <div class="scroll"><table>
+    <tr><th>Decision</th><th>Reason</th></tr>
+    <tr><td>Check at every point, even if nothing can have changed</td><td>The language allows leaving out a check that can't fail. Finding those is work for later, and for the compiler, which plans to prove rules.</td></tr>
+    <tr><td>Start the error with the place of the check, and not of the rule</td><td>It is where the program went wrong. The message has the rule as well.</td></tr>
+    <tr><td>Exit code 1 for a rule that is broken during a run</td><td>It is a failure of the program, like dividing by zero.</td></tr>
+    <tr><td>No trace line for a rule that holds</td><td>A program with rules would have several for each evaluation, and they say nothing unexpected.</td></tr>
+  </table></div>
+</section>
+
+<section id="questions">
+  <h2>Open questions</h2>
+  <ul>
+    <li><b>Secrets in errors.</b> S-RULE-1 says that the error shows the context with its data. Errors are always shown, unlike a trace, and contexts that the application was started with may hold secrets. <b>Proposal:</b> never show the data of those, before the start or during the run, and only name them. S-RULE-1 then needs to allow it. Secrets that a program copies to another context can't be recognised.</li>
+    <li><b>What “its values” means for <code>verify</code>.</b> S-RULE-2 asks for the values of the rule. <b>Proposal:</b> the contexts that the rule uses, with their data, as in the example above.</li>
+    <li><b>Whether a trace should show rules that hold.</b> <b>Proposal:</b> no, as above.</li>
+  </ul>
+</section>
+
+<section id="limitations">
+  <h2>Limitations</h2>
+  <ul>
+    <li>A broken rule ends the program. The language has no way yet to respond to it.</li>
+    <li>What happened before the rule was checked isn't undone, such as a message that was already written.</li>
+  </ul>
+</section>
+</main>
+</body>
+</html>

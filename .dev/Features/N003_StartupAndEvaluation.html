@@ -225,6 +225,20 @@ Say Together :: Console Message with Console Message :
     <li>The nesting limit catches evaluations that go too deep. It doesn't limit how long a run takes, or how long a binding may work.</li>
   </ul>
 </section>
+
+<section id="v030">
+  <h2>Changes in 0.3.0</h2>
+  <p><span class="chip none">planned</span> &nbsp;What occurs will also depend on what else occurred, and an operation's turn includes its children. Waiting stays as it is, and so does following the module's order. The rest of this page describes the runtime as it is now.</p>
+  <div class="scroll"><table>
+    <tr><th>From</th><th>What changes here</th></tr>
+    <tr><td class="id"><a href="N017_OrderAndDependence.html">N017</a></td><td>The module's order carries out the orders that the program states. An operation can depend on whether an earlier one occurred for the same reason.</td></tr>
+    <tr><td class="id"><a href="N018_OperationHierarchies.html">N018</a></td><td>After an operation's logic, its children are considered, as part of its turn. They don't count towards the nesting limit. The stack that an evaluation uses has to be measured again.</td></tr>
+    <tr><td class="id"><a href="N019_BoolValuesAndLogic.html">N019</a></td><td>Any <code>Bool</code> can be a condition.</td></tr>
+    <tr><td class="id"><a href="N020_Qualifiers.html">N020</a></td><td>Working out values moves to a class of its own, which needs no run around it.</td></tr>
+    <tr><td class="id"><a href="N021_RulesThatMustHold.html">N021</a></td><td>A rule that doesn't hold is a new reason for a run to stop. Rules are checked at each evaluation, before anything qualifies, and when an operation is done.</td></tr>
+  </table></div>
+  <p class="small"><a href="FeatureMap.html#v030">All of version 0.3.0</a></p>
+</section>
 </main>
 </body>
 </html>

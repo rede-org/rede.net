@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>N019: Bool Values and Logic</title>
+<link rel="stylesheet" href="features.css" />
+</head>
+<body>
+<main>
+<header>
+  <h1>N019 · Bool Values and Logic</h1>
+  <p><span class="chip none">planned</span> &nbsp;Will carry out S-BOOL-1 and S-BOOL-2, for L022 and L023, and extends the binding contract and the file with starting contexts</p>
+  <p class="small">Part of <a href="FeatureMap.html#v030">version 0.3.0</a>. Nothing on this page is built yet. <a href="FeatureMap.html">Back to the feature map</a></p>
+</header>
+
+<section id="purpose">
+  <h2>Purpose</h2>
+  <p>Data can be <code>True</code> or <code>False</code>. Comparisons give such a value, and <code>not</code>, <code>&amp;&amp;</code> and <code>||</code> combine them, in logic as well as in conditions. Until now, a comparison could only stand in a condition, and its result couldn't be kept.</p>
+  <p>Rede.Language calls the features <a href="https://github.com/rede-org/rede-language/blob/main/.dev/Features/L022_BoolValues.html">L022</a> and <a href="https://github.com/rede-org/rede-language/blob/main/.dev/Features/L023_CombiningConditions.html">L023</a>.</p>
+</section>
+
+<section id="behaviour">
+  <h2>Behaviour</h2>
+  <pre><code>Order :: a Num of items and a Bool for whether it was paid : context quantity, paid.
+
+Ship :: ships an Order : operation &lt;order&gt; when order(paid) &amp;&amp; order(quantity) &gt; 0?
+    large is order(quantity) &gt; 100,
+    evaluate "Shipping. Large: \(large)" as Console Message.</code></pre>
+  <ul>
+    <li><b>A <code>Bool</code> is a value like a number.</b> It is copied, defaults to <code>False</code>, and can be the primary value of a context or record.</li>
+    <li><b>In text it is <code>True</code> or <code>False</code>,</b> whatever the computer's language is.</li>
+    <li><b>The right side is worked out only if it matters.</b> <code>b = 0 || a / b &gt; 1</code> never divides by zero.</li>
+    <li><b>Dividing by zero</b> in a condition still means that the operation doesn't occur, and in logic it still stops the program.</li>
+    <li><b>Two <code>Bool</code>s can be compared</b> with <code>=</code>, but not with <code>&lt;</code> and the others.</li>
+  </ul>
+  <h3>In a trace</h3>
+  <p>A <code>Bool</code> is written <code>True</code> or <code>False</code>, as in <code>{ quantity: 12, paid: True }</code>. When a condition doesn't hold, the remark has the part that settled it, which is the last one worked out:</p>
+  <div class="scroll"><table>
+    <tr><th>Condition</th><th>Values</th><th>Remark</th></tr>
+    <tr><td class="id"><code>order(quantity) &gt; 0</code></td><td>0</td><td><code>(0 &gt; 0 doesn't hold)</code>, as today</td></tr>
+    <tr><td class="id"><code>order(paid) &amp;&amp; order(quantity) &gt; 0</code></td><td><code>True</code>, 0</td><td><code>(0 &gt; 0 doesn't hold)</code></td></tr>
+    <tr><td class="id"><code>order(paid) &amp;&amp; order(quantity) &gt; 0</code></td><td><code>False</code>, 0</td><td><code>(False doesn't hold)</code></td></tr>
+    <tr><td class="id"><code>not order(paid)</code></td><td><code>True</code></td><td><code>(not True doesn't hold)</code></td></tr>
+  </table></div>
+  <h3 id="contracts">For bindings and starting contexts</h3>
+  <p>Two formats that others use get a <code>Bool</code>. Nothing that exists in them changes.</p>
+  <ul>
+    <li><b><a href="N004_CapabilityBindings.html#contract">The binding contract.</a></b> A <code>Bool</code> is a JSON <code>true</code> or <code>false</code>. In C#, <code>GetBool</code> reads it. The contract stays at version 0.</li>
+    <li><b><a href="N015_StartingWithContexts.html">The file with starting contexts.</a></b> A <code>Bool</code> is a JSON <code>true</code> or <code>false</code>, and not the text <code>"True"</code>. Today, the reader refuses both words wherever they are.</li>
+  </ul>
+</section>
+
+<section id="rules">
+  <h2>Language rules</h2>
+  <div class="scroll"><table>
+    <tr><th>Rule</th><th>What the runtime will do</th></tr>
+    <tr><td class="id">S-BOOL-1</td><td>Have <code>Bool</code> as a built-in type, with its default and its text.</td></tr>
+    <tr><td class="id">S-BOOL-2</td><td>Work out comparisons and logic from left to right, and leave out a right side that doesn't matter.</td></tr>
+    <tr><td class="id">S-WHEN-1</td><td>Accept any <code>Bool</code> as a condition.</td></tr>
+    <tr><td class="id">S-STATE-1, S-TEXT-1, S-TO-1</td><td>Include <code>Bool</code> in defaults, in text, and in converting to text.</td></tr>
+  </table></div>
+</section>
+
+<section id="how">
+  <h2>How it works</h2>
+  <p>In the bytecode, a single comparison of numbers or texts is still the qualification <code>condition</code>. Every other condition is the new qualification <code>holds</code>, with instructions that leave one <code>Bool</code>.</p>
+  <p><code>compare</code> replaces two values with a <code>Bool</code>, and <code>not</code> replaces a <code>Bool</code> with the other one. <code>logic</code> has an operator and the instructions of its right side. It takes the left value from the stack. If that settles the result it stays, and otherwise the right side runs with a stack of its own and leaves the result.</p>
+  <p>Right sides can be inside each other, up to 128 deep, so the JSON of a valid module can be up to 300 deep. .NET's JSON reader stops at 64 unless it is told otherwise, so the reader has to set the limit. Validating and running a right side are recursive, which is safe at that depth.</p>
+  <p>The debug information counts a right side's instructions directly after their <code>logic</code>, in one flat list. Looking up an instruction's place has to count in the same way, or every error after a <code>logic</code> would point to the wrong line.</p>
+  <div class="scroll"><table>
+    <tr><th>What</th><th>File, under <code>src/</code></th></tr>
+    <tr><td class="id"><code>BoolValue</code> and <code>GetBool</code></td><td><code>Rede.Net.Bindings/</code></td></tr>
+    <tr><td class="id">The new instructions, and <code>holds</code></td><td><code>Rede.Net.Runtime/Bytecode/</code></td></tr>
+    <tr><td class="id">Working them out</td><td><code>Rede.Net.Runtime/Execution/Interpreter.cs</code></td></tr>
+    <tr><td class="id"><code>true</code> and <code>false</code> in starting contexts</td><td><code>Rede.Net.Runtime/Execution/StartingContexts.cs</code></td></tr>
+    <tr><td class="id">The remark for a condition</td><td><code>Rede.Net.Runtime/Tracing/</code></td></tr>
+  </table></div>
+</section>
+
+<section id="verification">
+  <h2>Verification</h2>
+  <p>What the tests have to show:</p>
+  <ul>
+    <li>Rede.Compiler's <code>bool-values</code> example gives the expected trace. Its <code>combining-conditions</code> example does too, with an operation at startup added.</li>
+    <li><code>&amp;&amp;</code> and <code>||</code> are right for all four pairs of values, and a right side that would divide by zero isn't worked out when the left side settles it.</li>
+    <li>A binding can read a <code>Bool</code>, and gets a clear error if it asks for one where there is none.</li>
+    <li>Starting contexts accept <code>true</code> and <code>false</code> for a <code>Bool</code>, and refuse them for other types, without showing the value.</li>
+    <li>The remark has the part that settled a condition, for each row of the table above.</li>
+    <li>Logic nested 128 deep runs. Deeper logic is refused with a message of its own, and not with one from the JSON library.</li>
+    <li>An error after a <code>logic</code> gives the right place in the source.</li>
+    <li>Modules are refused if a side isn't a <code>Bool</code>, if Bools are compared with <code>&lt;</code>, or if a right side evaluates, changes or names something.</li>
+  </ul>
+</section>
+
+<section id="decisions">
+  <h2>Decisions</h2>
+  <div class="scroll"><table>
+    <tr><th>Decision</th><th>Reason</th></tr>
+    <tr><td>JSON <code>true</code> and <code>false</code> in both formats</td><td>It is what every JSON library writes for such a value. Tools don't need to know how Rede spells it.</td></tr>
+    <tr><td>Keep the binding contract at version 0</td><td>The addition breaks no binding. Only one that serves a capability with a <code>Bool</code> will see one, and none exists yet.</td></tr>
+    <tr><td>Show the part that settled a condition, and not all of it</td><td>A long condition would make a long line, and its other parts didn't decide the result.</td></tr>
+  </table></div>
+</section>
+
+<section id="limitations">
+  <h2>Limitations</h2>
+  <ul>
+    <li>The remark doesn't show the whole condition. The event has the condition's place in the source.</li>
+  </ul>
+</section>
+</main>
+</body>
+</html>

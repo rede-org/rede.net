@@ -11,7 +11,7 @@
 <header>
   <h1>Rede.Net: Feature Map</h1>
   <p>What the runtime and its bindings do, and how much of Rede they support. Each feature has a page that describes it as it is now, or the plan for it.</p>
-  <p class="small">Current as of 2026-12-30: runtime <a href="#v020">0.2.0</a>, bytecode version 0, languages 0.1.0 and 0.2.0. What is wrong now is in the <a href="../Issues/KnownIssues.html">known issues</a>.</p>
+  <p class="small">Current as of 2027-01-02: runtime <a href="#v020">0.2.0</a>, bytecode version 0, languages 0.1.0 and 0.2.0. <a href="#v030">Version 0.3.0</a> is planned. What is wrong now is in the <a href="../Issues/KnownIssues.html">known issues</a>.</p>
 </header>
 
 <section id="features">
@@ -35,7 +35,82 @@
     <tr><td class="id"><a href="N014_NewInstancesAndNamedValues.html">N014</a></td><td>New Instances and Named Values</td><td><span class="chip good">implemented</span></td><td>Contexts and records made with any of their data given, and names that last until the operation has finished.</td></tr>
     <tr><td class="id"><a href="N015_StartingWithContexts.html">N015</a></td><td>Starting with Contexts</td><td><span class="chip good">implemented</span></td><td>Gives an application the values of its contexts when it starts, from a file that the caller chooses. Adds to the contract with tools.</td></tr>
     <tr><td class="id"><a href="N016_LanguageVersions.html">N016</a></td><td>Language Versions</td><td><span class="chip good">implemented</span></td><td>States which versions of the language the runtime supports, so that tools offer only runtimes that fit. Adds to the contract with tools.</td></tr>
+    <tr><td class="id"><a href="N017_OrderAndDependence.html">N017</a></td><td>Order and Dependence</td><td><span class="chip none">planned</span></td><td>Operations that state their order with <code>before</code> and <code>after</code>, and that occur only <code>with</code> or <code>without</code> another.</td></tr>
+    <tr><td class="id"><a href="N018_OperationHierarchies.html">N018</a></td><td>Operation Hierarchies</td><td><span class="chip none">planned</span></td><td>Operations with children, which are considered when their parent has occurred and use its contexts, and a <code>default</code> for when no other child occurs.</td></tr>
+    <tr><td class="id"><a href="N019_BoolValuesAndLogic.html">N019</a></td><td>Bool Values and Logic</td><td><span class="chip none">planned</span></td><td>Data that are <code>True</code> or <code>False</code>, and combining them with <code>not</code>, <code>&amp;&amp;</code> and <code>||</code>, in logic and in conditions. Adds to the binding contract.</td></tr>
+    <tr><td class="id"><a href="N020_Qualifiers.html">N020</a></td><td>Qualifiers</td><td><span class="chip none">planned</span></td><td>Asking a context or record in words that its type defines, as in <code>when order has at least 10</code>.</td></tr>
+    <tr><td class="id"><a href="N021_RulesThatMustHold.html">N021</a></td><td>Rules That Must Hold</td><td><span class="chip none">in design</span></td><td>Checks what <code>always</code> has to hold for a context and what an operation has to <code>verify</code>, and stops the program if a rule is broken.</td></tr>
   </table></div>
+</section>
+
+<section id="v030">
+  <h2>Version 0.3.0</h2>
+  <p><span class="chip none">planned</span> &nbsp;Version 0.3.0 of the runtime is to support all of language 0.3.0. Operations can state their order, depend on each other and have children. Types can say what can be asked about them and what always holds. This program prints <code>Checking an order.</code> and then <code>Thank you for the big order!</code>:</p>
+  <pre><code>Order :: a Num of items, a Num for the price of each and a Bool for whether it was paid : context
+    quantity, price, paid;
+    this is free : =&gt; this(price) = 0;
+    this has at least Num : count =&gt; this(quantity) &gt;= count;
+    always this(quantity) &gt;= 0 &amp;&amp; this(price) &gt;= 0.
+
+Start :: operation when initialized?
+    evaluate Order [quantity[12], price[5], paid[True]].
+
+Check Order :: looks at an Order first : operation &lt;order&gt; before all?
+    evaluate "Checking an order." as Console Message.
+
+Handle Order :: decides what happens to an Order : operation &lt;order&gt;.
+
+    Ask For Payment [Handle Order] :: operation
+        when not order(paid) &amp;&amp; not order is free?
+            evaluate "Please pay first." as Console Message.
+
+    Thank For Big Order [Handle Order] :: operation
+        when order has at least 10, without Ask For Payment?
+            evaluate "Thank you for the big order!" as Console Message.
+
+    Ship Order [Handle Order] :: operation default?
+        evaluate "Ready to ship." as Console Message.</code></pre>
+  <p>Programs in languages 0.1.0 and 0.2.0 run as before, and the versions of the bytecode and of the binding contract stay 0.</p>
+  <p>The plan follows the newest work in the two other projects. Neither has merged it into <code>dev</code> yet, so the details can still change:</p>
+  <ul>
+    <li>Rede.Language: <code>support/version-0.3.0-completion</code>, commit <code>b8c5e7b</code>.</li>
+    <li>Rede.Compiler: <code>feature/language-0.3.0</code>, commit <code>74a4a95</code>. Its plan to leave out rules that are proven, on <code>feature/L026-proven-rules-plan</code>, is for a later version and needs nothing from this one.</li>
+  </ul>
+
+  <h3 id="v030-tools">What changes for tools</h3>
+  <ul>
+    <li><b>The manifest's <code>languageVersions</code> gets <code>"0.3.0"</code>.</b> Its properties, and the runner's arguments, stay as they are. <a href="N008_PackagingAndLocalInstall.html#v030">N008 has the details</a>.</li>
+    <li><b>The console binding becomes 0.3.0 with the runtime.</b> A project that moves to runtime 0.3.0 needs both.</li>
+    <li><b>Starting contexts can have <code>true</code> and <code>false</code>,</b> and can be refused because they break a rule. <a href="N015_StartingWithContexts.html#v030">N015 has the details</a>.</li>
+    <li><b>Bindings can receive <code>true</code> and <code>false</code>,</b> and can perform operations that are children. <a href="N004_CapabilityBindings.html#v030">N004 has the details</a>.</li>
+  </ul>
+
+  <h3 id="v030-steps">Division of work</h3>
+  <p>As for 0.2.0, there is one branch and pull request for each language feature, each on top of the one before it, with the names and the order that Rede.Compiler's have. They all change the interpreter and the validator, so they are built one after another.</p>
+  <div class="scroll"><table>
+    <tr><th>Step</th><th>Branch</th><th>Page</th><th>Language</th><th>What it adds</th><th>Example that works after it</th></tr>
+    <tr><td>1</td><td class="id"><code>feature/L005-operation-ordering</code></td><td class="id"><a href="N017_OrderAndDependence.html">N017</a></td><td><a href="https://github.com/rede-org/rede-language/blob/main/.dev/Features/L005_OperationOrdering.html">L005</a></td><td>Stated orders, checked at load, and the warning goes away. Moves the version to 0.3.0, and accepts programs in language 0.3.0.</td><td><code>operation-ordering</code></td></tr>
+    <tr><td>2</td><td class="id"><code>feature/L019-with-and-without</code></td><td class="id"><a href="N017_OrderAndDependence.html">N017</a></td><td><a href="https://github.com/rede-org/rede-language/blob/main/.dev/Features/L019_WithAndWithout.html">L019</a></td><td>Keeping track of what occurred</td><td><code>with-and-without</code> *</td></tr>
+    <tr><td>3</td><td class="id"><code>feature/L020-operation-hierarchies</code></td><td class="id"><a href="N018_OperationHierarchies.html">N018</a></td><td><a href="https://github.com/rede-org/rede-language/blob/main/.dev/Features/L020_OperationHierarchies.html">L020</a></td><td>Children, also of external operations</td><td><code>operation-hierarchies</code> *, <code>external-children</code> †</td></tr>
+    <tr><td>4</td><td class="id"><code>feature/L021-default-operations</code></td><td class="id"><a href="N018_OperationHierarchies.html">N018</a></td><td><a href="https://github.com/rede-org/rede-language/blob/main/.dev/Features/L021_Default.html">L021</a></td><td>The default child</td><td><code>default-operations</code> *</td></tr>
+    <tr><td>5</td><td class="id"><code>feature/L022-bool-values</code></td><td class="id"><a href="N019_BoolValuesAndLogic.html">N019</a></td><td><a href="https://github.com/rede-org/rede-language/blob/main/.dev/Features/L022_BoolValues.html">L022</a></td><td><code>Bool</code> in data, text, bindings and starting contexts</td><td><code>bool-values</code></td></tr>
+    <tr><td>6</td><td class="id"><code>feature/L023-combining-conditions</code></td><td class="id"><a href="N019_BoolValuesAndLogic.html">N019</a></td><td><a href="https://github.com/rede-org/rede-language/blob/main/.dev/Features/L023_CombiningConditions.html">L023</a></td><td>Comparisons and logic as values, and any <code>Bool</code> as a condition</td><td><code>combining-conditions</code> *</td></tr>
+    <tr><td>7</td><td class="id"><code>feature/L024-qualifiers</code></td><td class="id"><a href="N020_Qualifiers.html">N020</a></td><td><a href="https://github.com/rede-org/rede-language/blob/main/.dev/Features/L024_Qualifiers.html">L024</a></td><td>Asking qualifiers, and working out values apart from a run</td><td><code>qualifiers</code></td></tr>
+    <tr><td>8</td><td class="id"><code>feature/L025-qualifiers-with-values</code></td><td class="id"><a href="N020_Qualifiers.html">N020</a></td><td><a href="https://github.com/rede-org/rede-language/blob/main/.dev/Features/L025_QualifiersWithValues.html">L025</a></td><td>Giving qualifiers values</td><td><code>qualifiers-with-values</code></td></tr>
+    <tr><td>9</td><td class="id"><code>feature/L026-rules</code></td><td class="id"><a href="N021_RulesThatMustHold.html">N021</a></td><td><a href="https://github.com/rede-org/rede-language/blob/main/.dev/Features/L026_RulesThatMustHold.html">L026</a></td><td>Checking rules during a run and for starting contexts. Until then, modules with <code>always</code> are refused.</td><td><code>rules</code>, <code>order-handling</code>, <code>rules-between-statements</code> †</td></tr>
+    <tr><td>10</td><td class="id"><code>support/version-0.3.0-completion</code></td><td>all</td><td></td><td>Pages that describe what was built, the README, and the install script's check</td><td>All of them, run as installed</td></tr>
+  </table></div>
+  <p>The version moves in step 1, so that installing a build from any later step leaves an installed 0.2.0 alone. Language 0.3.0 is stated in step 1 too, which is different from 0.2.0. <a href="N016_LanguageVersions.html#v030">N016 says why that is safe</a>. Each step also brings the pages it touches up to date, and step 10 checks them as a whole.</p>
+
+  <h3 id="v030-examples">The examples</h3>
+  <p>As before, they are Rede.Language's test programs, compiled by Rede.Compiler for its own tests and copied from there. The expected traces are worked out by hand from the rules.</p>
+  <ul>
+    <li>Those marked * have no operation at startup. Their tests add one that evaluates the contexts they need.</li>
+    <li>Those marked † are in Rede.Language, but Rede.Compiler has no compiled copy. Both compile without errors with the commits above. They are the only examples of children that are external, and of rules that are broken for a while.</li>
+  </ul>
+
+  <h3>Not in this version</h3>
+  <p>Console input, bindings that change contexts, children that require contexts of their own, ways for a program to respond to a failure, and rules that are proven before a program runs. The language leaves all of them for later.</p>
 </section>
 
 <section id="v020">
@@ -65,17 +140,17 @@ Start :: operation when initialized?
 
 <section id="language">
   <h2>Language support</h2>
-  <p>Every rule in Rede.Language's <a href="https://github.com/rede-org/rede-language/blob/main/.dev/Language/Semantics.md">Execution Semantics</a> as of 2026-12-27, and what the runtime does about it.</p>
+  <p>Every rule in Rede.Language's <a href="https://github.com/rede-org/rede-language/blob/main/.dev/Language/Semantics.md">Execution Semantics</a> as of 2027-01-02, with the rules that language 0.3.0 adds, and what the runtime does about it. A rule that is <span class="chip part">0.2.0 only</span> was extended in 0.3.0, and that part is planned.</p>
   <div class="scroll"><table>
     <tr><th>Rule</th><th>About</th><th>Support</th><th>Notes</th><th>Feature</th></tr>
     <tr><td class="id">S-MODEL-1</td><td>Contexts and records</td><td><span class="chip good">supported</span></td><td></td><td><a href="N002_ContextsRecordsAndValues.html">N002</a>, <a href="N011_ReadingAndChangingData.html">N011</a></td></tr>
-    <tr><td class="id">S-STATE-1</td><td>Every data value has a default</td><td><span class="chip good">supported</span></td><td></td><td><a href="N002_ContextsRecordsAndValues.html">N002</a>, <a href="N014_NewInstancesAndNamedValues.html">N014</a></td></tr>
+    <tr><td class="id">S-STATE-1</td><td>Every data value has a default</td><td><span class="chip part">0.2.0 only</span></td><td>In 0.3.0, there are <code>Bool</code>s too.</td><td><a href="N002_ContextsRecordsAndValues.html">N002</a>, <a href="N014_NewInstancesAndNamedValues.html">N014</a>, <a href="N019_BoolValuesAndLogic.html">N019</a></td></tr>
     <tr><td class="id">S-INIT-1</td><td><code>when initialized</code></td><td><span class="chip good">supported</span></td><td></td><td><a href="N003_StartupAndEvaluation.html">N003</a>, <a href="N015_StartingWithContexts.html">N015</a></td></tr>
-    <tr><td class="id">S-EVAL-1</td><td>Evaluating a context</td><td><span class="chip good">supported</span></td><td></td><td><a href="N003_StartupAndEvaluation.html">N003</a>, <a href="N013_Conditions.html">N013</a></td></tr>
+    <tr><td class="id">S-EVAL-1</td><td>Evaluating a context</td><td><span class="chip part">0.2.0 only</span></td><td>In 0.3.0, it also waits for children.</td><td><a href="N003_StartupAndEvaluation.html">N003</a>, <a href="N013_Conditions.html">N013</a>, <a href="N018_OperationHierarchies.html">N018</a></td></tr>
     <tr><td class="id">S-EVAL-2</td><td>Evaluating several contexts together</td><td><span class="chip good">supported</span></td><td></td><td><a href="N009_EvaluatingSeveralContexts.html">N009</a>, <a href="N013_Conditions.html">N013</a></td></tr>
     <tr><td class="id">S-AS-1</td><td><code>as</code>: a value as a context or record</td><td><span class="chip good">supported</span></td><td></td><td><a href="N002_ContextsRecordsAndValues.html">N002</a>, <a href="N010_NumbersAndArithmetic.html">N010</a></td></tr>
     <tr><td class="id">S-INPUT-1</td><td>An operation's input contexts</td><td><span class="chip good">supported</span></td><td></td><td><a href="N003_StartupAndEvaluation.html">N003</a>, <a href="N011_ReadingAndChangingData.html">N011</a></td></tr>
-    <tr><td class="id">S-CAP-1</td><td>External operations</td><td><span class="chip good">supported</span></td><td>A binding can't affect a program's state, as the rule says for now.</td><td><a href="N004_CapabilityBindings.html">N004</a></td></tr>
+    <tr><td class="id">S-CAP-1</td><td>External operations</td><td><span class="chip part">0.2.0 only</span></td><td>A binding can't affect a program's state, as the rule says for now. In 0.3.0, external operations can be children.</td><td><a href="N004_CapabilityBindings.html">N004</a>, <a href="N018_OperationHierarchies.html">N018</a></td></tr>
     <tr><td class="id">S-ORD-1</td><td>Order among operations</td><td><span class="chip good">supported</span></td><td>Operations occur in the order the bytecode lists them, so the compiler chooses it. It sorts them by a hash of their IDs.</td><td><a href="N003_StartupAndEvaluation.html">N003</a></td></tr>
     <tr><td class="id">S-CONC-1</td><td>One operation at a time</td><td><span class="chip good">supported</span></td><td></td><td><a href="N003_StartupAndEvaluation.html">N003</a></td></tr>
     <tr><td class="id">S-TERM-1</td><td>Evaluations that never end</td><td><span class="chip good">supported</span></td><td>The limit is 1000 nested evaluations, unless <code>--max-depth</code> says otherwise.</td><td><a href="N003_StartupAndEvaluation.html">N003</a></td></tr>
@@ -87,10 +162,19 @@ Start :: operation when initialized?
     <tr><td class="id">S-DATA-2</td><td>Changing data</td><td><span class="chip good">supported</span></td><td></td><td><a href="N011_ReadingAndChangingData.html">N011</a></td></tr>
     <tr><td class="id">S-DATA-3</td><td>Copying and sharing</td><td><span class="chip good">supported</span></td><td></td><td><a href="N011_ReadingAndChangingData.html">N011</a></td></tr>
     <tr><td class="id">S-NEW-1</td><td>New instances and named values</td><td><span class="chip good">supported</span></td><td></td><td><a href="N014_NewInstancesAndNamedValues.html">N014</a></td></tr>
-    <tr><td class="id">S-TEXT-1</td><td>Text with values</td><td><span class="chip good">supported</span></td><td></td><td><a href="N012_TextFromValues.html">N012</a></td></tr>
-    <tr><td class="id">S-TO-1</td><td><code>to</code>: converting</td><td><span class="chip good">supported</span></td><td></td><td><a href="N012_TextFromValues.html">N012</a></td></tr>
-    <tr><td class="id">S-INIT-2</td><td>Starting with contexts</td><td><span class="chip good">supported</span></td><td>The contexts are given in a file. The language leaves that to each runtime.</td><td><a href="N015_StartingWithContexts.html">N015</a></td></tr>
-    <tr><td class="id">S-WHEN-1</td><td>Conditions</td><td><span class="chip good">supported</span></td><td></td><td><a href="N013_Conditions.html">N013</a></td></tr>
+    <tr><td class="id">S-TEXT-1</td><td>Text with values</td><td><span class="chip part">0.2.0 only</span></td><td>In 0.3.0, a <code>Bool</code> can be written.</td><td><a href="N012_TextFromValues.html">N012</a>, <a href="N019_BoolValuesAndLogic.html">N019</a></td></tr>
+    <tr><td class="id">S-TO-1</td><td><code>to</code>: converting</td><td><span class="chip part">0.2.0 only</span></td><td>In 0.3.0, a <code>Bool</code> can be converted.</td><td><a href="N012_TextFromValues.html">N012</a>, <a href="N019_BoolValuesAndLogic.html">N019</a></td></tr>
+    <tr><td class="id">S-INIT-2</td><td>Starting with contexts</td><td><span class="chip part">0.2.0 only</span></td><td>The contexts are given in a file. The language leaves that to each runtime. In 0.3.0, they have to satisfy the rules of their types.</td><td><a href="N015_StartingWithContexts.html">N015</a>, <a href="N021_RulesThatMustHold.html">N021</a></td></tr>
+    <tr><td class="id">S-WHEN-1</td><td>Conditions</td><td><span class="chip part">0.2.0 only</span></td><td>In 0.3.0, any <code>Bool</code> can be a condition.</td><td><a href="N013_Conditions.html">N013</a>, <a href="N019_BoolValuesAndLogic.html">N019</a>, <a href="N020_Qualifiers.html">N020</a></td></tr>
+    <tr><td class="id">S-ORD-2</td><td>Stated order</td><td><span class="chip none">planned</span></td><td>Ignored today, with a warning.</td><td><a href="N017_OrderAndDependence.html">N017</a></td></tr>
+    <tr><td class="id">S-WITH-1</td><td><code>with</code> and <code>without</code></td><td><span class="chip none">planned</span></td><td></td><td><a href="N017_OrderAndDependence.html">N017</a></td></tr>
+    <tr><td class="id">S-HIER-1</td><td>Parents and children</td><td><span class="chip none">planned</span></td><td></td><td><a href="N018_OperationHierarchies.html">N018</a></td></tr>
+    <tr><td class="id">S-DEF-1</td><td><code>default</code></td><td><span class="chip none">planned</span></td><td></td><td><a href="N018_OperationHierarchies.html">N018</a></td></tr>
+    <tr><td class="id">S-BOOL-1</td><td><code>Bool</code></td><td><span class="chip none">planned</span></td><td></td><td><a href="N019_BoolValuesAndLogic.html">N019</a></td></tr>
+    <tr><td class="id">S-BOOL-2</td><td>Comparisons and logic</td><td><span class="chip none">planned</span></td><td></td><td><a href="N019_BoolValuesAndLogic.html">N019</a></td></tr>
+    <tr><td class="id">S-QUAL-1</td><td>Qualifiers</td><td><span class="chip none">planned</span></td><td></td><td><a href="N020_Qualifiers.html">N020</a></td></tr>
+    <tr><td class="id">S-RULE-1</td><td>What always holds</td><td><span class="chip none">planned</span></td><td></td><td><a href="N021_RulesThatMustHold.html">N021</a></td></tr>
+    <tr><td class="id">S-RULE-2</td><td>What an operation verifies</td><td><span class="chip none">planned</span></td><td></td><td><a href="N021_RulesThatMustHold.html">N021</a></td></tr>
   </table></div>
 </section>
 
@@ -99,7 +183,7 @@ Start :: operation when initialized?
   <p>What Rede.Net does where the Execution Semantics leave something undecided. <b>None of this is a language rule, and programs must not rely on it.</b> A row goes away when the language decides.</p>
   <div class="scroll"><table>
     <tr><th>Undecided</th><th>What Rede.Net does</th><th>Feature</th></tr>
-    <tr><td>What stated orders (<code>before</code>, <code>after</code>) do. The bytecode can carry them, though Rede source can't state them yet (S-ORD-1).</td><td>Ignores them, with a warning at load.</td><td><a href="N001_ProgramLoading.html">N001</a></td></tr>
+    <tr><td>What stated orders (<code>before</code>, <code>after</code>) do. Language 0.3.0 decides it (S-ORD-2), so this row goes away with <a href="N017_OrderAndDependence.html">N017</a>.</td><td>Ignores them, with a warning at load.</td><td><a href="N001_ProgramLoading.html">N001</a></td></tr>
     <tr><td>How long an instance lives once nothing can reach it (S-AS-1, S-NEW-1). A program can't tell.</td><td>Doesn't keep it.</td><td><a href="N002_ContextsRecordsAndValues.html">N002</a></td></tr>
   </table></div>
 </section>
@@ -108,7 +192,6 @@ Start :: operation when initialized?
   <h2>Later</h2>
   <p>Work that is expected but not in design yet. Each item gets an ID and a page when its design starts.</p>
   <ul>
-    <li><b>Stated orders.</b> Rede.Language plans <code>before</code> and <code>after</code> (L005), which need support here once their rules exist. They matter more from 0.2.0 on, because operations can change the contexts that others are given.</li>
     <li><b>The real console capability.</b> It replaces the stand-in, and may include input, which today's binding contract has no way to provide.</li>
     <li><b>More of the binding contract.</b> Return values, bindings that evaluate contexts, and bindings that run in another process or on another stack.</li>
     <li><b>New forms of bytecode.</b> Rede.Compiler plans a compact binary encoding, and units that are compiled separately and linked at load.</li>
@@ -149,7 +232,13 @@ Start :: operation when initialized?
     <li>Keep every operation that an <code>evaluate</code> in a kept operation could cause, and repeat until nothing is added. The types of what is evaluated are known when compiling, and have to match an operation's exactly (S-EVAL-1, S-EVAL-2), so this is precise.</li>
     <li>Leave out the other operations, then the types and capabilities that nothing kept uses. A capability that is left out needs no binding in the build.</li>
   </ol>
-  <p>This is safe under the rules of language 0.2.0, with these limits:</p>
+  <p>Language 0.3.0 adds to these steps:</p>
+  <ul>
+    <li>The children of a kept operation are kept, and what they evaluate counts too. They are never kept on their own.</li>
+    <li>A kept operation can name one that is left out, in <code>before</code>, <code>after</code>, <code>with</code> or <code>without</code>. An operation that is left out never occurs. So its orders and a <code>without</code> that names it can be removed, and an operation that is <code>with</code> it can't occur either. An order that carries through it, from one kept operation to another, has to stay.</li>
+    <li>The rules of a context are kept with the context, since starting contexts are checked against them.</li>
+  </ul>
+  <p>This is safe under the rules of languages 0.2.0 and 0.3.0, with these limits:</p>
   <ul>
     <li><b>Bindings can't create contexts yet.</b> The language expects to allow it for console input (S-CAP-1). An operation could then occur without any <code>evaluate</code> in the program that causes it. Before that, a capability has to declare which contexts its bindings can create or change, and the compiler has to count those as evaluated.</li>
     <li><b>The list is binding.</b> The executable has to refuse a context that isn't on it. Otherwise an operation that was left out would be missing without a sign. The contexts on the list stay in the bytecode even if nothing uses them, because the runtime refuses a context that the program doesn't declare.</li>

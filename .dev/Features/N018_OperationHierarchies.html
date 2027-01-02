@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>N018: Operation Hierarchies</title>
+<link rel="stylesheet" href="features.css" />
+</head>
+<body>
+<main>
+<header>
+  <h1>N018 · Operation Hierarchies</h1>
+  <p><span class="chip none">planned</span> &nbsp;Will carry out S-HIER-1 and S-DEF-1, for L020 and L021, and extends the binding contract</p>
+  <p class="small">Part of <a href="FeatureMap.html#v030">version 0.3.0</a>. Nothing on this page is built yet. <a href="FeatureMap.html">Back to the feature map</a></p>
+</header>
+
+<section id="purpose">
+  <h2>Purpose</h2>
+  <p>An operation can have children: operations that are considered only when it has occurred, and that use the same contexts. What several operations share is then written once. One child can be the <code>default</code>, which occurs if none of the others did.</p>
+  <p>Rede.Language calls the features <a href="https://github.com/rede-org/rede-language/blob/main/.dev/Features/L020_OperationHierarchies.html">L020</a> and <a href="https://github.com/rede-org/rede-language/blob/main/.dev/Features/L021_Default.html">L021</a>.</p>
+</section>
+
+<section id="behaviour">
+  <h2>Behaviour</h2>
+  <pre><code>Handle Count :: decides what a Count means : operation &lt;count&gt; when count &gt; 0?
+    evaluate "Looking." as Console Message.
+
+    Report Even [Handle Count] :: operation when count % 2 = 0?
+        evaluate "Even." as Console Message.
+
+    Report Big [Handle Count] :: operation when count &gt; 100?
+        evaluate count to Console Message.
+
+    Otherwise [Handle Count] :: operation default?
+        evaluate "Nothing special." as Console Message.</code></pre>
+  <figure>
+    <svg viewBox="0 0 820 190" role="img" aria-label="One turn of Handle Count: its conditions are checked once, its logic runs, its children are considered one after another, and the default child is last. Then the next operation has its turn.">
+      <defs><marker id="head" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path class="headfill" d="M0 0 L8 4 L0 8 z" /></marker></defs>
+      <rect class="op" x="10" y="14" width="650" height="160" rx="10" /><text x="26" y="38">The turn of Handle Count</text>
+      <rect class="box" x="26" y="62" width="130" height="56" rx="8" /><text class="mid" x="91" y="86">Its conditions,</text><text class="mid" x="91" y="104">checked once</text>
+      <rect class="box" x="186" y="62" width="110" height="56" rx="8" /><text class="mid" x="241" y="95">Its logic</text>
+      <rect class="eval" x="326" y="62" width="150" height="56" rx="8" /><text class="mid" x="401" y="86">Each child, and that</text><text class="mid" x="401" y="104">child's own children</text>
+      <rect class="eval" x="506" y="62" width="138" height="56" rx="8" /><text class="mid" x="575" y="86">The default, if no</text><text class="mid" x="575" y="104">child occurred</text>
+      <rect class="box" x="700" y="62" width="110" height="56" rx="8" /><text class="mid" x="755" y="86">The next</text><text class="mid" x="755" y="104">operation</text>
+      <path class="arrow" d="M156 90 H184" /><path class="arrow" d="M296 90 H324" /><path class="arrow" d="M476 90 H504" /><path class="arrow" d="M644 90 H698" />
+      <text class="sub" x="26" y="152">If a condition doesn't hold, the whole family is passed over.</text>
+    </svg>
+    <figcaption>An operation and its children have one turn together. Nothing outside the family comes in between.</figcaption>
+  </figure>
+  <ul>
+    <li><b>Children wait for the logic.</b> Everything that the logic evaluates has finished before the first child is considered. For an external operation, its binding has finished.</li>
+    <li><b>A child uses the same contexts,</b> not copies. If no operation directly above it requires any, they come from the closest one that does. It can read and change them, but it doesn't see the names that its parent's logic gave.</li>
+    <li><b>The parent's conditions are checked once.</b> If its logic or a child changes what they depend on, the other children are still considered.</li>
+    <li><b>Children don't exclude each other.</b> Each has its own qualifications, which are checked when its turn comes. <code>with</code> and <code>without</code> between children count for this occurrence of the parent.</li>
+    <li><b>The default is last,</b> even after children that are <code>after all</code>. Only the parent's direct children count, and one that only groups others has occurred.</li>
+  </ul>
+  <p>In a trace, children are nested under their parent, after what its logic did:</p>
+  <pre><code>evaluate $app:Count { itself: 4 }
+  perform $app:Handle Count
+    evaluate rede.console:Console Message { itself: "Looking." }
+      …
+    evaluate finished
+    perform $app:Report Even                            (child)
+      …
+    $app:Report Even finished
+    skip $app:Report Big                                (4 &gt; 100 doesn't hold)
+    skip $app:Otherwise                                 (default, but $app:Report Even occurred)
+  $app:Handle Count finished</code></pre>
+  <h3 id="external">Children of a capability's operations</h3>
+  <ul>
+    <li><b>A program can give children to an external operation.</b> They are considered after the binding has finished.</li>
+    <li><b>A capability's child without logic is external too.</b> Its binding receives the contexts of the closest operation above that requires some, under that operation's parameter names.</li>
+    <li><b>An operation that only groups children isn't external</b> if the capability itself gives it those children. No binding is needed for it. The bytecode already says which operations are external.</li>
+  </ul>
+  <p>For <code>Greet : operation &lt;greeting&gt;</code> with the external child <code>Show Greeting</code>, the binding receives:</p>
+  <pre><code>{ "operation": "acme.greeter:Show Greeting",
+  "arguments": { "greeting": { "itself": "Ada" } } }</code></pre>
+</section>
+
+<section id="rules">
+  <h2>Language rules</h2>
+  <div class="scroll"><table>
+    <tr><th>Rule</th><th>What the runtime will do</th></tr>
+    <tr><td class="id">S-HIER-1</td><td>Consider an operation's children after its logic, as part of its turn.</td></tr>
+    <tr><td class="id">S-DEF-1</td><td>Perform the default child last, and only if none of its siblings occurred.</td></tr>
+    <tr><td class="id">S-CAP-1</td><td>Give the binding of an external child the contexts that the child uses.</td></tr>
+    <tr><td class="id">S-EVAL-1, S-INIT-1</td><td>Leave children out when selecting operations for an evaluation or at startup, and wait for them with their parent.</td></tr>
+    <tr><td class="id">S-INPUT-1</td><td>Let a child use the inputs of the operation above it.</td></tr>
+  </table></div>
+</section>
+
+<section id="how">
+  <h2>How it works</h2>
+  <p>In the bytecode, a child has the qualification <code>childOf</code> with its parent, and no parameters. The operations of a family are listed together: the parent, then each child followed by its own children. When the interpreter is created, it collects each operation's children in that order, and leaves them out of the lookup from contexts to operations.</p>
+  <p>Performing an operation then ends with the same loop as an evaluation, over its children. An occurrence of a child has its own stack and names, and uses the inputs of its parent's occurrence. What a child requires, for the names in its logic and for its binding, is found when the program is loaded, by following its parents up to the first with parameters.</p>
+  <h3>Nesting</h3>
+  <p>A child isn't an evaluation, so it doesn't count towards the nesting limit. It does use the thread's stack, and a program can nest children as deep as it likes. The check of how much stack is left therefore also happens before a child is performed, and ends in the same kind of error. Families also make each nested evaluation use more stack. The default limit of 1000 has to keep fitting for operations with children, which has to be measured on Windows, where the main thread has 1 MB.</p>
+  <h3>What loading checks</h3>
+  <ul>
+    <li>A parent exists, no operation is its own ancestor, and a family is listed together.</li>
+    <li>A child has no parameters, isn't <code>when initialized</code>, and has one parent.</li>
+    <li>A parent has at most one default, which is the last child, and which has no other qualification or order.</li>
+    <li>Names in a child's logic and conditions are parameters of the closest operation above it that has some.</li>
+  </ul>
+  <div class="scroll"><table>
+    <tr><th>What</th><th>File, under <code>src/Rede.Net.Runtime/</code></th></tr>
+    <tr><td class="id">The qualifications <code>childOf</code> and <code>default</code></td><td><code>Bytecode/BytecodeModel.cs</code></td></tr>
+    <tr><td class="id">The checks above</td><td><code>Bytecode/BytecodeValidator.cs</code></td></tr>
+    <tr><td class="id">Considering children, and the contexts for a binding</td><td><code>Execution/Interpreter.cs</code></td></tr>
+    <tr><td class="id">The cause <code>child</code>, and the reason <code>default</code></td><td><code>Tracing/</code></td></tr>
+  </table></div>
+</section>
+
+<section id="verification">
+  <h2>Verification</h2>
+  <p>What the tests have to show:</p>
+  <ul>
+    <li>Rede.Compiler's <code>operation-hierarchies</code> and <code>default-operations</code> examples give the expected traces. Both need an operation at startup.</li>
+    <li>Rede.Language's <code>external-children</code> example gives the binding the right contexts. Rede.Compiler has no compiled copy of it yet.</li>
+    <li>A child sees what its parent's logic changed, and a change by the first child is seen by the second.</li>
+    <li>A parent that no longer meets its condition after its logic still has its children considered.</li>
+    <li>Nothing outside a family has a turn inside it. The family's operations count once for <code>after</code>, <code>with</code> and <code>without</code>.</li>
+    <li>A default occurs when its siblings were passed over, and doesn't when a sibling that only groups others occurred.</li>
+    <li>Children at startup work, and use the contexts that the application was started with.</li>
+    <li>Families nested very deeply end in an error and not in a crash, and the default nesting limit fits on the stack for operations with children.</li>
+    <li>Each broken family in the list above is refused.</li>
+  </ul>
+</section>
+
+<section id="decisions">
+  <h2>Decisions</h2>
+  <div class="scroll"><table>
+    <tr><th>Decision</th><th>Reason</th></tr>
+    <tr><td>Keep the binding contract at version 0</td><td>A binding is called as before, with a name and arguments. Only where the arguments come from is new, and no existing capability has external children.</td></tr>
+    <tr><td>Mark children in the trace</td><td>Without the remark, a child looks like something that the last evaluation caused.</td></tr>
+    <tr><td>Don't count children towards the nesting limit</td><td>The limit is there for evaluations that cause each other without end. A family has the depth that was written in the source.</td></tr>
+  </table></div>
+</section>
+
+<section id="limitations">
+  <h2>Limitations</h2>
+  <ul>
+    <li>A child can't require contexts of its own, and has one parent. The language hasn't decided either.</li>
+    <li>An external operation has no “finished” line in a trace, so its children are nested under it without one.</li>
+  </ul>
+</section>
+</main>
+</body>
+</html>

@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>N020: Qualifiers</title>
+<link rel="stylesheet" href="features.css" />
+</head>
+<body>
+<main>
+<header>
+  <h1>N020 · Qualifiers</h1>
+  <p><span class="chip none">planned</span> &nbsp;Will carry out S-QUAL-1, for L024 and L025</p>
+  <p class="small">Part of <a href="FeatureMap.html#v030">version 0.3.0</a>. Nothing on this page is built yet. <a href="FeatureMap.html">Back to the feature map</a></p>
+</header>
+
+<section id="purpose">
+  <h2>Purpose</h2>
+  <p>A type can define what can be said about it, such as <code>this is even</code>, and programs can then ask it in words: <code>when number is even</code>. The meaning is written in one place. A qualifier can also be given values, as in <code>order has at least 10</code>.</p>
+  <p>Rede.Language calls the features <a href="https://github.com/rede-org/rede-language/blob/main/.dev/Features/L024_Qualifiers.html">L024</a> and <a href="https://github.com/rede-org/rede-language/blob/main/.dev/Features/L025_QualifiersWithValues.html">L025</a>.</p>
+</section>
+
+<section id="behaviour">
+  <h2>Behaviour</h2>
+  <pre><code>Order :: a Num of items and a Num for the price of each : context quantity, price;
+    this is free : =&gt; this(price) = 0;
+    this has at least Num : count =&gt; this(quantity) &gt;= count.
+
+Thank For Big Order :: thanks for an Order : operation &lt;order&gt;
+    when order has at least 10, when not order is free?
+        evaluate "Thank you for the big order!" as Console Message.</code></pre>
+  <ul>
+    <li><b>Asking gives a <code>Bool</code>,</b> which can be used wherever one can: in conditions, in logic and in other qualifiers.</li>
+    <li><b>The values are worked out first,</b> from left to right, and then the qualifier's own value.</li>
+    <li><b>The data are read as they are at that moment.</b> Nothing is changed, and no operation occurs because of it.</li>
+    <li><b>A division by zero counts where the qualifier is used.</b> In a condition, the operation doesn't occur. In logic, the program stops, and the error gives the place of the division in the qualifier and names the operation that asked.</li>
+  </ul>
+  <p>In a trace, asking has no line of its own, since it has no effect. If a question settles that a condition doesn't hold, the remark has its words, and the values it was given in brackets:</p>
+  <pre><code>skip $app:Thank For Big Order                         (has at least Num [10] doesn't hold)</code></pre>
+</section>
+
+<section id="rules">
+  <h2>Language rules</h2>
+  <div class="scroll"><table>
+    <tr><th>Rule</th><th>What the runtime will do</th></tr>
+    <tr><td class="id">S-QUAL-1</td><td>Work out the values a qualifier is given and then its own value, with <code>this</code> as the context or record it is asked of.</td></tr>
+  </table></div>
+</section>
+
+<section id="how">
+  <h2>How it works</h2>
+  <p>In the bytecode, a type has a list of <code>qualifiers</code>. Each has its phrase, its parameters, and the instructions that leave its <code>Bool</code>. <code>ask</code> names a type and a phrase. It takes the values and the context or record from the stack, and leaves the result.</p>
+  <p>The interpreter runs a qualifier's instructions like those of a condition, with a stack of their own, where <code>this</code> gives what was asked about, and <code>input</code> gives a value. Which qualifier an <code>ask</code> means is found once, when the program is loaded.</p>
+  <p>That code has to work without a run around it. <a href="N021_RulesThatMustHold.html">Rules</a> are also checked for starting contexts, before anything occurs. Working out values therefore moves out of the interpreter to a class of its own, which the interpreter, the conditions and the rules all use. That also keeps the methods that evaluations nest through small.</p>
+  <h3>What loading checks</h3>
+  <ul>
+    <li>A type has each phrase once, and a qualifier has each parameter name once.</li>
+    <li>An <code>ask</code> names a qualifier that exists, and the stack has the types that it needs.</li>
+    <li>A qualifier leaves one <code>Bool</code>, and doesn't evaluate, change or name anything.</li>
+    <li>No qualifier asks itself, directly or through others. Working one out therefore always ends.</li>
+  </ul>
+  <p>A long chain of qualifiers that ask each other uses the stack. It can't be endless, but it can be long, so the check of how much stack is left covers it too. Finding qualifiers that ask themselves doesn't use recursion, for the same reason as <a href="N001_ProgramLoading.html">records that contain themselves</a>.</p>
+  <div class="scroll"><table>
+    <tr><th>What</th><th>File, under <code>src/Rede.Net.Runtime/</code></th></tr>
+    <tr><td class="id">Qualifiers, <code>this</code> and <code>ask</code>, and the checks</td><td><code>Bytecode/</code></td></tr>
+    <tr><td class="id">Working out values, moved out of <code>Interpreter.cs</code></td><td><code>Execution/</code>, in a new file</td></tr>
+    <tr><td class="id">Places of qualifiers in the source</td><td><code>Bytecode/BytecodeModel.cs</code>, as <code>qualifiers</code> in the debug information</td></tr>
+  </table></div>
+</section>
+
+<section id="verification">
+  <h2>Verification</h2>
+  <p>What the tests have to show:</p>
+  <ul>
+    <li>Rede.Compiler's <code>qualifiers</code> and <code>qualifiers-with-values</code> examples give the expected traces. Both have an operation at startup.</li>
+    <li>Values are worked out from left to right, and go to the right parameters.</li>
+    <li>A qualifier sees a change that the logic made just before asking.</li>
+    <li>A division by zero in a qualifier prevents an operation when it is in a condition, and stops the program when it is in logic.</li>
+    <li>A chain of many thousand qualifiers ends in an answer or an error, and not in a crash.</li>
+    <li>Each broken qualifier in the list above is refused.</li>
+  </ul>
+</section>
+
+<section id="decisions">
+  <h2>Decisions</h2>
+  <div class="scroll"><table>
+    <tr><th>Decision</th><th>Reason</th></tr>
+    <tr><td>No trace line for asking</td><td>It has no effect, and a program may ask very often. What matters is what was decided by it, which has a line.</td></tr>
+    <tr><td>Show the phrase as it was declared, with the values after it</td><td>Putting the values into the phrase would mean guessing which of its words stand for them.</td></tr>
+  </table></div>
+</section>
+
+<section id="limitations">
+  <h2>Limitations</h2>
+  <ul>
+    <li>Nothing is remembered between questions. If each qualifier in a chain asks the next one twice, the work doubles with each step. The answer could only be kept as long as nothing changes, and no real program is known to need it.</li>
+  </ul>
+</section>
+</main>
+</body>
+</html>
